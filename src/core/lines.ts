@@ -1,5 +1,5 @@
 import { fill } from '../copy';
-import type { Bank, FocusBucket, Line, LineCtx } from './types';
+import type { Bank, FocusBucket, Line, LineCtx, PctBucket, TodayBucket } from './types';
 
 export interface BagIO {
   get(key: string): { remaining: string[]; lastShown: string | null } | null;
@@ -11,6 +11,22 @@ export function bucket(min: number | undefined): FocusBucket | undefined {
   if (min < 5) return 'short';
   if (min <= 20) return 'mid';
   return 'long';
+}
+
+// share of the planned time done: < 25 early, < 75 mid, else late
+export function pctBucket(p: number | undefined): PctBucket | undefined {
+  if (p === undefined) return undefined;
+  if (p < 25) return 'early';
+  if (p < 75) return 'mid';
+  return 'late';
+}
+
+// focus rounds completed today before this one: 0 none, 1–2 few, 3+ many
+export function todayBucket(n: number | undefined): TodayBucket | undefined {
+  if (n === undefined) return undefined;
+  if (n <= 0) return 'none';
+  if (n <= 2) return 'few';
+  return 'many';
 }
 
 const slotsIn = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
@@ -26,15 +42,19 @@ function shuffled(ids: string[], rng: () => number) {
 
 export function pickLine(all: Line[], bank: Bank, ctx: LineCtx, bag: BagIO, rng = Math.random): string {
   const b = bucket(ctx.focusMin);
+  const pb = pctBucket(ctx.pct);
+  const tb = todayBucket(ctx.doneToday);
   const candidates = all.filter((l) =>
     l.bank === bank &&
     (l.tier === 0 || l.tier === ctx.tier) &&
     (l.focus === 'any' || l.focus === b) &&
+    ((l.pct ?? 'any') === 'any' || l.pct === pb) &&
+    ((l.today ?? 'any') === 'any' || l.today === tb) &&
     (l.goal === 'any' || ctx.goals.includes(l.goal)));
   if (candidates.length === 0) return '';
 
   const byId = new Map(candidates.map((l) => [l.id, l]));
-  const key = `${bank}|${ctx.tier ?? 0}|${b ?? 'any'}|${[...ctx.goals].sort().join(',') || 'none'}`;
+  const key = `${bank}|${ctx.tier ?? 0}|${b ?? 'any'}|${pb ?? 'any'}|${tb ?? 'any'}|${[...ctx.goals].sort().join(',') || 'none'}`;
   const textOf = (l: Line) => (ctx.language === 'spicy' && l.spicy ? l.spicy : l.text);
 
   const saved = bag.get(key);

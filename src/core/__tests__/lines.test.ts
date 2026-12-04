@@ -1,8 +1,10 @@
 import bank from '../../../content/lines.en.json';
-import { BagIO, pickLine } from '../lines';
+import roastFile from '../../../content/leave-roasts.en.json';
+import { BagIO, pctBucket, pickLine, todayBucket } from '../lines';
 import type { Line, LineCtx } from '../types';
 
 const all = bank.lines as Line[];
+const roasts = roastFile.lines as Line[];
 
 // mulberry32
 function seeded(seed: number) {
@@ -108,5 +110,55 @@ describe('pickLine', () => {
   test('no candidates → empty string', () => {
     expect(pickLine([], 'leave', ctx({ tier: 1 }), memBag().io)).toBe('');
     expect(pickLine(all, 'leave', ctx(), memBag().io)).toBe(''); // no tier: every leave line has tier 1–3
+  });
+
+  test('pct and today bucket edges', () => {
+    expect([0, 24, 25, 74, 75, 100].map(pctBucket)).toEqual(['early', 'early', 'mid', 'mid', 'late', 'late']);
+    expect([0, 1, 2, 3, 9].map(todayBucket)).toEqual(['none', 'few', 'few', 'many', 'many']);
+    expect(pctBucket(undefined)).toBeUndefined();
+    expect(todayBucket(undefined)).toBeUndefined();
+  });
+
+  test('a roast comes back only for its own pct × today group', () => {
+    const groups = [
+      { pct: 10, doneToday: 0, want: ['early', 'none'] },
+      { pct: 50, doneToday: 2, want: ['mid', 'few'] },
+      { pct: 90, doneToday: 5, want: ['late', 'many'] },
+      { pct: 24, doneToday: 3, want: ['early', 'many'] },
+      { pct: 75, doneToday: 1, want: ['late', 'few'] },
+    ];
+    const byId = new Map(roasts.map((l) => [l.id, l]));
+    for (const g of groups) {
+      const { io, last } = memBag();
+      const rng = seeded(g.pct + g.doneToday);
+      for (let i = 0; i < 12; i++) {
+        const text = pickLine(roasts, 'leave', ctx({ pct: g.pct, doneToday: g.doneToday, slots: { minutes: '7' } }), io, rng);
+        expect(text).not.toBe('');
+        const line = byId.get(last()!)!;
+        expect([line.pct, line.today]).toEqual(g.want);
+      }
+    }
+  });
+
+  test('lines without pct/today still match any context; undefined ctx matches only "any" lines', () => {
+    const lines: Line[] = [
+      { id: 'plain', bank: 'rest', tier: 0, focus: 'any', goal: 'any', text: 'plain', spicy: null },
+      { id: 'late', bank: 'rest', tier: 0, focus: 'any', goal: 'any', pct: 'late', today: 'any', text: 'late', spicy: null },
+    ];
+    expect(pickLine(lines, 'rest', ctx({ pct: 10, doneToday: 4 }), memBag().io, seeded(6))).toBe('plain');
+    expect(pickLine(lines, 'rest', ctx(), memBag().io, seeded(6))).toBe('plain');
+    const seen = new Set<string>();
+    const { io } = memBag();
+    for (let i = 0; i < 4; i++) seen.add(pickLine(lines, 'rest', ctx({ pct: 90 }), io, seeded(i)));
+    expect(seen).toEqual(new Set(['plain', 'late']));
+  });
+
+  test('bag keys differ per pct × today group', () => {
+    const keys = new Set<string>();
+    const io: BagIO = { get: () => null, save: (k) => { keys.add(k); } };
+    for (const pct of [10, 50, 90]) for (const doneToday of [0, 1, 3]) {
+      pickLine(roasts, 'leave', ctx({ pct, doneToday, slots: { minutes: '7' } }), io, seeded(7));
+    }
+    expect(keys.size).toBe(9);
   });
 });

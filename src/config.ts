@@ -1,11 +1,34 @@
 export const APP_NAME = 'cliocus';               // decided. Play listing title: "Cliocus: Focus Timer"
 export const CLIONA_URL = 'https://cliona.app';  // placeholder, Sravan sets this
-export const BOOK_MINUTES = 5;                   // 1 book = 5 focused minutes
+export const BOOK_MINUTES = 5;                   // book 1 lands on start, then one every 5 focused minutes
 export const LOCK_WINDOW_MS = 1500;              // screen-off within this of backgrounding = lock
 export const LEAVE_CHECK_DELAY_MS = 1000;        // wait before classifying a background event
-export const NUDGE_AFTER_MS = 5000;              // "get back here" notification delay
 export const IDLE_OPEN_HOURS = 48;               // app opened after this long = idle_open line
-export const STACK_AREA_H = 260;                 // stack area height on the timer screen
-export const MAX_BOOK_H = 24;
-export const MIN_BOOK_H = 12;
+export const SESSION_GAP_MS = 2 * 3_600_000;     // a session ends 2 h after its last round
 export const NOTIF_CHANNEL = 'timer';
+export const EXPORT_PREFIX = `${APP_NAME}-export-`; // + YYYY-MM-DD + .json
+
+// P1 pull-down options (DESIGN §1.1). Defaults live in src/db/settings.ts.
+export const FOCUS_OPTIONS = [15, 20, 25, 30, 45, 50, 60];
+export const REST_OPTIONS = [3, 5, 10, 15];
+export const LONG_REST_OPTIONS = [10, 15, 20, 30];
+export const LONG_AFTER_OPTIONS = [2, 3, 4, 5, 6];
+export const GRACE_OPTIONS = [5, 8, 15, 30];
+
+export const SUBJECT_MAX = 12;                   // subjects, including "general"
+export const SUBJECT_NAME_MAX = 20;
+export const EXAM_DEFAULT_DAYS = 30;             // O3 date field default: today + 30
+
+// Stack and shelf (DESIGN §7.1, §10.22, §12.6)
+export const STACK_AREA = { small: 240, normal: 300, large: 340 }; // by screen height, see stackAreaFor()
+export const STACK_AREA_DONE = 268;              // T4
+export const STACK_AREA_LEFT = 262;              // T5
+export const SHELF_W = { timer: 260, rest: 290, left: 330 };
+export const BOOK_H = 26;
+export const MIN_BOOK_H = 13;
+export const FULL_BOOKS = 6;                     // books at full height; above this they compress
+export const STACK_BUDGET_H = 156;               // FULL_BOOKS × BOOK_H
+export const BOOK_W = { min: 142, max: 176, step: 2, minDiff: 8 };
+export const BOOK_OFFSET_MAX = 8;
+export const MAX_FALLEN = 6;
+export const HOP_AIR_FALLBACK_MS = 300;          // only when a file has no hop_air marker

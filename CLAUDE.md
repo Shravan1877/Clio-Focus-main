@@ -32,14 +32,32 @@ This file describes the whole app exactly. `PHASES.md` says what to build, in wh
 
 ## 1. What the app is
 
-A free focus timer for students, in the voice of Clio (the mascot from Cliona). While the user focuses, Clio stacks books (1 book per 5 minutes). If the user leaves the app mid-focus, the stack falls over and Clio says something dry. Finished stacks go on a shelf in Stats.
+A free focus timer for students, in the voice of Clio (the mascot from Cliona). Clio is a coworker at the next desk, not a pet: no feeding, care meters, streak threats or guilt. While the user focuses, Clio stacks books: book 1 lands on start, then one every 5 minutes. If the user leaves the app mid-focus, the stack falls over and Clio says something dry. Finished stacks go on the shelf in Stats.
 
 Fixed rules:
 - Free. No ads, no premium, no in-app purchases, no billing code.
 - No account, no server, no analytics, no crash reporting that sends data. Everything stays on the phone.
-- No AI calls. Every Clio line is pre-written in `content/lines.en.json`.
-- Cliona is mentioned in exactly two places: the "talk to clio" menu row, and one line on the round-done screen at most once a day.
+- No AI calls. Every Clio line is pre-written in `content/lines.en.json`, `content/leave-roasts.en.json` or `src/copy.ts`.
+- Cliona is mentioned in exactly two places: the "talk to clio" menu row, and T4's note (first round-done screen of the day only).
 - Android first. iOS must not be blocked, but iOS-specific work is not in scope.
+
+### 1.1 Session rules (DESIGN.md §1.1)
+
+| Rule | Value |
+|---|---|
+| Focus length | 25 min default · options 15 / 20 / 25 / 30 / 45 / 50 / 60 (`FOCUS_OPTIONS`) |
+| Books | `ceil(focus ÷ 5)` per round. Book 1 lands on **start**, then one every 5 min (25 min → books at 0, 5, 10, 15, 20). |
+| Rest | 5 min · long rest 15 min after every 4th round. Options in `src/config.ts`, set in P1. |
+| Rest start | Automatic when focus ends, whether the app is open or not. |
+| Next focus | Never automatic. Always a tap on "start". |
+| Leaving | Switching to another app counts. **Locking the phone does not.** Moving between screens inside the app does not. |
+| Grace | 8 s default (5 / 8 / 15 / 30). Back within grace → nothing happens. |
+| After grace | The round fails (outcome `left`). The stack falls when the user comes back (T5). Minutes already focused still count toward today and goals; the round doesn't count as a stack. |
+| Give up | Confirm sheet, then the round fails (outcome `cancelled`) and T5 shows its gave-up variant. Minutes count the same way. Not a leave. |
+| "it was a call, i swear" | **Once per session** (not per round). Restores the stack and resumes the round at the time it stopped. Never offered after give up. |
+| Pause | Allowed, no limit. Leaving while paused doesn't fail the round. |
+| Session | Ends on "done for now", or 2 h after the last round (`SESSION_GAP_MS`). Round count and the "it was a call" pass reset. |
+| Win goal | One per user: total hours, or hours before a date. Other picked goals are tracked without a target. |
 
 ---
 
@@ -52,7 +70,7 @@ Fixed rules:
 | State | zustand |
 | Database | expo-sqlite (async API: `openDatabaseAsync`, `execAsync`, `runAsync`, `getFirstAsync`, `getAllAsync`) |
 | Notifications | expo-notifications (local only) |
-| Animation (Clio) | lottie-react-native, playing `.lottie` files |
+| Animation (Clio) | lottie-react-native, playing the Lottie JSON copies of the `.lottie` files, inside `ClioStage` (section 7) |
 | Animation (UI) | React Native's built-in `Animated` API, `useNativeDriver: true` |
 | Drawing | react-native-svg (glow, ground oval, motion lines) |
 | Icons | lucide-react-native |
@@ -79,56 +97,83 @@ Android: `targetSdkVersion` must be 36 or higher (Google Play rule since 31 Aug 
 │  ├─ _layout.tsx            root: fonts, db, hydrate, AppState, notifications, pending-screen router
 │  ├─ index.tsx              T1/T2/T3 timer screen
 │  ├─ done.tsx               T4 round done
-│  ├─ left.tsx               T5 you left
+│  ├─ left.tsx               T5 you left (and its gave-up variant)
 │  ├─ stats.tsx              S1
 │  ├─ goals.tsx              G1
 │  ├─ goal-won.tsx           G2
 │  ├─ settings.tsx           P1
 │  └─ onboarding/
 │     ├─ hello.tsx           O1
-│     ├─ goals.tsx           O2
-│     ├─ win.tsx             O3
+│     ├─ goals.tsx           O2 (also the goal editor's step 1)
+│     ├─ win.tsx             O3 (also the goal editor's step 2)
 │     └─ notify.tsx          O4
 ├─ assets/
 │  ├─ clio/clio_neutral.png  clio_flustered.png  clio_excited.png
-│  └─ lottie/                .lottie files go here (added later by Sravan)
-├─ content/lines.en.json     all Clio lines
+│  ├─ lottie/clio_<mood>.lottie        the six masters (Sravan)
+│  ├─ lottie/json/clio_<mood>.json     the same animations as plain Lottie JSON; this is what the app plays
+│  └─ sounds/pop.wav  ching.wav
+├─ content/lines.en.json  leave-roasts.en.json
 ├─ modules/screen-state/     local Expo module (Kotlin)
 └─ src/
    ├─ config.ts  theme.ts  copy.ts
    ├─ core/                  pure logic, no React Native imports, fully unit-tested
-   │  ├─ engine.ts  leave.ts  lines.ts  stats.ts  goals.ts  format.ts  types.ts
-   │  └─ __tests__/engine.test.ts  lines.test.ts  stats.test.ts  goals.test.ts  format.test.ts
+   │  ├─ engine.ts  books.ts  leave.ts  lines.ts  stats.ts  goals.ts  format.ts  types.ts
+   │  └─ __tests__/engine.test.ts  books.test.ts  lines.test.ts  roasts.test.ts  stats.test.ts  goals.test.ts  format.test.ts
    ├─ db/
    │  ├─ db.ts  migrations.ts
    │  └─ sessions.ts  leaves.ts  goals.ts  subjects.ts  settings.ts  bags.ts  timerState.ts  backup.ts
    ├─ store/timer.ts  store/settings.ts
    ├─ services/notifications.ts  services/appState.ts  services/haptics.ts  services/sound.ts  services/lineService.ts
-   ├─ clio/registry.ts  clio/ClioAnim.tsx
+   ├─ clio/
+   │  ├─ registry.ts  segments.ts (pure)  ClioStage.tsx  ClioAnim.tsx  ClioStill.tsx  useReduceMotion.ts
+   │  └─ __tests__/segments.test.ts
    └─ ui/
       ├─ T.tsx  Screen.tsx  TealScreen.tsx  Button.tsx  QuietLink.tsx  IconButton.tsx  RoundIconButton.tsx
-      ├─ Card.tsx  ChoiceCard.tsx  InfoChip.tsx  SpeechChip.tsx  SpeechCard.tsx  SubjectChip.tsx
-      ├─ ProgressBar.tsx  Segmented.tsx  Stepper.tsx  Toggle.tsx  Sheet.tsx  BackHeader.tsx
+      ├─ Card.tsx  ChoiceCard.tsx  CheckBadge.tsx  IconTile.tsx  InfoChip.tsx  SpeechChip.tsx  SpeechCard.tsx  SubjectChip.tsx
+      ├─ ProgressBar.tsx  Segmented.tsx  Field.tsx  Stepper.tsx  SelectRow.tsx  Toggle.tsx  Sheet.tsx  BackHeader.tsx
       ├─ TimerDigits.tsx  TopBar.tsx  BookStack.tsx  MiniStack.tsx  Heatmap.tsx  SubjectBars.tsx  ShelfRow.tsx
-      └─ sheets/SubjectSheet.tsx  sheets/MenuSheet.tsx
+      └─ sheets/SubjectSheet.tsx  sheets/MenuSheet.tsx  sheets/GiveUpSheet.tsx
 ```
 
 ---
 
-## 4. `src/config.ts`
+## 4. `src/config.ts` (write exactly this)
 
 ```ts
 export const APP_NAME = 'cliocus';               // decided. Play listing title: "Cliocus: Focus Timer"
 export const CLIONA_URL = 'https://cliona.app';  // placeholder, Sravan sets this
-export const BOOK_MINUTES = 5;                   // 1 book = 5 focused minutes
+export const BOOK_MINUTES = 5;                   // book 1 lands on start, then one every 5 focused minutes
 export const LOCK_WINDOW_MS = 1500;              // screen-off within this of backgrounding = lock
 export const LEAVE_CHECK_DELAY_MS = 1000;        // wait before classifying a background event
-export const NUDGE_AFTER_MS = 5000;              // "get back here" notification delay
 export const IDLE_OPEN_HOURS = 48;               // app opened after this long = idle_open line
-export const STACK_AREA_H = 260;                 // stack area height on the timer screen
-export const MAX_BOOK_H = 24;
-export const MIN_BOOK_H = 12;
+export const SESSION_GAP_MS = 2 * 3_600_000;     // a session ends 2 h after its last round
 export const NOTIF_CHANNEL = 'timer';
+export const EXPORT_PREFIX = `${APP_NAME}-export-`; // + YYYY-MM-DD + .json
+
+// P1 pull-down options (DESIGN §1.1). Defaults live in src/db/settings.ts.
+export const FOCUS_OPTIONS = [15, 20, 25, 30, 45, 50, 60];
+export const REST_OPTIONS = [3, 5, 10, 15];
+export const LONG_REST_OPTIONS = [10, 15, 20, 30];
+export const LONG_AFTER_OPTIONS = [2, 3, 4, 5, 6];
+export const GRACE_OPTIONS = [5, 8, 15, 30];
+
+export const SUBJECT_MAX = 12;                   // subjects, including "general"
+export const SUBJECT_NAME_MAX = 20;
+export const EXAM_DEFAULT_DAYS = 30;             // O3 date field default: today + 30
+
+// Stack and shelf (DESIGN §7.1, §10.22, §12.6)
+export const STACK_AREA = { small: 240, normal: 300, large: 340 }; // by screen height, see stackAreaFor()
+export const STACK_AREA_DONE = 268;              // T4
+export const STACK_AREA_LEFT = 262;              // T5
+export const SHELF_W = { timer: 260, rest: 290, left: 330 };
+export const BOOK_H = 26;
+export const MIN_BOOK_H = 13;
+export const FULL_BOOKS = 6;                     // books at full height; above this they compress
+export const STACK_BUDGET_H = 156;               // FULL_BOOKS × BOOK_H
+export const BOOK_W = { min: 142, max: 176, step: 2, minDiff: 8 };
+export const BOOK_OFFSET_MAX = 8;
+export const MAX_FALLEN = 6;
+export const HOP_AIR_FALLBACK_MS = 300;          // only when a file has no hop_air marker
 ```
 
 ---
@@ -136,135 +181,198 @@ export const NOTIF_CHANNEL = 'timer';
 ## 5. `src/theme.ts` (write exactly this)
 
 ```ts
+import { useColorScheme } from 'react-native';
+
+// Semantic tokens, DESIGN.md §5.1 (paper) and night. Brand teal screens always use `light`.
 export const light = {
   bg: '#F5F1E8', surface: '#FFFFFF', line: '#E5DFD0', lineStrong: '#D6CEBC',
   ink: '#2B2622', inkSoft: '#5C554B', inkMuted: '#766E62', iconMuted: '#9A9284', linkUnderline: '#C9C1B0',
-  orange500: '#F5821F', orange700: '#C9650F', orange300: '#EFAE73', orange200: '#F6C79C', orange100: '#FDE6CF',
-  teal500: '#39AAAA', teal700: '#2B8888', teal300: '#8DBFB5', teal200: '#A8D2CA', teal100: '#DCEDE9', tealInk: '#2B5E5E',
-  dim: 'rgba(43,38,34,0.45)',
+  scrim: 'rgba(43,38,34,0.45)', contactShadow: 'rgba(43,38,34,0.14)',
+  bookFace: '#DCEDE9', bookBorder: '#A8D2CA', bookEdge: '#8DBFB5',
+  tint: '#FDE6CF', tintBorder: '#F6C79C', tintEdge: '#EFAE73',
+  heat0: '#E5DFD0', heat1: '#DCEDE9', heat2: '#A8D2CA', heat3: '#8DBFB5', heat4: '#39AAAA',
+  // accents (§5.2), the same in every theme
+  orange500: '#F5821F', orange700: '#C9650F', teal500: '#39AAAA', teal700: '#2B8888', onAccent: '#2B2622',
 };
 export const dark: typeof light = {
-  bg: '#121722', surface: '#1A2030', line: '#2A3244', lineStrong: '#2E3648',
-  ink: '#EDE9E0', inkSoft: '#9AA0AD', inkMuted: '#9AA0AD', iconMuted: '#6F7686', linkUnderline: '#2A3244',
-  orange500: '#F5821F', orange700: '#C9650F', orange300: '#4A3420', orange200: '#4A3420', orange100: '#2E2318',
-  teal500: '#39AAAA', teal700: '#2B8888', teal300: '#3A6666', teal200: '#2C5050', teal100: '#1D3333', tealInk: '#EDE9E0',
-  dim: 'rgba(0,0,0,0.55)',
+  bg: '#121722', surface: '#1A2030', line: '#2A3244', lineStrong: '#3A4458',
+  ink: '#EDE9E0', inkSoft: '#BFC3CC', inkMuted: '#9AA0AD', iconMuted: '#6F7686', linkUnderline: '#2E3648',
+  scrim: 'rgba(0,0,0,0.55)', contactShadow: 'rgba(0,0,0,0.40)',
+  bookFace: '#1D3333', bookBorder: '#2C5050', bookEdge: '#3A6666',
+  tint: '#2E2318', tintBorder: '#4A3420', tintEdge: '#6A4A28',
+  heat0: '#2A3244', heat1: '#1D3333', heat2: '#2C5050', heat3: '#3A6666', heat4: '#39AAAA',
+  orange500: '#F5821F', orange700: '#C9650F', teal500: '#39AAAA', teal700: '#2B8888', onAccent: '#2B2622',
 };
 export type Palette = typeof light;
+export type ColorKey = keyof Palette;
 
+// Brand teal (§5.3), fixed in every theme.
 export const brand = {
-  tealBg: '#02919C', tealGlow: '#029DA9', shadowTone: 'rgba(0,50,60,0.30)',
+  tealBg: '#02919C', tealGlow: '#029DA9', glowMid: 'rgba(2,157,169,0.6)', track: 'rgba(0,50,60,0.28)',
+  oval: 'rgba(0,50,60,0.30)', textShadow: 'rgba(0,50,60,0.25)',
   decoFill: 'rgba(255,255,255,0.13)', decoRing: 'rgba(255,255,255,0.22)', decoLine: 'rgba(255,255,255,0.32)',
-  white: '#FFFFFF',
+  white: '#FFFFFF', highlight: 'rgba(255,255,255,0.28)',
 };
 
+// Teal-only elevation (§8.1). Paper and night have no UI shadows.
 export const shadow = {
   card: '0 8px 24px rgba(0,50,60,0.22)',
   button: 'inset 0 2px 0 rgba(255,255,255,0.28), 0 10px 20px rgba(0,50,60,0.28)',
   focus: '0 0 0 3px rgba(255,255,255,0.6), 0 12px 32px rgba(0,50,60,0.28)',
+  wipe: '0 -8px 24px rgba(0,50,60,0.22)',
+  clioDrop: 'drop-shadow(0px 14px 28px rgba(0,50,60,0.30))', // Clio canvas on teal (float tier)
 };
 
-export const radius = { pill: 27, circle: 26, lg: 18, md: 16, tile: 15, sm: 14, chip: 12, book: 6, pip: 5 };
-export const space = { xs: 6, s: 8, m: 10, l: 12, xl: 14, x2: 18, x3: 22, x4: 26, x5: 28 };
-export const pad = { screen: 20, onboarding: 24, ctaBottom: 44 };
+export const radius = { mini: 3, book: 6, segment: 10, chip: 12, tile: 14, speech: 16, lg: 18, notif: 22, full: 9999 };
+export const border = 2;                                  // every border is 2
+export const edge = { card: 5, button: 4, small: 3 };     // darker bottom edges (§7.6)
+// 4-pt base plus half steps (§7.3). Use as space[12].
+export const space = { 4: 4, 6: 6, 8: 8, 10: 10, 12: 12, 14: 14, 16: 16, 18: 18, 20: 20, 22: 22, 24: 24, 28: 28 } as const;
+export const pad = { screen: 20, onboarding: 24, sheet: 24, sheetTop: 10, ctaBottom: 44, ctaBottomNote: 30 };
 
 export const font = {
   w500: 'Nunito_500Medium', w600: 'Nunito_600SemiBold', w700: 'Nunito_700Bold',
   w800: 'Nunito_800ExtraBold', w900: 'Nunito_900Black',
 };
 
-// variant: [fontFamily, size, lineHeight, letterSpacing]
+// variant: [fontFamily, size, lineHeight, letterSpacing]  (§6)
 export const type = {
-  display:   [font.w900, 36, 40, 0],
-  h1:        [font.w900, 30, 34, 0],
-  h1card:    [font.w900, 26, 30, 0],
-  digits:    [font.w900, 84, 92, 0],
-  button:    [font.w900, 19, 22, 0.4],
-  cardTitle: [font.w900, 21, 24, 0],
-  section:   [font.w900, 20, 24, 0],
-  bodyLg:    [font.w600, 18, 26, 0],
-  body:      [font.w600, 16, 23, 0],
-  bodyBold:  [font.w700, 19, 26, 0],
-  item:      [font.w800, 16, 20, 0],
-  label:     [font.w800, 13, 17, 0],
-  micro:     [font.w800, 11, 14, 0.66],
-  small:     [font.w600, 12, 16, 0],
-  link:      [font.w800, 15, 20, 0],
+  timer:      [font.w900, 84, 92, 0],   // tabular: each digit in a fixed cell
+  hero:       [font.w900, 64, 68, 0],
+  display:    [font.w900, 36, 40, 0],
+  h1:         [font.w900, 30, 33, 0],
+  h1card:     [font.w900, 26, 30, 0],
+  stat:       [font.w900, 24, 28, 0],
+  cardTitle:  [font.w900, 21, 24, 0],
+  sheetTitle: [font.w900, 20, 24, 0],
+  button:     [font.w900, 19, 22, 0.38],
+  choice:     [font.w900, 18, 21, 0],
+  header:     [font.w900, 18, 22, 0],
+  onbSub:     [font.w700, 19, 27, 0],
+  clioLine:   [font.w600, 18, 26, 0],
+  clioReply:  [font.w500, 16.5, 26, 0],
+  speech:     [font.w700, 16, 22, 0],
+  body:       [font.w600, 16, 23, 0],
+  value:      [font.w800, 20, 24, 0],   // input and stepper values (tabular)
+  row:        [font.w800, 16, 20, 0],
+  rowValue:   [font.w700, 15, 19, 0],   // settings values
+  link:       [font.w800, 15, 19, 0],
+  label:      [font.w800, 13, 16, 0],
+  note:       [font.w600, 12, 17, 0],
+  micro:      [font.w800, 11, 14, 0],
 } as const;
 export type TypeVariant = keyof typeof type;
+
+// Motion tokens (§12.2). Pass the bezier arrays to Easing.bezier(...).
+export const motion = {
+  fast: 160, base: 240, medium: 420, slow: 600, slower: 700,
+  easeOut: [0.2, 0.8, 0.2, 1], easeIn: [0.5, 0, 0.9, 0.4], easeInOut: [0.45, 0, 0.25, 1],
+  springPop: { stiffness: 420, damping: 28, mass: 1 },
+  springLand: { stiffness: 260, damping: 24, mass: 1 },
+  springSheet: { stiffness: 300, damping: 35, mass: 1 },
+} as const;
+
+// ClioStage hover tiers (§12.3.2): rise in dp, period in ms, tilt in degrees.
+export const hover = {
+  float:   { rise: 10, period: 3200, tilt: 1.5 },
+  ambient: { rise: 3, period: 4000, tilt: 0 },
+  focus:   { rise: 2, period: 5000, tilt: 0 },
+} as const;
+export type HoverTier = keyof typeof hover;
+
+// Clio canvas widths (§3.4)
+export const clioSize = {
+  reply: 24, peek: 84, o3: 120, focus: 120, timer: 130, left: 170, o1: 220, o4: 240, won: 260,
+} as const;
+
+export type ThemeSetting = 'system' | 'light' | 'dark';
+
+// PHASE 2: read the `theme` setting from the settings store instead of defaulting to 'system'.
+export function usePalette(theme: ThemeSetting = 'system'): Palette {
+  const scheme = useColorScheme();
+  return theme === 'dark' || (theme === 'system' && scheme === 'dark') ? dark : light;
+}
 ```
 
-Android ignores `fontWeight` on custom fonts, so weight is always chosen by `fontFamily`. Never set `fontWeight`.
+Android ignores `fontWeight` on custom fonts, so weight is always chosen by `fontFamily`. Never set `fontWeight`. `timer`, `button` and `micro` keep a slightly taller line height than DESIGN §6's 1.0 so Android doesn't clip Nunito's glyphs. Dynamic Type: text scales with the system font size except `timer`, `hero` and `display` (`allowFontScaling={false}`); at large sizes screens scroll and buttons grow taller.
 
-`usePalette()` hook (in `src/theme.ts`): returns `dark` if the `theme` setting is `dark`, or `system` and `useColorScheme()` is `dark`; otherwise `light`. Onboarding and teal screens ignore it and always use `light` + `brand`.
+`usePalette()` (in `src/theme.ts`): returns `dark` if the `theme` setting is `dark`, or `system` and `useColorScheme()` is `dark`; otherwise `light`. Brand teal screens (onboarding, goal editor, G2) ignore it and always use `light` + `brand`. Status bar: dark content on teal and paper, light on night.
 
 ---
 
 ## 6. UI components (`src/ui/`)
 
-All sizes are density-independent pixels. "Edge" = a darker `borderBottomWidth`.
+All sizes are dp. Every border is 2 (`border`). "Edge" = a darker `borderBottomWidth` (5 cards, 4 buttons, 3 small things; `edge`). Paper and night have **no** drop shadows; on brand teal, shadows come only from `shadow.*`. Brand teal screens use the paper (`light`) value of every token. Text is always the ink family; on `orange500` / `teal500` it is `onAccent`, never white.
 
-| Component | Spec |
+| Component | Spec (DESIGN.md §10) |
 |---|---|
-| `T` | `<T v="body" color="ink">`. Applies `type[v]`. `color` is a palette key, default `ink`. Prop `center`, `numberOfLines`. |
-| `Screen` | Full-screen `View`, `backgroundColor: palette.bg`, top inset = safe area top, StatusBar style matches theme. Children laid out in a column. |
-| `TealScreen` | `brand.tealBg` background. Renders: glow (svg circle r=220, radial gradient `tealGlow` 0% → `rgba(2,157,169,.6)` 45% → transparent 100%) centred on the Clio slot; 5 bubbles at fixed spots: `{top:110,left:28,s:18} {top:180,right:34,s:26} {top:430,left:20,s:12} {bottom:230,right:24,s:22} {bottom:170,left:40,s:9}` (circle, fill `decoFill`, 2px `decoRing`); a pair of motion lines (svg arcs, 28×40, stroke 3.5 `decoLine`, round caps) 16px left and right of the Clio slot. Decoration has `pointerEvents="none"` and sits below all content. Prop `clioTop` (y of Clio slot centre). |
-| `Button` | Props `label`, `onPress`, `kind: 'primary' \| 'secondary'`, `onTeal?: boolean`, `disabled?`. Height 60 total, radius 18, full width. Primary: face `orange500`, `borderBottomWidth 4` `orange700`. Secondary: `teal500` / `teal700`. Label `T v="button" color="ink"`, centred. Pressed: `borderBottomWidth 0`, `height 56`, `marginTop 4`. Inner highlight: a 2px `rgba(255,255,255,.28)` View along the top inside edge. `onTeal`: add `boxShadow: shadow.button`. Disabled: opacity 0.45, no press. |
-| `QuietLink` | `T v="link"`, ink, underline drawn as a 2px `linkUnderline` View 4px under the text, width = text width. Min hit area 44 high. |
-| `IconButton` | 40×40, radius 14, 2px `line` border, `surface` face (on teal: `light.bg` face + `boxShadow: shadow.card`). Lucide icon 22, strokeWidth 2.4, `ink`. Hit slop to 44. |
-| `RoundIconButton` | 52 circle, `surface` face, 2px `line` border, 4px `line` bottom edge. Icon 22, stroke 2.4. Pressed like Button. |
-| `Card` | `surface`, 2px `line`, 4px `line` bottom edge, radius 18, padding 14 vertical / 16 horizontal. |
-| `ChoiceCard` | Props `title`, `icon`, `tone: 'orange'\|'teal'\|'plain'`, `selected?`, `onPress`. Height 120, radius 18, padding 18/16. Orange: `orange100` face, 2px `orange200`, 5px `orange300` edge. Teal: same with teal. Plain: `light.bg` face, 2px `line`, 5px `line` edge. Icon tile 44×44 radius 14, face `orange500`/`teal500`, 3px `orange700`/`teal700` edge, icon 22 ink. Title `T v="cardTitle"`. Selected: tone becomes orange, plus a 24 circle check badge (orange500 face, 2px orange700, white-free: check icon ink 14) at top 10 right 10. On teal add `boxShadow: shadow.card`. |
-| `InfoChip` | Height 34, radius 12, `surface`, 2px `line`, padding 0/12, gap 6. Optional 16px icon or 8px dot (prop `dot`: palette key). Text `T v="label"`. |
-| `SpeechChip` | Face `palette.bg` (on teal: `light.bg` + `boxShadow: shadow.card`), 2px `line`, radius 16, padding 9/16, text `T v="item"`, max width = screen − 48. |
-| `SpeechCard` | `light.bg`, 2px `line`, radius 18, padding 18/22, `boxShadow: shadow.card` on teal only. Props `title` (`h1card`), `sub` (`body`, inkSoft), `tail?: boolean` (a 16×16 square, same fill and border, rotated 45°, centred on the top edge, top -9). |
-| `SubjectChip` | Height 34, radius 12, `teal100` face, 2px `teal200`, padding 0/12, text `label`, trailing chevron-down 14. |
-| `ProgressBar` | Height 12, radius 6. Track: `line` (or `rgba(0,50,60,.28)` when `onTeal`). Fill: `teal500` with 3px inner bottom `teal700` (or `light.bg` with 3px `line` when `onTeal`). Prop `fill?: 'teal'\|'orange'` (orange = `orange500`/`orange700`). Prop `value` 0–1. Prop `animate?` → width animates from previous value over 700ms. |
-| `Segmented` | Height 40, radius 14, `surface`, 2px `line`, padding 3. Segments equal width. Selected: `teal100` face, 2px `teal200`, radius 11, text `label`. Unselected: transparent, text `label` inkMuted. |
-| `Stepper` | Row: `IconButton` minus, value text `item` (min width 120, centred), `IconButton` plus. Props `value, min, max, step, format(v)`. |
-| `Toggle` | 52×32, radius 16. On: `teal500` track + 3px `teal700` bottom edge, knob 24 `light.bg` at right. Off: `line` track + 3px `lineStrong` edge, knob left. |
-| `Sheet` | RN `Modal` transparent, `animationType="slide"`. Backdrop `dim`, tap closes. Panel: `bg`, top radius 18, 2px `line` top border, padding 20 / 20 / 34. Grab handle 40×5 radius 3 `line`, centred, 10 from top. |
-| `BackHeader` | Height 64, padding 0/20, 2px `line` bottom border. Back chevron icon button (no border, 44 hit) + title `T v="section"`. |
-| `TimerDigits` | Renders `mm:ss` with `T v="digits"`. Each digit in a fixed-width box (width 52), colon box width 24, so digits never shift. |
-| `TopBar` | Height 56, padding 0/20, row, space-between. Left: `IconButton` (menu icon). Centre: `SubjectChip`. Right: `InfoChip` with 8px `teal500` dot + "`{dur}` today". |
+| `T` | `<T v="body" color="ink">`. Applies `type[v]`. `color` is a palette key, default `ink`. Props `center`, `numberOfLines`, `fixed` (always `light`, for brand teal). |
+| `Screen` | Full-screen `View`, `bg`, top inset = safe area top. Status bar: dark content on paper, light on night (§4.3). Children in a column. A theme change while open crossfades colours over 300 ms; Clio, books and the timer don't move. |
+| `TealScreen` | `brand.tealBg` always (no light or dark). Owns the bubble layer (DESIGN §12.4): home positions per screen from §12.4.2 (prop `bubbles: 'o1' \| 'o2' \| 'o3' \| 'o4' \| 'g2'`; the goal editor reuses o2 / o3), seeded drift loop §12.4.3, entrances and glides §12.4.4, exclusion §12.4.5, y scaled by `screenHeight ÷ 844` §12.4.6. Bubble: circle ⌀14–34 including the ring, `decoFill` + 2 `decoRing`. Decoration has `pointerEvents="none"`, is hidden from accessibility and sits below all content. Glow, oval and motion lines belong to `ClioStage`, not here. Status bar dark content. |
+| `Button` | Primary only. Props `label`, `onPress`, `onTeal?`, `disabled?`. h60, radius 18, full width. Face `orange500`, 4 `orange700` edge, a 2 `brand.highlight` line along the top inside edge. Label `T v="button"` `onAccent`. Pressed: edge 0, height 56, marginTop 4 (60 ms down, 140 ms up). `onTeal`: `boxShadow: shadow.button`. Disabled: face `line`, edge `lineStrong`, label `inkMuted`, no highlight; on teal the normal button at 55% opacity, no shadow. Max one per screen; **none while the timer runs** (T2, T3). |
+| `QuietLink` | `T v="link"`, ink. Underline: a 2 `linkUnderline` View 4 under the text, text width; pressed → `ink`. Hit area ≥ 44 tall. |
+| `IconButton` | 40×40 (44 hit), radius 14, 2 `line`, `surface` face (on teal: `light.bg` + `shadow.card`). Lucide icon 20, stroke 2.4, `ink`. Pressed: scale .94, 80 ms. |
+| `RoundIconButton` | 52 circle, `surface`, 2 `line`, 4 `line` edge. Pause / play 22, stroke 2.8. Pressed: edge collapse. |
+| `Card` (info card) | `surface`, 2 `line`, 4 `line` edge, radius 18, padding 14/16 (12/16 with `compact`). Label `T v="label" inkMuted`, value `T v="stat"`. |
+| `IconTile` | 44×44, radius 14, `teal500` face + 3 `teal700` edge; `tone="orange"` → `orange500` / `orange700` (Clio things and selected choice cards only). Icon 22, `onAccent`. |
+| `CheckBadge` | 26 circle, `orange500`, 3 `orange700` edge, Check 14 at stroke 3.4, `onAccent`. |
+| `ChoiceCard` | O2. Props `title`, `icon`, `selected`, `onPress`, `shake` (a counter). h120, radius 18, padding 14/16; IconTile top-left, title bottom-left `T v="choice"`. Default: `bg` face, 2 `line`, 5 `line` edge, teal tile. Selected: `tint`, 2 `tintBorder`, 5 `tintEdge`, orange tile, CheckBadge top-right 12 inset. Pressed: edge collapses, moves down 5. On teal every state adds `shadow.card`. Select: colours and tile crossfade 160 ms, badge `springPop` from .6 with a fade. Refusal shake: x 0 → −4 → 4 → −3 → 3 → 0 over 240 ms. |
+| `InfoChip` | h34, radius 12, `surface`, 2 `line`, padding 0/12, gap 8. Optional 16 icon or 8 dot (prop `dot`: palette key). Text `T v="label"`. |
+| `SpeechChip` | Face `surface` on paper/night; on teal `light.bg` + `shadow.card`. 2 `line`, radius 16, padding 9/16, `T v="speech"`, max width = screen − 48. |
+| `SpeechCard` | Teal only. `light.bg`, 2 `line`, radius 18, padding 18/22, `shadow.card`, centred text. Props `title` (`h1card`), `sub` (`onbSub` inkSoft on O1, `body` inkSoft elsewhere), `tail?`: a 16 square, same fill, bordered on its two outer sides, rotated 45°, centred on the top edge at top −10, pointing at Clio. |
+| `SubjectChip` | Two looks. **Top bar**: h34, radius 12, `bookFace`, 2 `bookBorder`, padding 0/8/0/12, `T v="label"` + ChevronDown 16. **Sheet** (`variant="sheet"`): h44, radius 12, padding 0/14, `T v="link"`; default `bookFace` / 2 `bookBorder` / 3 `bookEdge`; selected `teal500` / 2 `teal700` / 3 `teal700` with Check 16 + label in `onAccent`; new: transparent, 2 dashed `lineStrong`, `subjects.new` in `inkSoft`. |
+| `ProgressBar` | h12, radius 6. Props `value` 0–1, `variant: 'teal' \| 'orange' \| 'onboarding'`, `animate?`. teal: track `line`, fill `teal500` + 3 inner bottom `teal700`. orange: track `line`, fill `orange500` + 3 `orange700`. onboarding: track `brand.track`, fill `light.bg` + 3 `light.line`. `animate`: old → new, 700 ms `easeOut` (onboarding 420). The timer bar is linear, set every second, 250 wide. |
+| `Segmented` | 2 `line`, radius 14, padding 4 (3 `compact`), gap 4; fill `surface` (`light.bg` inside teal cards). Segment h40 (36 on S1, 30 compact). Selected: `bookFace`, 2 `bookBorder`, 3 `bookEdge`, radius 10, `T v="label"` ink. Unselected: no fill, `inkSoft`. The selected pill slides, 240 ms `easeOut`. |
+| `Field` | O3 date field. `surface`, 2 `line`, radius 18, h60, padding 0/20. Leading Calendar 20 `iconMuted`, value `T v="value"` ink, trailing `T v="label" inkMuted`. Tap opens the Android date picker. Focused: border `teal500`. |
+| `Stepper` | Field shell with padding 0/8: 40 IconButtons (minus, plus) at either side, value `T v="value"` (tabular) + unit `T v="body" inkSoft`. Props `value, min, max, step, unit`. Hours step 5, range 5–500. Long press repeats. |
+| `SelectRow` | Settings value row: label `T v="link"`, value `T v="rowValue" inkSoft`, ChevronDown 18 `iconMuted`. Tap opens a pull-down list of options (a `Sheet` with one row per option, the current one checked). |
+| `Toggle` | 52×32, radius 16. On: `teal500` track, 3 `teal700` edge, 24 knob `bg` on the right. Off: `line` track, 3 `lineStrong` edge, knob left. Knob and track 200 ms `easeOut`. |
+| `Sheet` | RN `Modal` transparent. Scrim `scrim` fades in 200 ms; panel in with `springSheet` from below; out 220 ms `easeIn`; drag follows the finger, dismiss past 30% of its height or 800 dp/s; tap the scrim closes. Panel `bg`, top radius 18, 2 `line` top border, padding 10/24/44. Grab handle 40×5, radius 3, `lineStrong`. No shadow. |
+| `BackHeader` | h64, padding 0/20, 2 `line` bottom border. Back chevron 22 (44 hit) + `T v="header"`. |
+| `TimerDigits` | `mm:ss` with `T v="timer"`. Every digit sits in a fixed cell the width of "0" (measured once), the colon in a fixed cell, so digits never shift. Digits never animate. |
+| `TopBar` | h56, padding 0/20, three columns (`1fr auto 1fr`). Left: IconButton (Menu) → MenuSheet. Centre: SubjectChip → SubjectSheet (in every phase). Right: InfoChip with an 8 `teal500` dot + `timer.today`; at zero `timer.todayZero` with a `lineStrong` dot; tap → `/stats`. |
 | `BookStack` | Section 9. |
-| `MiniStack` | Same as BookStack at 0.25 scale, no Clio, max 8 books, label under it `micro`. |
-| `Heatmap` | Section 12. |
-| `SubjectBars` | Rows: name `label` (width 90), track (height 10 radius 5 `line`) with fill `teal500` width = value / max, time `label` right (width 64, right-aligned). Top 5. |
-| `ShelfRow` | Horizontal `ScrollView`, gap 12, padding-right 20, shows MiniStack per completed session (newest first, last 20). |
+| `MiniStack` | S1 shelf column: mini books h10, radius 3, widths 34–44, same colours as books, 1 per completed round. |
+| `Heatmap` | Section 17 (S1). |
+| `SubjectBars` | Row: name and value (`T v="link"`), bar 6 below (h10, radius 5, track `line`, fill `teal500`, width relative to the top subject). Top 3 subjects + an `stats.others` row if there are more. Grow from 0 on first appear (600 ms `easeOut`, 60 ms stagger); range change 420 ms. |
+| `ShelfRow` | Horizontal ScrollView that bleeds off the right edge. One column per day (48 wide, gap 16): MiniStack → 48×2 `line` shelf → day `T v="micro"`. Oldest left; opens scrolled so today is at the right edge. Columns fade up, 30 ms stagger. |
 
-Press feedback everywhere is the instant edge collapse. No ripple, no opacity flash.
+Press feedback everywhere is the edge collapse (or scale .94 on icon buttons). Rows flash `line` for 120 ms. No ripple, no opacity flash. Numbers that change crossfade 200 ms; no rolling counters. Text that enters fades and rises 12, 240 ms `easeOut`.
 
 ---
 
 ## 7. Clio (`src/clio/`)
 
-Moods: `neutral`, `flustered`, `excited`, `focused`, `unimpressed`.
+Moods (closed list, DESIGN §13.2): `neutral`, `focused`, `excited`, `flustered`, `unimpressed`, `peek`. Hard rules: never tint, crop (except the S1 peek window), stretch, outline or redraw Clio. Clio has no mouth. Clio's colours never change with theme.
 
-`registry.ts`:
-```ts
-type Entry = { kind: 'png'; src: number } | { kind: 'lottie'; src: number; ratio: number };
-export const clio: Record<Mood, Entry> = {
-  neutral:     { kind: 'png', src: require('../../assets/clio/clio_neutral.png') },
-  flustered:   { kind: 'png', src: require('../../assets/clio/clio_flustered.png') },
-  excited:     { kind: 'png', src: require('../../assets/clio/clio_excited.png') },
-  focused:     { kind: 'png', src: require('../../assets/clio/clio_neutral.png') },   // placeholder art
-  unimpressed: { kind: 'png', src: require('../../assets/clio/clio_flustered.png') }, // placeholder art
-};
-```
-When Sravan adds a `.lottie` file, he changes that mood's line to `{ kind: 'lottie', src: require('../../assets/lottie/clio_<mood>.lottie'), ratio: <h/w> }`. Nothing else changes.
+**Files.** The six `assets/lottie/clio_<mood>.lottie` files are the masters. The app plays the same animation from `assets/lottie/json/clio_<mood>.json` (DESIGN §13.2's fallback JSON, extracted byte-for-byte; `segments.test.ts` checks they match), so code can read the markers. To update a mood: replace the `.lottie`, re-extract its `a/*.json` (or `animations/*.json`) to `json/clio_<mood>.json`, run `npx jest`. PNG fallback: `clio_<mood>.png`; moods without one use the nearest (`focused`, `peek` → neutral; `unimpressed` → flustered).
 
-`ClioAnim.tsx` props `{ mood, width, loop = true, autoPlay = true }`:
-- png: `<Image source={src} style={{ width, height: width * ratio }} resizeMode="contain" />`, ratio from `Image.resolveAssetSource(src)` (`height / width`).
-- lottie: `<LottieView source={src} autoPlay loop style={{ width, height: width * ratio }} />`.
-- `accessibilityLabel` = `clio, <mood>`.
-- If reduce motion is on (`AccessibilityInfo.isReduceMotionEnabled`), Lottie renders with `autoPlay={false}` at progress 0.
+**`registry.ts`**: `clio[mood] = { anim, segments, png, ratio }` (`ratio = h / w` of the canvas, 15/16) and `REQUIRED[mood]`, the markers §13.3 asks for.
 
-Hard rules: never tint, crop, stretch, outline or redraw Clio. Clio has no mouth.
+**`segments.ts`** (pure): `readSegments(anim)` maps the file's markers to §13.2 names. The delivered files use `intro` / `idle` for `in` / `loop`; both spellings are read. With no loop marker, `loop` = whatever follows `in`, or the whole file. `segmentMs(s, name)` gives a segment's length; code never hard-codes segment timings (only `HOP_AIR_FALLBACK_MS` when a file has no `hop_air`).
+
+**`ClioStage.tsx`** (DESIGN §12.3) is the only way to show an animated Clio. **Every Lottie Clio hovers; never mount `ClioAnim` outside it.** Props `{ mood, width, tier: 'float' | 'ambient' | 'focus', surface: 'paper' | 'teal', intro?, pose?: 'stand' | 'lean', hopKey?, hold?, glow?, motionLines?, decorative? }`. The stage's box is the canvas (`width × width·ratio`); glow, shadow and lines overflow it. Stack (bottom → top): glow (teal) → shadow → motion lines (O1, O4) → Clio.
+- Hover tiers `hover.float` (rise 10, 3.2 s, tilt ±1.5° over 6.4 s), `hover.ambient` (3, 4.0 s), `hover.focus` (2, 5.0 s). `lift = amp × (0.5 − 0.5 cos 2πφ)`; Clio `translateY −lift`, `rotate tilt × sin 2πφ₂`; shadow scale `1 − 0.02 lift`, opacity `1 − 0.035 lift`; glow scale `1 + 0.004 lift`; lines `translateY −0.6 lift`. All on `Animated` with the native driver. The phase is continuous across tier changes. On first appearance `amp` eases in over 800 ms, later changes 400 ms.
+- `hold`: amp → 0 (400 ms; 0 ms for a hop) while the parent moves Clio, and automatically during one-shots (`in`, `out`, `hop_*`, `lean_in`, `lean_out`); back to the tier's rise after.
+- Shadow: teal = ellipse 0.6 × width, 16 tall, `brand.oval` radial fade, top edge 14 below the canvas, plus `filter: shadow.clioDrop` on the canvas and, with `glow`, a radial glow (`tealGlow` 0% → `glowMid` 45% → transparent) of that diameter (O1 440 · O3 280 · O4 480 · G2 520). Paper / night = contact shadow, ellipse 0.45 × width, 6 tall, `contactShadow`, centred on the feet line.
+- `motionLines` (O1 .40, O4 .36 of canvas height): two concentric arcs per side in a 28×40 box, stroke 3.5 `decoLine`, round caps, 40 outside each side, mirrored; opacity 1 → .6 → 1 over 2.4 s; fade in after Clio lands.
+- Mood change: 120 ms crossfade, both players inside the same stage.
+- App inactive: the clock and the Lottie pause and resume where they stopped. Reduce motion: no hover, no tilt, shadows at rest, Lottie holds the resting loop's first frame, one-shots are skipped. (Low Power Mode has no API without a new package; not done.)
+- Feet: Clio's feet are at `FEET_Y` (91%) of the canvas height. Place a stage so its feet line sits on the surface (book top, shelf line, or on teal the ground above the oval): `feetInset(width)` = canvas bottom to feet.
+- `hopKey` change: `hop_crouch` → `hop_air` → `hop_land`, with the canvas arc (up 14 and back) during `hop_air`. With no hop markers, only the arc plays (over `hop_air`'s length, or `HOP_AIR_FALLBACK_MS`). `pose="lean"`: `lean_in` → `lean_loop`; back to `stand`: `lean_out` → `loop`. Missing lean markers: the plain `loop` plays and only code moves the canvas.
+- Accessibility label `clio, <mood>`; `decorative` repeats get none.
+
+**`ClioAnim.tsx`** (internal): plays one mood with `lottie-react-native`. Starts with `in` when `intro` and the file has it, then the resting loop. A `loop` with a `loop_alt` is chained by hand (1–2 loops, then one `loop_alt`); other loops loop natively. Plays only after `onAnimationLoaded`; always 1× speed. If the file fails, it shows the mood's PNG (still inside the stage, still hovering).
+
+**`ClioStill.tsx`**: the PNG, never moving. Only under 48 dp (G1 reply header, 24), in system UI and in exported images.
+
+**Sizes** (canvas width, `clioSize`, DESIGN §3.4): G1 reply 24 (still) · S1 peek 84 · O3 120 · T2, T3 120 · T1, T4, T6, T7 130 · T5 170 · O1 220 · O4 240 · G2 260.
+
+**Per screen** (file · segments · size · tier): O1 neutral · loop · 220 · float · glow 440 · lines .40. O3 neutral · 120 · float · glow 280. O4 flustered · in → loop · 240 · float · glow 480 · lines .36. T1 neutral · 130 · ambient. T2 focused · loop, hop per new book · 120 · focus. T2 paused neutral · ambient. T3 excited · lean · 120 · focus (no tilt). T4 excited · in → loop · 130 · ambient. T5 unimpressed · in → loop · 170 · ambient. S1 peek · in → loop · 84 · ambient. G2 excited · in → loop · 260 · float · glow 520. Sheets over the timer keep the timer's Clio at ambient.
 
 `metro.config.js`: default Expo config plus `config.resolver.assetExts.push('lottie')`.
 
-Floating treatment (teal screens only): under Clio, an svg ellipse (width 0.6 × Clio width, height 16) filled with a radial gradient `rgba(0,50,60,.30)` → transparent, placed 14px below the image. No other shadow on Clio.
+Timer screens show the mood Clio **without cosmetics** (section 21.2). The kit's dressed-up Clio only appears in the wardrobe and the unlock reveal.
 
 ---
 
@@ -318,20 +426,21 @@ Settings keys and defaults (`src/db/settings.ts` returns a typed `Settings` obje
 | `restMin` | int | 5 |
 | `longRestMin` | int | 15 |
 | `roundsBeforeLong` | int | 4 |
-| `graceS` | int | 8 |
+| `graceS` | int | 8 (options `GRACE_OPTIONS`: 5 / 8 / 15 / 30) |
 | `language` | `'clean'\|'spicy'` | `clean` |
 | `theme` | `'system'\|'light'\|'dark'` | `system` |
 | `keepAwake` | bool | false |
 | `haptics` | bool | true |
 | `sounds` | bool | true |
+| `sounds` | bool | true |
 | `subjectId` | int | 1 |
 | `clionaLineDay` | `YYYY-MM-DD` | `''` |
 
 Repo functions (all `async`, all take/return plain objects with camelCase fields):
-- `sessions.ts`: `createSession({startedAt, plannedS, subjectId}) → id` (sets tz offset, outcome running) · `finishSession(id, outcome, focusedS, endedAt)` · `reopenSession(id)` (outcome running, ended_at null, excuse_used 1) · `getSession(id)` · `listSessions(fromMs, toMs)` (outcome ≠ running) · `lastFinishedSession()` · `countSessions()` · `countCompleted()` · `sumFocusedSince(ms)` (outcome ≠ running) · `focusedToday(now)` · `countCompletedToday(now)` (outcome completed, ended since local midnight)
+- `sessions.ts`: `createSession({startedAt, plannedS, subjectId}) → id` (sets tz offset, outcome running) · `finishSession(id, outcome, focusedS, endedAt)` · `reopenSession(id)` (outcome running, ended_at null, excuse_used 1) · `getSession(id)` · `listSessions(fromMs, toMs)` (outcome ≠ running) · `lastFinishedSession()` · `countSessions()` · `countCompleted()` · `sumFocusedSince(ms)` (outcome ≠ running) · `focusedToday(now)` · `countCompletedToday(now)` (outcome completed, ended since local midnight) · `setSessionSubject(id, subjectId)` (moves a running round to another subject)
 - `leaves.ts`: `addLeave(sessionId, leftAt, backAt, counted)` · `uncountLastLeave(sessionId)` · `countLeavesToday(now)` (counted = 1)
 - `goals.ts`: `activeGoals()` (closed_at null) · `winGoal()` · `replaceGoals(kinds[], winKind, target)` (closes old active goals, inserts new) · `setWon(id, at)` · `setMilestone(id, m)` · `setMissedSeen(id)`
-- `subjects.ts`: `listSubjects()` (archived 0) · `addSubject(name) → id` · `getSubject(id)`
+- `subjects.ts`: `listSubjects()` (archived 0) · `addSubject(name) → id` · `getSubject(id)` · `renameSubject(id, name)` · `archiveSubject(id)` (never id 1)
 - `settings.ts`: `getSettings()` · `setSetting(key, value)`
 - `bags.ts`: `getBag(key)` · `saveBag(key, remaining[], lastShown)`
 - `timerState.ts`: `loadTimerState()` (returns default if no row) · `saveTimerState(state)`
@@ -341,45 +450,38 @@ Repo functions (all `async`, all take/return plain objects with camelCase fields
 
 ---
 
-## 9. Book stack (`src/ui/BookStack.tsx`)
+## 9. Book stack (`src/ui/BookStack.tsx`, layout in `src/core/books.ts`)
 
-Props `{ books, plannedBooks, mode: 'stack'|'toppled', clioMood, dark? }`.
+Props `{ books, plannedBooks, seed, mode: 'stack' | 'rest' | 'toppled', clioMood, area }`. `seed` = the round's `roundStartedAt`, so T2 → T4 → T3 draw the same books.
 
-- Shelf: a 2px `line` View, width 220, centred, at the bottom of a box of height `STACK_AREA_H`.
-- Book height `h = clamp(floor(220 / max(plannedBooks,1)), MIN_BOOK_H, MAX_BOOK_H)`.
-- Book i (0 = bottom) width `W[i % 8]`, x offset `X[i % 8]`:
-  `W = [138,126,146,132,120,142,128,150]`, `X = [0,6,-5,8,-7,3,-4,5]`.
-- Book style: `teal100` face, 2px `teal200` border, 3px `teal300` bottom edge, radius 6. Plain spines, no text.
-- Books stack upward from the shelf with no gap.
-- Clio (`ClioAnim`, width 120) sits centred on the top book (or on the shelf when `books = 0`).
-- `books` is capped at `plannedBooks` for drawing.
-- New book animation: when `books` increases while mounted, the new book starts at `translateX -24, opacity 0` and animates to `0, 1` over 320ms (`Easing.out(Easing.cubic)`). Clio's position follows instantly.
-- Toppled mode (used on T5): draw `min(books, 6)` books lying across the shelf. Book j: centre x `TX[j]`, rotation `TR[j]`, bottom on the shelf:
-  `TX = [-80,-30,22,70,-55,45]`, `TR = [-12,8,-20,15,-6,22]` (degrees). Clio (width 140) sits on the shelf, centred, behind the books (zIndex below).
-- Topple animation (T5 mount): each book starts at its stacked position and animates to its toppled position and rotation over 500ms, `Easing.in(Easing.quad)`, book j delayed `j * 40`ms. After the last book, Clio scales 0.9 → 1.05 → 1 (120ms + 120ms). Then the roast line fades in (opacity 0 → 1, translateY 8 → 0, 240ms).
-- Reduce motion: all durations 0.
+- Stack area height `area`: timer `stackAreaFor(screenHeight)` (240 small / 300 / 340 large), T4 `STACK_AREA_DONE` 268, T5 `STACK_AREA_LEFT` 262.
+- Shelf: a 2 `line` View at the bottom of the area, centred, width `SHELF_W.timer` 260 (T1, T2, T4), `SHELF_W.rest` 290 (T3, inside the rest panel), `SHELF_W.left` 330 (T5).
+- Books: `stackLayout(seed, n)` gives book i's width (142–176 step 2; neighbours differ by ≥ 8) and x offset (±2…±8 step 2, signs alternate). Book i never depends on later books.
+- Height: `bookMetrics(n)`: up to 6 books h26 (3 edge, radius 6); above 6, `h = max(13, floor(156 ÷ n))`, edge 2 when h < 18, radius `min(6, floor(h ÷ 4))`. Existing books compress over 240 ms before the next one lands.
+- Book style: `bookFace`, 2 `bookBorder`, edge `bookEdge`. Plain spine, never text. Stacked upward from the shelf with no gap.
+- `books` is capped at `plannedBooks` for drawing. T1 shows an empty shelf.
+- Clio (`ClioStage`) stands with its feet on the top book (or the shelf).
+- **New book + hop** (book 1 on start, then every 5 min; §12.6.2): t 0 Clio `hold`, `hop_crouch`; at `hop_air` start the canvas arcs up to the new top + 14 and down onto it over `hop_air`'s length, and the new book slides in from off-screen left to its slot (260 ms `easeOut`); at `hop_land` start the book squashes (scaleY .88 → 1, scaleX 1.04 → 1, 160 ms, pivot bottom-centre) and the books below dip 1 and recover (120 ms). `sound.pop()` on T2 only, as the slide starts. Never a haptic.
+- **Rest** (T3): the stack sits on the rest panel; Clio leans on its right side, feet on the 290 shelf (`pose="lean"`).
+- **Topple** (T5, §12.6.3): `toppleLayout(seed, n, 330)`: the top book falls first, max 6 drawn, angles 4–22° with alternating sign, spread left → right in fall order in up to 3 columns, piling in rows; each entry gives centre x, centre height above the shelf and angle. Animation: hold 300; Clio fades and shrinks to .9 (120); each book rotates and moves to its fallen spot, 300 ms `easeIn` + a 60 ms settle (2° back), 40 ms stagger; light haptic per book; then `clio_unimpressed` pops in .9 → 1.05 → 1 (`springPop`) and plays `in` → `loop` (warning haptic). Clio (170) stands centred among the fallen books.
+- **Filing** (rest ends, §12.6.4): books slide off-screen right, top first, 40 ms stagger, 420 ms `easeIn`.
+- **Restore** ("it was a call", §12.6.5): books stand back up bottom first (the topple reversed), 40 ms stagger, 320 ms `easeOut`; Clio crossfades to focused and hops onto the top book.
+- Reduce motion: a new book fades in over 150 ms and Clio moves instantly; topple, restore and filing are a 150 ms crossfade to the end state.
 
 ---
 
 ## 10. Timer engine (`src/core/engine.ts`, pure)
 
 ```ts
-export type Phase = 'idle' | 'focus' | 'rest' | 'long_rest';
-export interface TimerState {
-  phase: Phase;
-  phaseStartedAt: number | null;   // ms of the current running segment; null when idle or paused
-  phasePlannedS: number;           // full length of the current phase
-  elapsedBeforeS: number;          // seconds done before the current running segment
-  sessionId: number | null;        // set during focus only
-  roundsDone: number;              // completed focus rounds in this cycle
-  leftAt: number | null;           // set while a leave is pending
-  pending: Pending | null;         // screen the app must show next (section 11)
-}
-export interface EngineSettings { focusMin: number; restMin: number; longRestMin: number; roundsBeforeLong: number; }
+import { BOOK_MINUTES, SESSION_GAP_MS } from '../config';
+import type { EngineSettings, TimerState } from './types';
+
+export type { Phase, TimerState, EngineSettings } from './types';
 
 export const initialState = (s: EngineSettings): TimerState =>
   ({ phase: 'idle', phaseStartedAt: null, phasePlannedS: s.focusMin * 60, elapsedBeforeS: 0,
-     sessionId: null, roundsDone: 0, leftAt: null, pending: null });
+     sessionId: null, roundsDone: 0, leftAt: null, pending: null,
+     roundStartedAt: null, lastRoundEndAt: null, excusePassUsed: false });
 
 export const elapsedAt = (t: TimerState, at: number) =>
   t.elapsedBeforeS + (t.phaseStartedAt === null ? 0 : Math.max(0, Math.floor((at - t.phaseStartedAt) / 1000)));
@@ -387,12 +489,33 @@ export const remainingAt = (t: TimerState, at: number) => Math.max(0, t.phasePla
 export const isPaused = (t: TimerState) => t.phase !== 'idle' && t.phaseStartedAt === null;
 export const phaseEndAt = (t: TimerState) =>
   t.phaseStartedAt === null ? null : t.phaseStartedAt + (t.phasePlannedS - t.elapsedBeforeS) * 1000;
-export const booksAt = (t: TimerState, at: number) => Math.floor(elapsedAt(t, at) / (BOOK_MINUTES * 60));
 export const nextRestIsLong = (t: TimerState, s: EngineSettings) => (t.roundsDone + 1) % s.roundsBeforeLong === 0;
+
+// books in a full round: ceil(focus ÷ 5)
+export const plannedBooks = (plannedS: number) => Math.ceil(plannedS / (BOOK_MINUTES * 60));
+// books from focused seconds: book 1 lands on start, then one every 5 min (25 min → 0, 5, 10, 15, 20)
+export const booksFor = (focusedS: number, plannedS: number) =>
+  Math.min(plannedBooks(plannedS), Math.floor(focusedS / (BOOK_MINUTES * 60)) + 1);
+export const booksAt = (t: TimerState, at: number) =>
+  t.phase === 'focus' ? booksFor(elapsedAt(t, at), t.phasePlannedS) : 0;
+
+export const sessionExpired = (t: TimerState, now: number) =>
+  t.phase === 'idle' && t.lastRoundEndAt !== null && now - t.lastRoundEndAt >= SESSION_GAP_MS;
+
+// "done for now", or 2 h after the last round: back to ready, round 1; the "it was a call" pass resets
+export const endSession = (t: TimerState, s: EngineSettings): TimerState =>
+  ({ ...t, phase: 'idle', phaseStartedAt: null, phasePlannedS: s.focusMin * 60, elapsedBeforeS: 0,
+     sessionId: null, leftAt: null, roundsDone: 0, lastRoundEndAt: null, excusePassUsed: false });
+
+// a round that failed (left past grace, or given up) at `at`: back to ready; roundsDone unchanged
+export const failRound = (t: TimerState, at: number, s: EngineSettings): TimerState =>
+  ({ ...t, phase: 'idle', phaseStartedAt: null, phasePlannedS: s.focusMin * 60, elapsedBeforeS: 0,
+     sessionId: null, leftAt: null, lastRoundEndAt: at });
 
 export type EngineEvent =
   | { type: 'focusCompleted'; sessionId: number; endedAt: number; focusedS: number }
-  | { type: 'restEnded'; endedAt: number };
+  | { type: 'restEnded'; endedAt: number }
+  | { type: 'sessionEnded' };
 
 export function advance(t: TimerState, now: number, s: EngineSettings): { state: TimerState; events: EngineEvent[] } {
   const events: EngineEvent[] = [];
@@ -405,17 +528,21 @@ export function advance(t: TimerState, now: number, s: EngineSettings): { state:
       const long = nextRestIsLong(cur, s);
       cur = { ...cur, phase: long ? 'long_rest' : 'rest', phaseStartedAt: end,
               phasePlannedS: (long ? s.longRestMin : s.restMin) * 60, elapsedBeforeS: 0,
-              sessionId: null, roundsDone: long ? 0 : cur.roundsDone + 1 };
+              sessionId: null, roundsDone: long ? 0 : cur.roundsDone + 1, lastRoundEndAt: end };
     } else {
       events.push({ type: 'restEnded', endedAt: end });
       cur = { ...cur, phase: 'idle', phaseStartedAt: null, phasePlannedS: s.focusMin * 60, elapsedBeforeS: 0 };
     }
   }
+  if (sessionExpired(cur, now)) {
+    events.push({ type: 'sessionEnded' });
+    cur = endSession(cur, s);
+  }
   return { state: cur, events };
 }
 ```
 
-Round label numbers: during focus and idle, round = `roundsDone + 1` of `roundsBeforeLong`. During rest: "then round `roundsDone + 1`".
+Round labels: idle and focus "round `roundsDone + 1` of `roundsBeforeLong`" (`timer.focusLabel`, paused `timer.pausedLabel`). Rest: "then round `roundsDone + 1`"; long rest: "then round 1".
 
 ---
 
@@ -425,37 +552,40 @@ State: `{ t: TimerState, settings: Settings, todayS: number, chipLine: string | 
 
 Every action ends with: `saveTimerState(t)` → `syncNotifications(t, now)` → `set(...)`.
 
-`Pending` (persisted inside `TimerState`, so a cold start still shows the right screen):
+`Pending` (persisted inside `TimerState`, so a cold start still shows the right screen; `src/core/types.ts`):
 ```ts
 type Pending =
-  | { screen: 'done'; sessionId: number; minutes: number; line: string; goalJustWon: boolean; showClionaLine: boolean }
-  | { screen: 'left'; sessionId: number; minutes: number; leftAt: number; leavesToday: number; line: string; excuseAvailable: boolean }
+  | { screen: 'done'; sessionId: number; minutes: number; books: number; seed: number; line: string;
+      goalJustWon: boolean; showClionaLine: boolean }
+  | { screen: 'left'; sessionId: number; minutes: number; books: number; seed: number; leftAt: number;
+      leavesToday: number; line: string; excuseAvailable: boolean; gaveUp: boolean }
   | { screen: 'goal-won' };
 ```
-`app/_layout.tsx` watches `t.pending`. When it is set and the current route is not `/${pending.screen}`, it calls `router.push('/' + pending.screen)`. The screen clears `pending` through its own action.
+`app/_layout.tsx` watches `t.pending`. When it is set and the current route is not `/${pending.screen}`, it calls `router.push('/' + pending.screen)`. The screen clears `pending` through its own action. T4 shows once per round: straight away in the app, otherwise the next time the app opens.
 
 Actions (exact behaviour):
 
-- **`hydrate(now)`**: load settings, timer state, subjects. If `t.leftAt !== null` → `handleReturn(now)`. Else run `tick(now)`. Set `todayS = focusedToday(now)`. Set `chipLine`: if `countSessions() = 0` → line from `first_session`; else if `lastFinishedSession().endedAt` is more than `IDLE_OPEN_HOURS` ago → line from `idle_open`; else null. Set `notifGranted` from `Notifications.getPermissionsAsync()`. `hydrated = true`.
-- **`tick(now)`**: `advance(t, now, settings)`. For each event: `focusCompleted` → `onFocusCompleted(event)`; `restEnded` → nothing. Save if anything changed.
-- **`onFocusCompleted(e)`** (internal): `finishSession(e.sessionId, 'completed', e.focusedS, e.endedAt)`. Run goal check (section 13) → `{ milestoneLine, justWon }`. Line = `milestoneLine ?? pickLine('complete', { focusMin: e.focusedS/60, slots: { minutes } })`. `showClionaLine` = `settings.clionaLineDay !== today` (if true, set `clionaLineDay = today`). Set `pending = { screen: 'done', ... minutes: round(e.focusedS/60) }`. Haptic success. Refresh `todayS`.
-- **`start(now)`**: only when `phase = 'idle'`. `id = createSession({ startedAt: now, plannedS: focusMin*60, subjectId })`. `t = { ...t, phase: 'focus', phaseStartedAt: now, phasePlannedS: focusMin*60, elapsedBeforeS: 0, sessionId: id, leftAt: null }`. `chipLine = null`. Haptic light. Keep-awake on if `settings.keepAwake`.
+- **`hydrate(now)`**: load settings, timer state, subjects. If `t.leftAt !== null` → `handleReturn(now)`. Else run `tick(now)` (no sounds from here). Set `todayS = focusedToday(now)`. Set `chipLine`: if `countSessions() = 0` → line from `first_session`; else if `lastFinishedSession().endedAt` is more than `IDLE_OPEN_HOURS` ago → line from `idle_open`; else null. Set `notifGranted` from `Notifications.getPermissionsAsync()`. `hydrated = true`.
+- **`tick(now)`**: `advance(t, now, settings)`. For each event: `focusCompleted` → `onFocusCompleted(event)`; `restEnded`, `sessionEnded` → nothing more (the engine already reset the round count and the excuse pass). Save if anything changed.
+- **`onFocusCompleted(e)`** (internal): `finishSession(e.sessionId, 'completed', e.focusedS, e.endedAt)`. Run goal check (section 13) → `{ milestoneLine, justWon }`. Line = `milestoneLine ?? pickLine('complete', { focusMin: e.focusedS/60, slots: { minutes } })`. `showClionaLine` = `settings.clionaLineDay !== today` (if true, set `clionaLineDay = today`). Set `pending = { screen: 'done', ..., minutes: round(e.focusedS/60), books: plannedBooks(e.focusedS), seed: t.roundStartedAt }`. Haptic success. Refresh `todayS`.
+- **`start(now)`**: only when `phase = 'idle'`. `id = createSession({ startedAt: now, plannedS: focusMin*60, subjectId })`. `t = { ...t, phase: 'focus', phaseStartedAt: now, phasePlannedS: focusMin*60, elapsedBeforeS: 0, sessionId: id, leftAt: null, roundStartedAt: now }`. `chipLine = null`. Haptic light (button release). Keep-awake on if `settings.keepAwake`. Book 1 lands now (hop).
 - **`pause(now)`**: only in focus and running. `elapsedBeforeS = elapsedAt(t, now)`, `phaseStartedAt = null`.
 - **`resume(now)`**: only when paused. `phaseStartedAt = now`.
-- **`giveUp(now)`**: only in focus. `finishSession(sessionId, 'cancelled', elapsedAt(t, now), now)`. `t → idle` (phasePlannedS = focusMin*60, elapsedBeforeS 0, sessionId null). Keep-awake off.
-- **`skipRest()`**: only in rest/long_rest. `t → idle`.
+- **`giveUp(now)`** (after the confirm sheet): only in focus. `focusedS = elapsedAt(t, now)`; `finishSession(sessionId, 'cancelled', focusedS, now)` (no leave row). `pending = { screen: 'left', gaveUp: true, line: copy.left.gaveUpLine, excuseAvailable: false, leavesToday: countLeavesToday(now), leftAt: now, minutes: round(focusedS/60), books: booksAt(t, now), seed: t.roundStartedAt, sessionId }`. `t = failRound(t, now)`. Keep-awake off. Refresh `todayS`.
+- **`skipRest()`**: only in rest/long_rest. `t → idle` (phasePlannedS = focusMin*60, elapsedBeforeS 0).
+- **`doneForNow()`** (T4): `t = endSession(t)`: idle, round 1, excuse pass back.
 - **`markLeft(at)`**: only if `phase = 'focus'`, not paused, `leftAt = null`. Set `leftAt = at`.
 - **`handleReturn(now)`**: if `leftAt = null` → `tick(now)` and return. `away = now - leftAt`. If `away < graceS*1000` → `leftAt = null`, return. Otherwise:
   1. `focusedS = elapsedAt(t, leftAt)`; `finishSession(sessionId, 'left', focusedS, leftAt)`; `addLeave(sessionId, leftAt, now, 1)`.
   2. `leavesToday = countLeavesToday(now)`; tier = `min(3, leavesToday)` (kept for the T5 chip; leave roasts don't use it, see 16.3).
   3. `pct = clamp(round(focusedS / session.planned_s * 100), 0, 100)`; `doneToday = countCompletedToday(now)` (the round just left has outcome `left`, so it isn't counted). `line = pickLine('leave', { tier, minutes: round(focusedS/60), focusMin: focusedS/60, pct, doneToday, leaves_today: leavesToday })`.
-  4. `pending = { screen: 'left', sessionId, minutes: round(focusedS/60), leftAt, leavesToday, line, excuseAvailable: session.excuse_used = 0 }`.
-  5. `t → idle` (sessionId null, leftAt null, roundsDone unchanged). Haptic warning. Refresh `todayS`.
-- **`useExcuse(now)`**: only when `pending.screen = 'left'` and `excuseAvailable`. `reopenSession(sessionId)`; `uncountLastLeave(sessionId)`. `focusedS = session.focused_s`. `t = { ...t, phase: 'focus', phaseStartedAt: now, phasePlannedS: session.planned_s, elapsedBeforeS: focusedS, sessionId, leftAt: null, pending: null }`. Returns the `excuse` line to show as a toast-style SpeechChip on the timer screen for 3s.
+  4. `pending = { screen: 'left', sessionId, minutes: round(focusedS/60), books: booksFor(focusedS, plannedS), seed: t.roundStartedAt, leftAt, leavesToday, line, excuseAvailable: !t.excusePassUsed, gaveUp: false }`.
+  5. `t = failRound(t, leftAt)` (roundsDone unchanged). Haptics: light per falling book, then warning (T5 plays them). Refresh `todayS`. No sound.
+- **`useExcuse(now)`**: only when `pending.screen = 'left'` and `excuseAvailable`. `reopenSession(sessionId)`; `uncountLastLeave(sessionId)`. `focusedS = session.focused_s`. `t = { ...t, phase: 'focus', phaseStartedAt: now, phasePlannedS: session.planned_s, elapsedBeforeS: focusedS, sessionId, leftAt: null, pending: null, roundStartedAt: session.started_at, excusePassUsed: true }`. Returns the `excuse` line to show as a SpeechChip on the timer screen for 3 s.
 - **`clearPending(next?)`**: sets `pending = null`; if `next = 'goal-won'`, sets `pending = { screen: 'goal-won' }`.
-- **`setSubject(id)`**: `setSetting('subjectId', id)`; only allowed when idle.
+- **`setSubject(id)`**: `setSetting('subjectId', id)`. Allowed in every phase; during focus it also moves the running round to the new subject (`setSessionSubject(sessionId, id)`).
 
-`settings` store (`src/store/settings.ts`): `{ settings, load(), update(key, value) }`. `update` writes the DB and, if the key is a timer length and the timer is idle, sets `t.phasePlannedS = focusMin*60`.
+`settings` store (`src/store/settings.ts`): `{ settings, load(), update(key, value) }`. `update` writes the DB and, if the key is a timer length and the timer is idle, sets `t.phasePlannedS = focusMin*60`. Changes apply to the next phase.
 
 ---
 
@@ -543,7 +673,7 @@ Rest phases and paused focus never count as leaving.
 
 ## 13. Goals (`src/core/goals.ts`, pure + `src/db/goals.ts`)
 
-Kinds and labels: `exams` "ace exams" (icon `GraduationCap`), `studies` "better at studies" (`BookOpen`), `biz` "build a biz" (`Rocket`), `work` "work" (`Briefcase`).
+Kinds and labels: `exams` "ace exams" (icon `GraduationCap`), `studies` "better at studies" (`BookOpen`), `biz` "build a biz" (`TrendingUp`), `work` "work" (`Briefcase`).
 
 The user picks 1 or 2. The **first one tapped** is the win goal. The other is tracked with no target.
 
@@ -567,7 +697,7 @@ Missed: exam date passed, `won_at` null, `missed_seen` 0 → G1 shows the `goal_
 ## 14. Backup (`src/db/backup.ts`)
 
 - Android Auto Backup: `app.json` → `android.allowBackup: true`. No code.
-- `exportAll()`: JSON `{ app: APP_NAME, version: 1, exportedAt, subjects, sessions, leaves, goals, settings }` (not bags, not timer_state). Write to `new File(Paths.cache, 'cliocus-export.json')` with expo-file-system, then `Sharing.shareAsync(file.uri, { mimeType: 'application/json' })`.
+- `exportAll()`: JSON `{ app: APP_NAME, version: 1, exportedAt, subjects, sessions, leaves, goals, settings }` (not bags, not timer_state). Write to `new File(Paths.cache, EXPORT_PREFIX + localDay(now) + '.json')` (e.g. `cliocus-export-2026-12-05.json`) with expo-file-system, then `Sharing.shareAsync(file.uri, { mimeType: 'application/json' })`.
 - `importAll()`: `DocumentPicker.getDocumentAsync({ type: 'application/json', copyToCacheDirectory: true })` → read the file text → parse → check `version === 1` and the 5 arrays exist → in one transaction delete those tables' rows and insert the imported rows (keep ids) → reset `timer_state` to `initialState` → reload stores. On any failure, change nothing and return an error string from `copy.ts`.
 - The confirm step is a `Sheet` with title "replace everything?", body "this wipes what's on this phone and loads the file.", primary "replace", quiet link "cancel".
 
@@ -579,15 +709,15 @@ Setup (in `_layout.tsx`):
 - `Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowBanner: false, shouldShowList: false, shouldPlaySound: false, shouldSetBadge: false }) })` (app open = no banners).
 - `Notifications.setNotificationChannelAsync(NOTIF_CHANNEL, { name: 'timer', importance: Notifications.AndroidImportance.HIGH })`.
 
-`syncNotifications(t, now)` runs after every store action:
+`syncNotifications(t, now)` runs after every store action (so opening the app cancels everything pending):
 1. `cancelAllScheduledNotificationsAsync()`.
-2. If `t.leftAt !== null`: schedule one `nudge` line at `max(t.leftAt + NUDGE_AFTER_MS, now + 1000)`.
+2. If `t.leftAt !== null`: schedule one `nudge` line at `max(t.leftAt + graceS * 1000, now + 1000)` (when grace runs out).
 3. Else if focus and running: schedule `notif_rest` at `phaseEndAt(t)`, and `notif_back` at `phaseEndAt(t) + (nextRestIsLong ? longRestMin : restMin) * 60_000`.
 4. Else if rest/long_rest and running: schedule `notif_back` at `phaseEndAt(t)`.
 
-Each: `scheduleNotificationAsync({ content: { title: APP_NAME, body: line }, trigger: { type: SchedulableTriggerInputTypes.DATE, date: new Date(ms), channelId: NOTIF_CHANNEL } })`.
+At most one pending notification per type. Each: `scheduleNotificationAsync({ content: { title: APP_NAME, body: line }, trigger: { type: SchedulableTriggerInputTypes.DATE, date: new Date(ms), channelId: NOTIF_CHANNEL } })`. Lines are always picked with `language: 'clean'`, even with spicy on. Never the streak, never marketing. The system default sound.
 
-Permission: asked only on O4 (`requestPermissionsAsync`). If not granted, the timer screen shows the notif-off note.
+Permission: asked only on O4 (`requestPermissionsAsync`). If not granted, P1's screen group shows a "notifications · off" row that opens the app's Android notification settings.
 
 Known limit: without the exact-alarm permission, Android may deliver these a little late when the phone is dozing. Measure it at the Phase 2 manual check. Don't add permissions to fix it unless Sravan says so.
 
@@ -610,8 +740,8 @@ Known limit: without the exact-alarm permission, Android may deliver these a lit
 | `goal` | `exams`, `studies`, `biz`, `work`, `any` |
 | `pct` | optional, default `any`. Share of the planned time done when the user left: `early` (< 25%), `mid` (25–74%), `late` (≥ 75%), `any` |
 | `today` | optional, default `any`. Focus rounds completed today before this one: `none` (0), `few` (1–2), `many` (3+), `any` |
-| `text` | lowercase, ≤ 140 chars, slots in `{}` |
-| `spicy` | optional mild-swearing version, or null |
+| `text` | lowercase, slots in `{}`. ≤ 70 chars for lines in `lines.en.json` (DESIGN §2.1); leave roasts may run to 140 (16.3). |
+| `spicy` | optional mild-swearing version, or null. In-app only: never in notifications or share images. |
 
 Slots: `{minutes}`, `{leaves_today}`, `{nth}`, `{goal_target}`, `{hours_left}`, `{days_left}`, `{percent}`, `{hours_done}`, `{best_hour}`.
 
@@ -641,74 +771,90 @@ pickLine(all: Line[], bank: Bank, ctx: LineCtx, bag: BagIO, rng = Math.random): 
 
 ## 17. Screens
 
-All copy keys below are in `src/copy.ts` (section 18). Bottom padding under the primary button 44. One primary button per screen.
+All copy keys are in `src/copy.ts` (section 18). One primary button per screen, none while the timer runs. Bottom padding 44 under a lone primary, 30 when a link and note sit under it. Motion timelines for every transition are in DESIGN §12.8; follow them.
 
-### Onboarding (TealScreen, light palette, `pad.onboarding` sides)
-- **O1 `/onboarding/hello`**: Clio `neutral` 220, floating, centred, top 170. SpeechCard with tail 24 below Clio: `hello.title` / `hello.sub` (sub uses `bodyBold`, inkSoft). Primary `hello.cta` → `/onboarding/goals`.
-- **O2 `/onboarding/goals`**: top row: IconButton back (on teal) + ProgressBar `onTeal` value 1/3, gap 12, height 56. SpeechChip `goals.chip` centred, margin 22. 2×2 grid of ChoiceCards (plain tone, gap 12) for the 4 kinds. Tap toggles; max 2 selected (a 3rd tap replaces the most recently selected non-win one); the first selected is the win goal. Primary `common.next`, disabled until 1 selected → `/onboarding/win`.
-- **O3 `/onboarding/win`**: back + progress 2/3. Clio `neutral` 120. SpeechCard `win.title` / `win.sub`. Segmented `win.hours` | `win.exam` (default hours). Hours: Stepper (format `"{v} hours"`). Exam: a date row (Card, shows `d mmm` e.g. "12 dec", tap opens DateTimePicker) + Stepper (format `"{v} hours before then"`). Primary `common.next`: save goals via `replaceGoals` → `/onboarding/notify` (edit mode: → `/goals`).
-- **O4 `/onboarding/notify`**: back + progress 3/3. Clio `flustered` 200, floating. SpeechCard `notify.title` / `notify.sub`. Primary `notify.allow` → request permission → set `onboarded` → `router.replace('/')`. QuietLink `notify.notNow` → same without asking.
-- Edit mode: `/onboarding/goals?edit=1` and `/onboarding/win?edit=1` show the same screens with a close icon instead of back, no progress bar, and skip O4.
+### Flow (DESIGN §11.1)
+```
+first launch → O1 → O2 → O3 → O4 → (wipe) → T1
+T1 → T2 → (focus ends) → T4 → T3 → T1 (round n+1) → …
+T2 → (leaves past grace, comes back) → T5 → T2
+T2 → give up → confirm → T5 (gave-up variant)
+T4 → (win goal reached) → G2 → goal editor → timer
+T1 / T2 / T3 → T6 subject sheet · T7 menu sheet
+T7 → S1 · G1 · P1 · talk to clio
+G1 → change goals → goal editor (O2 → O3 as a teal modal)
+```
+
+### Onboarding (TealScreen, always `light`, `pad.onboarding` sides)
+Status 54 → top bar 56 (back + progress, none on O1) → content centred vertically → CTA pinned. Step change: outgoing content x −24 and fades (200 `easeIn`); incoming from x +24 (240 `easeOut`) at 120; progress → new width (420); bubbles glide to new homes (700). Back mirrors it.
+- **O1 `/onboarding/hello`**: bubbles `o1`. ClioStage neutral 220, float, glow 440, motion lines .40. Clio → 52 → SpeechCard with tail: `hello.title` (`h1card`) / `hello.sub` (`onbSub`). Primary `hello.cta` → `/onboarding/goals`. Entry timeline §12.8 (bubbles in at 200, Clio rises with `springLand` at 240, lines 600, card 840, button 1000). `sound.pop()` the first time O1 ever appears.
+- **O2 `/onboarding/goals`**: bubbles `o2`. No Clio. Top bar: back → O1, ProgressBar `onboarding` 1/3. SpeechChip `goals.chip` → 26 → 2×2 grid of ChoiceCards, gap 12: exams (GraduationCap), studies (BookOpen), biz (TrendingUp), work (Briefcase). Tap toggles; pick 1–2. A 3rd pick shakes that card (warning haptic) and swaps the chip to `goals.refusal` for 2 s; nothing changes. The first pick is the win goal. Primary `common.next`, disabled until one is picked → `/onboarding/win`.
+- **O3 `/onboarding/win`**: bubbles `o3`. Top bar back + progress 2/3. ClioStage neutral 120, float, glow 280. SpeechCard with tail `win.title` / `win.sub` → Segmented `win.hours` | `win.exam` (default hours). Hours: Stepper (`win.hoursFmt`, default 50). Exam: Field with the date (`d mmm`, default today + `EXAM_DEFAULT_DAYS`, min tomorrow) + Stepper (`win.examHoursFmt`, default 60). Primary `common.next`: `replaceGoals` → `/onboarding/notify`.
+- **O4 `/onboarding/notify`**: bubbles `o4`. Top bar back + progress 3/3. ClioStage flustered 240, float, `intro`, glow 480, motion lines .36. SpeechCard `notify.title` / `notify.sub`. Primary `notify.allow` → Android permission prompt → set `onboarded` → wipe to T1 whatever the answer. QuietLink `notify.notNow` → same without asking. Wipe: a paper/night circle grows from the tap point (600 `easeInOut`, leading edge `shadow.wipe`); `clio_neutral` at 100 rides its top edge and drops onto T1's shelf, growing to 130 (`springLand`).
+- **Goal editor** (`/onboarding/goals?edit=1` → `/onboarding/win?edit=1`): a brand-teal modal, the same two screens. Step 1 shows a close IconButton instead of back; no O4; the last button is `common.save` → `/goals`.
 
 ### Timer `/` (Screen, palette from theme)
-Layout top to bottom: TopBar · (optional chip row: SpeechChip with `chipLine`, or the notif-off note) · BookStack (height `STACK_AREA_H`, margin-top 18) · TimerDigits (margin-top 18, centred) · phase label `T v="label" inkMuted` centred · ProgressBar (side margin 48, margin-top 12) · flex spacer · bottom controls (padding 0/24, bottom 44).
+Status → TopBar (56) → chip row (optional SpeechChip with `chipLine`, or the excuse line) → stack area (8 above; height `stackAreaFor`) → timer block (22 above): TimerDigits → phase label `T v="label" inkMuted` → ProgressBar 250 wide (gap 8, bar 10 above) → flex spacer → bottom action, padding 0/24, bottom 44.
 
-The screen runs `setInterval(() => store.tick(Date.now()), 1000)` while focused, and re-renders every second with `now = Date.now()`.
+The screen runs `setInterval(() => store.tick(Date.now()), 1000)` while focused or resting, and re-renders every second. Digits count down with no animation; the bar fills linearly. Accessibility: the timer reads "focus, round 1 of 4, 11 minutes 18 seconds left"; announce each book ("book 3 of 5") and phase changes, never every second.
 
-- **T1 idle**: books 0, Clio `neutral`. Digits = `phasePlannedS`. Label `timer.focusLabel` (round n of total). Progress 0. Bottom: primary `timer.start`. TopBar subject chip opens SubjectSheet; menu icon opens MenuSheet.
-- **T2 focus running**: books = `booksAt`, plannedBooks = `ceil(phasePlannedS / 300)`, Clio `focused`. Digits = remaining. Progress = elapsed / planned. Bottom: RoundIconButton (Pause icon) centred, QuietLink `timer.giveUp` 12 below. Subject chip is not tappable while focusing.
-- **T2 paused**: same, RoundIconButton shows Play icon, label `timer.paused` replaces the phase label.
-- **T3 rest / long rest**: the BookStack sits on a panel: `teal100` face, 2px `teal200`, radius 18, margin 0/20, which fades in over 600ms when entering rest. Books = plannedBooks of the finished round (full stack: use `ceil(focusMin*60/300)`), Clio `excited` width 120 placed to the right of the stack, bottom on the shelf. SpeechChip under the panel with a `rest` line (picked once on entering rest, kept in component state). Digits = remaining. Label `timer.restLabel` / `timer.longRestLabel`. Bottom: QuietLink `timer.skipRest`.
-- Notif-off note (when `!notifGranted`, shown in T1 only): InfoChip with BellOff icon, text `timer.notifOff`, plus QuietLink `timer.notifOn` → `Linking.openSettings()`.
-- Excuse line: after `useExcuse`, a SpeechChip with the excuse line shows above the stack for 3s.
-- Keep-awake: `useKeepAwake()` active while `phase = 'focus'` and `settings.keepAwake`.
+- **T1 ready**: empty shelf (260), ClioStage neutral 130, ambient. Digits = `phasePlannedS`. Label `timer.focusLabel` (round `roundsDone + 1` of `roundsBeforeLong`). Bar 0. Primary `timer.start` → `start(now)`, `sound.ching()`. Start timeline: "start" fades out (160); Clio crossfades to focused and hops with book 1; canvas 130 → 120; round button and give up fade in at 200; hover eases to `focus` at 600.
+- **T2 focusing**: BookStack, books = `booksAt`, plannedBooks = `plannedBooks(phasePlannedS)`, ClioStage focused 120, `focus` tier, hop per new book. Digits = remaining. Bar = elapsed / planned. Bottom: RoundIconButton (Pause) → 16 → QuietLink `timer.giveUp` → GiveUpSheet. No primary button. Sheets and in-app pages stay available; the subject chip still opens T6.
+- **T2 paused**: label `timer.pausedLabel`. RoundIconButton shows Play. Digits and bar hold. Clio → neutral, ambient. Give up stays.
+- **T3 rest / long rest**: the rest panel (`bookFace`, 2 `bookBorder`, radius 18, 20 in from the sides) fades in behind the stack (600). Full stack of the finished round (`books = plannedBooks(focusMin*60)`, same seed), shelf 290; ClioStage excited 120, `pose="lean"`, `focus` tier with no tilt, on the stack's right side, feet on the shelf. SpeechChip inside the panel: a `rest` line (picked once on entering rest); long rest uses `timer.longRestLine`. Digits = rest remaining. Label `timer.restLabel` (n = `roundsDone + 1`) / `timer.longRestLabel`. Bottom: QuietLink `timer.skipRest` → T1 (n+1). At 0 → T1 (n+1): Clio `lean_out` to the shelf centre, books file off to the right, panel fades out (400), ready UI crossfades in at 300.
+- **Give-up sheet** (`sheets/GiveUpSheet.tsx`): title `giveUp.title` (`sheetTitle`), body `giveUp.body` (`body` inkSoft), primary `giveUp.keep` (closes), QuietLink `giveUp.confirm` → `giveUp(now)`.
+- **Excuse line**: after `useExcuse`, a SpeechChip with the excuse line shows in the chip row for 3 s.
+- Keep-awake: `useKeepAwake()` while `phase = 'focus'` and `settings.keepAwake`.
 
 ### T4 `/done` (Screen)
-Close nothing; content centred column, padding 24. BookStack with full stack (books = plannedBooks), Clio `excited` width 130. Headline `T v="h1"` `done.headline` (`{minutes} minutes.`). Body `T v="body" inkSoft` = `pending.line`. Row of two Cards (gap 12, flex 1 each): left `micro` "`done.today`" + `item` today duration; right `micro` `done.winGoal` + small ProgressBar (fill orange, `animate`) + `label` "`{done} of {target} hours`" (hide the right card if no win goal). Primary `done.ok` → `clearPending(goalJustWon ? 'goal-won' : undefined)`, `router.replace('/')`. QuietLink `done.skipRest` → `clearPending()`, `skipRest()`, `start(now)`, go `/`. QuietLink `done.doneForNow` → `clearPending()`, `skipRest()`, go `/`. If `showClionaLine`: `T v="small" inkMuted` `done.clionaLine` at the very bottom, tap → `Linking.openURL(CLIONA_URL)`.
+Stack area 268: the finished stack (`pending.books`, `pending.seed`), ClioStage excited 130, `intro`, ambient, on top. Content column, padding 0/24, centred: `T v="h1"` `done.headline` (`{mins}` = `mins(minutes)`) → `T v="body" inkSoft` = `pending.line` → two Cards, gap 12, flex 1: `done.today` + today duration (`stat`); `done.winGoal` + ProgressBar orange `animate` + `T v="label"` `done.goalProgress` (hidden with no win goal). Bottom: primary `done.next` → `clearPending(goalJustWon ? 'goal-won' : undefined)`, `router.replace('/')` (T3 with the rest time left, or T1 n+1 if rest is already over). QuietLink `done.doneForNow` → `clearPending()`, `doneForNow()`, `router.replace('/')`. If `showClionaLine`: `T v="note" inkMuted` `done.clionaLine` at the very bottom → `Linking.openURL(CLIONA_URL)`. Timeline §12.8 (T2 → T4). If the bar reaches 100%, the T4 → G2 wipe starts 400 ms after it fills.
 
 ### T5 `/left` (Screen)
-BookStack `mode="toppled"` with `books = floor(minutes/5)` (min 1), Clio `unimpressed` 140. Headline `h1` `left.headline`. Line `bodyLg` ink = `pending.line` (fades in per section 9). InfoChip with Clock icon: `left.chip` (`left at {time} · {nth} time today`, time `h:mm`, nth = `1st/2nd/3rd/{n}th`). Primary `left.goAgain` → `clearPending()`, `start(now)`, `router.replace('/')`. If `excuseAvailable`: QuietLink `left.excuse` → `useExcuse(now)`, `router.replace('/')`, with `T v="small" inkMuted` `left.excuseNote` under it.
+Stack area 262, shelf 330: BookStack `mode="toppled"` with `pending.books` and `pending.seed`, ClioStage unimpressed 170, ambient, centred among the fallen books (topple timeline in section 9). Content centred, padding 20/24 0: `T v="h1"` `left.headline` (`mins(minutes)`) → `T v="clioLine"` = `pending.line` → InfoChip with Clock: `left.chip` (`{time}` = `clock(leftAt)`, `{nth}` = `ordinal(leavesToday)`); on the 1st leave today `left.chipFirst`. Bottom (gap 16): primary `left.goAgain` → `clearPending()`, `start(now)`, `router.replace('/')`. If `excuseAvailable`: QuietLink `left.excuse` → `useExcuse(now)` (restore timeline §12.8), `router.replace('/')`, with `T v="note" inkMuted` `left.excuseNote` under it.
+- **Gave-up variant** (`gaveUp`): the line is `left.gaveUpLine`; no chip, no excuse link.
 
 ### Sheets
-- **SubjectSheet**: title `subjects.title` (`section`). Wrap of SubjectChips (no chevron), selected one has a check icon. Last chip `subjects.new` (dashed 2px `teal200` border) → shows an inline TextInput (Card style, placeholder `subjects.placeholder`, max 24 chars) + QuietLink `subjects.add`. Primary `subjects.use` with the selected name → `setSubject`, close.
-- **MenuSheet**: 4 rows, each 60 high: icon tile 44 (teal500 face, 3px teal700 edge, icon ink 22) + `item` label + ChevronRight. Rows: stats (BarChart3) → `/stats`, goals (Target) → `/goals`, settings (Settings) → `/settings`, talk to clio (MessageCircle, **orange** tile) → `Linking.openURL(CLIONA_URL)`.
+- **T6 SubjectSheet**: title `subjects.title` (`sheetTitle`). Wrapping sheet SubjectChips, gap 10; the last is `subjects.new` → an inline text-field chip (max `SUBJECT_NAME_MAX`, placeholder `subjects.placeholder`); return adds it (max `SUBJECT_MAX` subjects). Long press a chip: system menu `subjects.rename` / `subjects.delete` (delete archives; "general" can't be deleted). Primary `subjects.use` with the selected name → `setSubject`, close. Selecting a chip: selection haptic.
+- **T7 MenuSheet**: rows h68, IconTile + `T v="row"` + ChevronRight 20 `iconMuted`, 2 `line` dividers: stats (BarChart3) → `/stats`, goals (Target) → `/goals`, settings (SlidersHorizontal) → `/settings` (teal tiles); talk to clio (MessageCircle, **orange** tile) → `Linking.openURL(CLIONA_URL)`. Pages: the sheet closes (220), then the page slides in from the right (320 `easeOut`).
 
 ### S1 `/stats`
-BackHeader `stats.title`. ScrollView, padding 20, gap 14.
-- Segmented `stats.week` | `stats.month` | `stats.all` (ranges: last 7 days, last 28 days, all).
-- Card: `section` `stats.when` + Heatmap.
-- Row of 2 Cards: `micro` `stats.longest` + `cardTitle` duration; `micro` `stats.total` + `cardTitle` duration.
-- Card: `section` `stats.bySubject` + SubjectBars.
-- Card: `section` `stats.shelf` + ShelfRow + `small inkMuted` `stats.stacksSoFar`.
-- Bottom: a Clio peek: `ClioAnim neutral` width 84 inside an 84×40 `overflow: hidden` View (image offset top -6), centred, then a `body` line from `stats_peek` (slot `best_hour`). Hidden if there's no data.
-- Empty range: one `body inkSoft` line `stats.empty` instead of the cards.
+Sub-page skeleton: BackHeader `stats.title` → ScrollView (padding 20, gap 14, 14 top) that scrolls under the pinned peek.
+- Segmented (h36) `stats.week` | `stats.month` | `stats.all`. Ranges: `rangeFrom(range, now, firstStartedAt)` → now; week = this week from Monday, month = this calendar month, all = everything.
+- Card: `T v="sheetTitle"` `stats.when` + Heatmap.
+- Row of 2 Cards: `stats.longest` + `longest()`; `stats.totalWeek` / `totalMonth` / `totalAll` (by range) + `total()`; values with `dur()`.
+- Card: `stats.bySubject` + SubjectBars (`bySubject()`: top 3 + others). Hidden when empty.
+- Card: `stats.shelf` + `stats.stacksSoFar` (all-time completed rounds) + ShelfRow (`shelfDays(sessions, from, now)`).
+- **Peek** (pinned to the bottom): an 84×40 `overflow: hidden` window holding ClioStage peek 84 (`intro`, ambient, canvas top −6), sitting on the top edge of a one-line `surface` card (2 `line`, radius 18) with `T v="body"` `stats.peek` (`{time}` = `weakHour(map)`); a 40-tall fade from transparent to `bg` above it. The peek rises from +40 (420 `easeOut`) 400 ms after the page lands. With no weak hour (or no data) the line is `stats.empty`.
+- Empty range: the heatmap shows every cell at step 0, no subject card, `stacksSoFar` with 0, peek line `stats.empty`.
 
 **Heatmap** (`src/core/stats.ts` + `src/ui/Heatmap.tsx`):
-- `heatmap(sessions, fromMs, toMs): number[7][24]` minutes. For each session, its focus span is `[started_at, started_at + focused_s*1000]` (pauses ignored). Shift to local time with `tz_offset_min`, split across hour boundaries, add minutes to `[weekday][hour]`, weekday Mon = 0 (`(getUTCDay() + 6) % 7` on the shifted ms).
-- Cells 10×10 radius 3, gap 2. Colour by `q = v / max`: `v = 0` → `line`; `q ≤ .25` → `teal100`; `≤ .5` → `teal200`; `≤ .75` → `teal300`; else `teal500`.
-- Row labels `micro` mon…sun (width 28). Column labels `micro` at 0, 6, 12, 18 ("12a", "6a", "12p", "6p").
-- `bestHour(map)` = hour with the most minutes summed over days, formatted "9 pm".
-- `longest(sessions)` = max `focused_s`. `total(sessions)` = sum. `bySubject(sessions)` = sums per subject, desc, top 5.
+- `heatmap(sessions, fromMs, toMs): number[7][24]` minutes. For each session, its focus span is `[started_at, started_at + focused_s*1000]` (pauses ignored). Shift to local time with `tz_offset_min`, split across hour boundaries, add minutes to `[weekday][hour]`, weekday Mon = 0 (`(getUTCDay() + 6) % 7` on the shifted ms). Week shows the sums; month and all show `averageHeatmap(map, from, to)` (per weekday-hour average).
+- Colour: `heatLevels(map)` → step 0 (no focus) or 1–4 by quarters of the user's own non-zero cells; palette `heat0`…`heat4`.
+- Cells 10×10, radius 3, gap 2. Day labels `T v="micro" inkMuted` mon…sun, 24 wide. Hour labels every 6 h (`stats.hours`: 12a 6a 12p 6p).
+- First appear: columns fade in left → right, 10 ms stagger. Range change: 300 ms crossfade.
+- `bestHour(map)` = hour with the most minutes summed over days ("9 pm"). `weakHour(map)` = least-focus hour between the first and last hours with focus (needs a span of 3+ hours). `longest(sessions)` = max `focused_s`. `total(sessions)` = sum. `bySubject(sessions)` = top 3 + others.
 
 ### G1 `/goals`
-BackHeader `goals.title`. Padding 20, gap 14.
-- Win goal card (orange ChoiceCard style, full width, auto height, padding 18): `micro` `goals.winLabel`, `cardTitle` kind label, `body` target text (`goals.hoursTarget` or `goals.examTarget`), ProgressBar fill orange, `label` `goals.progress` + (exam) `goals.daysLeft`.
-- Clio line row: `ClioAnim neutral` 24 + `label inkMuted` "clio", then `body` a `goal_progress` line (picked once per screen open).
-- Second goal (if any): Card with `item` kind label + `small inkMuted` `goals.tracking`.
-- Missed state: replace the Clio line with the `goal_missed` line; primary becomes `goals.setNext`.
-- Won state (won_at set): show `goals.wonNote` under the bar; primary `goals.setNext`.
-- Primary `goals.change` → `/onboarding/goals?edit=1`.
+BackHeader `goals.title` → padding 20, gap 14:
+- Win goal card: `tint`, 2 `tintBorder`, 5 `tintEdge`, radius 18, padding 18/16. `T v="label" inkSoft` `goals.winLabel` → `cardTitle` kind label → `T v="body" inkSoft` target (`goals.hoursTarget` or `goals.examTarget`) → ProgressBar orange (10 above) → `T v="label"` `goals.progress` + (exam) `goals.daysLeft`.
+- Clio reply: ClioStill neutral 24 + `T v="label" inkMuted` "clio", then `T v="clioReply"` a `goal_progress` line (picked once per screen open).
+- Other goals: Cards with `item` kind label + `T v="note" inkMuted` `goals.tracking`.
+- Missed state: the `goal_missed` line replaces the reply; primary becomes `goals.setNext`. Won state (`won_at` set): `goals.wonNote` under the bar; primary `goals.setNext`.
+- Primary `goals.change` → goal editor.
 
 ### G2 `/goal-won` (TealScreen)
-Clio `excited` 236, floating. `T v="display"` white with textShadow `0 2px 0 rgba(0,50,60,.25)`: `won.title`. SpeechChip with a `goal_win` line (slot `goal_target`). SpeechCard (no tail) with 3 `item` rows: `won.hours`, `won.stacks`, `won.bestDay`. Primary `won.cta` (onTeal) → `clearPending()`, `/onboarding/goals?edit=1`.
+Bubbles `g2` + the celebration bubbles (first appearance only). ClioStage excited 260, `intro`, float, glow 520. `T v="display"` white with `textShadow` `0 2px 0 brand.textShadow`: `won.title` (scales .96 → 1). SpeechChip with a `goal_win` line (slot `goal_target`). SpeechCard (no tail) with 3 rows h44 (`T v="row"`): `won.hours`, `won.stacks`, `won.bestDay`. Primary `won.cta` (onTeal) → `clearPending()`, goal editor. Success haptic when the wipe ends.
 
 ### P1 `/settings`
-BackHeader `settings.title`. ScrollView padding 20, gap 14. Each group: `micro inkMuted` group label, then a Card with rows (row height 56, 2px `line` divider between rows, label `item`, control right).
-- timer: focus length Stepper 5–120 step 5 ("`{v} min`"); rest Stepper 1–30 step 1; long rest Stepper 5–60 step 5; long rest after Stepper 2–8 step 1 ("`{v} rounds`"). Changes apply to the next phase.
-- clio: language Segmented clean | spicy; grace Segmented 5s | 8s | 15s.
-- screen: keep screen awake Toggle; haptics Toggle; sounds Toggle; theme Segmented system | light | dark.
-- your data: export row (Download icon) → `exportAll()`; import row (Upload icon) → confirm Sheet → `importAll()`; `small inkMuted` `settings.dataNote`.
-- about: talk to clio row → `CLIONA_URL`; privacy row → `Linking.openURL(CLIONA_URL + '/timer-privacy')`; version row shows `Constants.expoConfig?.version` (expo-constants).
+BackHeader `settings.title` → ScrollView padding 20, gap 14. Each group: `T v="label" inkMuted` group label (4 inset) above a Card shell (padding 0/14/0/16). Rows h42 (h50 with a control), label `T v="link"`, 2 `line` dividers. Value rows are `SelectRow`s.
+- timer: focus length (`FOCUS_OPTIONS`, `settings.minFmt`) · rest (`REST_OPTIONS`) · long rest (`LONG_REST_OPTIONS`) · long rest after (`LONG_AFTER_OPTIONS`, `settings.roundsFmt`). Changes apply to the next phase.
+- clio: clio's language Segmented clean | spicy · grace before it counts (`GRACE_OPTIONS`, `settings.secFmt`).
+- screen: keep screen awake Toggle · vibration Toggle · sounds Toggle · theme (system / light / dark) · and, when notifications are off, `settings.notifications` with value `settings.notifOff` → `Linking.openSettings()`.
+- your data: export (Download) → `exportAll()`; import (Upload) → confirm Sheet → `importAll()`; `T v="note" inkMuted` `settings.dataNote`.
+- about: talk to clio → `CLIONA_URL`; privacy → `Linking.openURL(CLIONA_URL + '/timer-privacy')`; version shows `Constants.expoConfig?.version` (expo-constants).
+
+### Haptics (DESIGN §14)
+Primary button release: impact light. Choice card / chip select: selection. Refusal shake: warning. **Book lands: none; never buzz during focus.** Round done (T4): success. Topple (T5): impact light per book, then warning when Clio pops in. Goal won: success when the wipe ends. All off when `settings.haptics` is false.
 
 ---
 
@@ -716,13 +862,14 @@ BackHeader `settings.title`. ScrollView padding 20, gap 14. Each group: `micro i
 
 ```ts
 export const copy = {
-  common: { next: 'next', back: 'back' },
+  common: { next: 'next', back: 'back', save: 'save' },
+  units: { minute: '{n} minute', minutes: '{n} minutes' },
   goalKinds: { exams: 'ace exams', studies: 'better at studies', biz: 'build a biz', work: 'work' },
   hello: { title: 'Ohh so you wanna focus fr...', sub: "fine. i'll watch. quietly. mostly.", cta: 'ok' },
   goals: {
-    chip: 'what are we doing this for? pick 1 or 2.',
+    chip: 'what are we doing this for? pick 1 or 2.', refusal: '1 or 2. i said 1 or 2.',
     title: 'goals', winLabel: 'win goal', hoursTarget: '{h} hours', examTarget: '{h} hours before {date}',
-    progress: '{done} of {target} hours', daysLeft: ' · {d} days left', tracking: 'tracking, no target',
+    progress: '{done} of {target}', daysLeft: ' · {d} days left', tracking: 'tracking, no target',
     change: 'change goals', setNext: 'set the next one', wonNote: 'done. you won this one.',
   },
   win: { title: 'what counts as winning?', sub: 'pick one. you can change it later.', hours: 'hours', exam: 'exam date',
@@ -730,19 +877,26 @@ export const copy = {
   notify: { title: "i need to ping you when time's up.", sub: "phone's locked, i can't exactly tap your shoulder.",
             allow: 'allow', notNow: 'not now' },
   timer: {
-    start: 'start', giveUp: 'give up', skipRest: 'skip rest', paused: 'paused',
-    focusLabel: 'focus · round {n} of {total}', restLabel: 'rest · then round {n}', longRestLabel: 'long rest · then round 1',
-    today: '{dur} today', notifOff: "notifications are off. i can't ping you.", notifOn: 'turn on',
+    start: 'start', giveUp: 'give up', skipRest: 'skip rest',
+    focusLabel: 'focus · round {n} of {total}', pausedLabel: 'paused · round {n} of {total}',
+    restLabel: 'rest · then round {n}', longRestLabel: 'long rest · then round 1',
+    longRestLine: "long rest. go touch grass. i'll guard the books.",
+    today: '{dur} today', todayZero: 'nothing yet today',
   },
-  done: { headline: '{minutes} minutes.', today: 'today', winGoal: 'win goal', goalProgress: '{done} of {target} hours',
-          ok: 'ok', skipRest: 'skip the rest', doneForNow: 'done for now', clionaLine: 'clio talks back in another app →' },
-  left: { headline: '{minutes} minutes.', chip: 'left at {time} · {nth} time today', goAgain: 'go again',
-          excuse: 'it was a call, i swear', excuseNote: 'works once per session' },
-  subjects: { title: 'what are you on?', new: '+ new subject', placeholder: 'subject name', add: 'add', use: 'use {name}' },
+  giveUp: { title: 'give up this round?', body: 'the stack falls. no take-backs.', keep: 'keep going', confirm: 'give up' },
+  done: { headline: '{mins}. clean.', today: 'today', winGoal: 'win goal', goalProgress: '{done} of {target} hours',
+          next: 'next round', doneForNow: 'done for now', clionaLine: 'clio talks back in another app →' },
+  left: { headline: '{mins}.', chip: 'left at {time} · {nth} time today', chipFirst: 'left at {time}', goAgain: 'go again',
+          excuse: 'it was a call, i swear', excuseNote: 'works once per session',
+          gaveUpLine: 'you gave up. at least you were honest about it.' },
+  subjects: { title: 'what are you on?', new: '+ new subject', placeholder: 'subject name', use: 'use {name}',
+              rename: 'rename', delete: 'delete' },
   menu: { stats: 'stats', goals: 'goals', settings: 'settings', clio: 'talk to clio' },
   stats: { title: 'stats', week: 'week', month: 'month', all: 'all', when: 'when you actually focus',
-           longest: 'longest stretch', total: 'focused', bySubject: 'by subject', shelf: 'the shelf',
-           stacksSoFar: '{n} stacks so far', empty: "nothing yet. start a round and i'll fill this in." },
+           longest: 'longest stretch', totalWeek: 'this week', totalMonth: 'this month', totalAll: 'all time',
+           bySubject: 'by subject', others: 'others', shelf: 'the shelf', stacksSoFar: '{n} stacks so far',
+           peek: 'your {time} self needs a word.', empty: "nothing here yet. that's where you come in.",
+           hours: ['12a', '6a', '12p', '6p'] },
   won: { title: 'you did it.', hours: '{h}h focused',
          stacks: '{n} stacks', bestDay: 'best day: {day}, {dur}', cta: 'set the next one' },
   settings: {
@@ -750,10 +904,11 @@ export const copy = {
     longAfter: 'long rest after', clio: 'clio', language: "clio's language", clean: 'clean', spicy: 'spicy',
     grace: 'grace before it counts', screen: 'screen', keepAwake: 'keep screen awake while focusing',
     haptics: 'vibration', sounds: 'sounds', theme: 'theme', system: 'system', light: 'light', dark: 'dark',
+    notifications: 'notifications', notifOff: 'off',
     data: 'your data', export: 'export', import: 'import',
     dataNote: 'everything stays on this phone. no account, no server.',
     about: 'about', clioRow: 'talk to clio', privacy: 'privacy', version: 'version',
-    minFmt: '{v} min', roundsFmt: '{v} rounds',
+    minFmt: '{v} min', secFmt: '{v} sec', roundsFmt: '{v} rounds',
     replaceTitle: 'replace everything?', replaceBody: "this wipes what's on this phone and loads the file.",
     replace: 'replace', cancel: 'cancel', importFailed: "that file didn't work. nothing changed.",
   },
@@ -764,7 +919,9 @@ export const fill = (s: string, v: Record<string, string | number>) =>
   s.replace(/\{(\w+)\}/g, (_, k) => (k in v ? String(v[k]) : `{${k}}`));
 ```
 
-`src/core/format.ts`: `mmss(s)` → "25:00"; `dur(s)` → "40m" under 1 hour, "1h 05m" otherwise, "0m" for 0; `hour12(h)` → "9 pm", "12 am"; `clock(ms)` → "11:42" (12-hour, no am/pm); `ordinal(n)` → "1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st"; `dmmm(dateStr)` → "12 dec"; `localDay(ms)` → "YYYY-MM-DD".
+`src/core/format.ts`: `mmss(s)` → "25:00" (60 min shows "60:00"); `dur(s)` → "52 min" under 1 hour ("0 min" for 0), "1h 05m" otherwise; `mins(n)` → "1 minute", "11 minutes" (digits always, singular at 1); `hour12(h)` → "9 pm", "12 am"; `clock(ms)` → "11:42" (12-hour, no am/pm); `ordinal(n)` → "1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st"; `dmmm(dateStr)` → "12 dec"; `localDay(ms)` → "YYYY-MM-DD".
+
+Copy rules (DESIGN §2.1): all lowercase in source (never lowercased by code; the O1 headline is the signed-off exception). Headlines ≤ 40 characters. Digits for all numbers. No exclamation marks by default, max one per screen. No emoji, hearts or pet names.
 
 ---
 
@@ -815,16 +972,21 @@ Keep any other plugins the template already lists. `android.package` is `cliocus
 
 ## 20. Don'ts
 
-- No Rive, no Reanimated, no extra libraries.
+- No Rive, no Reanimated (outside the cosmetics kit, 21.3), no extra libraries.
 - No inline colours, fonts or UI text.
-- No drop shadows on paper screens. On teal, shadows only from `shadow.*` (never black or grey).
-- No orange or teal text on paper. Button labels are always ink.
+- No drop shadows on paper or night screens. Clio's contact shadow is the only one. On teal, shadows only from `shadow.*` (never black or grey).
+- No orange or teal text. Text on orange or teal is `onAccent`.
 - No white text except `display` headings on brand teal.
-- No more than one primary button per screen.
+- No more than one primary button per screen, and none while the timer runs.
+- No circular dial or seconds ring. No text on book spines.
+- Don't theme onboarding: brand teal has no light or dark variant.
 - Never roast during rest, pause, or a phone lock.
-- Never redraw, tint or crop Clio (except the stats peek window). No mouth.
+- Never buzz the phone during focus.
+- Never redraw, tint or crop Clio (except the S1 peek window). No mouth. Never mount a Lottie Clio outside `ClioStage`.
+- Don't animate bubbles or deco lines in Lottie, and don't let decoration touch text, cards, buttons or Clio.
 - No network calls except `Linking.openURL` to `CLIONA_URL`.
 - Never mention Cliona anywhere except the two places in section 1.
+- No ads, account prompts, paywalls or streak guilt.
 
 ---
 

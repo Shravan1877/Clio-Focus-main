@@ -45,7 +45,7 @@ Files Sravan puts in the repo before Phase 0: `CLAUDE.md`, `PHASES.md`, `DESIGN.
 
 - [x] Phase 0 — Setup and the one native build
 - [x] Phase 1 — Pure logic and tests
-- [ ] Phase 2A — Catch up with design v2.1 and the new assets
+- [x] Phase 2A — Catch up with design v2.1 and the new assets
 - [ ] Phase 2 — Data, stores, notifications, timer flow
 - [ ] Phase 3 — Book stack, animation, sheets, dark mode
 - [ ] Phase 4 — Onboarding and goals
@@ -166,14 +166,14 @@ No screens. Everything here lives in `src/core/` and has no React Native imports
 
 Phases 0 and 1 were built from `DESIGN.md` v1. This phase brings the plan and the code up to v2.1 before any screens are built. The new files are already in the repo: `DESIGN.md` (v2.1), `design/` (mockup, `support.js`, `DESIGN-v1.md`), `assets/lottie/` (six `.lottie` files), `assets/clio/` (three PNGs), `docs/Cliocus-Gamification.md`.
 
-- [ ] 2A.1 Git: if the repo has no `.git`, run `git init`, commit everything as `baseline before phase 2`, and add the GitHub remote if one is configured or Sravan gives the URL (add to Waiting on Sravan if not; don't block).
-- [ ] 2A.2 Delete the old `Focus timer for Cliona-handoff/` folder (its mockup is identical to `design/`). Update any path that pointed to it.
-- [ ] 2A.3 Read `DESIGN.md` v2.1 fully. Compare it with CLAUDE.md sections 1–20. For each difference in looks, motion, Clio, copy, session rules, components or screens, update CLAUDE.md to match v2.1 (v2.1 wins). Notable v2 changes: session rules §1.1 (grace period, give up, long rest, 2 h session end), semantic light/dark tokens §5, ClioStage hover tiers §12.3, six-mood Lottie standard §13, new states and screens §11. Keep CLAUDE.md's exact-code style. Add one line per changed section to the Decisions log.
-- [ ] 2A.4 Update `src/config.ts`, `src/theme.ts`, `src/copy.ts` and `src/core/` to match the updated CLAUDE.md. Update or add tests for any changed rule (e.g. grace period, books at 0/5/10/15/20).
-- [ ] 2A.4a Leave roasts (CLAUDE.md 16.3): add `pct?` and `today?` to `Line` and `pct?`, `doneToday?` to `LineCtx` in `src/core/types.ts`; add `pctBucket` and `todayBucket` and the new filter and bag key to `src/core/lines.ts`; write the tests listed in 16.3 (extend `lines.test.ts`, add `roasts.test.ts` for the file check; if JSON imports fail in jest or `tsc`, enable `resolveJsonModule` in `tsconfig.json` and log it). `content/leave-roasts.en.json` is already in the repo: don't rewrite the lines, only fix a failing check and log it.
-- [ ] 2A.5 Clio: replace `src/clio/registry.ts` and `ClioAnim.tsx` with the v2.1 approach (CLAUDE.md 21.2): all six moods as Lottie with PNG fallback, played only inside a `ClioStage` with the hover. Check each `.lottie` file's markers against `DESIGN.md` §13.3 and log what you find.
-- [ ] 2A.6 Check the Lottie files open and play in the dev build. Make sure `metro.config.js` accepts `.lottie`.
-- [ ] 2A.7 `npx tsc --noEmit` and `npm test` pass.
+- [x] 2A.1 Git: if the repo has no `.git`, run `git init`, commit everything as `baseline before phase 2`, and add the GitHub remote if one is configured or Sravan gives the URL (add to Waiting on Sravan if not; don't block).
+- [x] 2A.2 Delete the old `Focus timer for Cliona-handoff/` folder (its mockup is identical to `design/`). Update any path that pointed to it.
+- [x] 2A.3 Read `DESIGN.md` v2.1 fully. Compare it with CLAUDE.md sections 1–20. For each difference in looks, motion, Clio, copy, session rules, components or screens, update CLAUDE.md to match v2.1 (v2.1 wins). Notable v2 changes: session rules §1.1 (grace period, give up, long rest, 2 h session end), semantic light/dark tokens §5, ClioStage hover tiers §12.3, six-mood Lottie standard §13, new states and screens §11. Keep CLAUDE.md's exact-code style. Add one line per changed section to the Decisions log.
+- [x] 2A.4 Update `src/config.ts`, `src/theme.ts`, `src/copy.ts` and `src/core/` to match the updated CLAUDE.md. Update or add tests for any changed rule (e.g. grace period, books at 0/5/10/15/20).
+- [x] 2A.4a Leave roasts (CLAUDE.md 16.3): add `pct?` and `today?` to `Line` and `pct?`, `doneToday?` to `LineCtx` in `src/core/types.ts`; add `pctBucket` and `todayBucket` and the new filter and bag key to `src/core/lines.ts`; write the tests listed in 16.3 (extend `lines.test.ts`, add `roasts.test.ts` for the file check; if JSON imports fail in jest or `tsc`, enable `resolveJsonModule` in `tsconfig.json` and log it). `content/leave-roasts.en.json` is already in the repo: don't rewrite the lines, only fix a failing check and log it.
+- [x] 2A.5 Clio: replace `src/clio/registry.ts` and `ClioAnim.tsx` with the v2.1 approach (CLAUDE.md 21.2): all six moods as Lottie with PNG fallback, played only inside a `ClioStage` with the hover. Check each `.lottie` file's markers against `DESIGN.md` §13.3 and log what you find.
+- [x] 2A.6 Check the Lottie files open and play in the dev build. Make sure `metro.config.js` accepts `.lottie`.
+- [x] 2A.7 `npx tsc --noEmit` and `npm test` pass.
 
 **Review list (add, don't stop):** play each Clio mood in the app and check it looks right and hovers.
 
@@ -259,7 +259,7 @@ Phases 0 and 1 were built from `DESIGN.md` v1. This phase brings the plan and th
 
 - [ ] 6.1 `src/ui/Toggle.tsx`. Replace the settings stub with P1 (CLAUDE.md 17). Add the `sounds` Toggle to the screen group, after haptics.
 - [ ] 6.2 `src/db/backup.ts` (CLAUDE.md 14) with the confirm sheet.
-- [ ] 6.3 Notif-off note on T1 (CLAUDE.md 17) with "turn on" → `Linking.openSettings()`.
+- [ ] 6.3 Notifications-off row in P1's screen group (CLAUDE.md 15 and 17, DESIGN §18) → `Linking.openSettings()`.
 - [ ] 6.4 `npx tsc --noEmit` and `npm test` pass.
 
 **Review list (add these, don't stop):**
@@ -381,11 +381,19 @@ Copy exactly. Sravan will replace it with the full bank later.
 
 | Phase | What's needed | Placeholder used |
 |---|---|---|
+| 2A | GitHub remote URL for this repo | Local git only (`baseline before phase 2` + phase commits); nothing pushed |
+| 2A | Lottie markers per DESIGN §13.3. Delivered files: **neutral** has no markers (needs `loop`, `loop_alt`); **focused** needs `loop_alt`, `hop_crouch`, `hop_air`, `hop_land`; **excited** needs `lean_in`, `lean_loop`, `lean_out`; **flustered** and **unimpressed** need `loop_alt`; **peek** has no markers (needs `in`, `loop`). Files say `intro` / `idle` instead of `in` / `loop`. Canvas is 350×328, not 640×600 (same 16:15 ratio, so fine). | `intro` → `in`, `idle` → `loop`; no loop marker → whole file loops; no hop markers → code-only hop arc (300 ms); no lean markers → T3 plays `loop` while code moves Clio. `segments.test.ts` lists what's missing and will fail (on purpose) when new files arrive, so the list gets updated. |
+| 2A | PNGs for focused, unimpressed, peek (DESIGN §3.3), for the Lottie fallback and still uses | focused, peek → `clio_neutral.png`; unimpressed → `clio_flustered.png` |
+| 2A | DESIGN §20 q3: `ink-muted` `#766E62` is 4.47:1 on paper (AA needs 4.5); proposal `#716A5E` | Kept `#766E62` as in the mockup |
 
 ## Review list
 
 | Phase | What to check |
 |---|---|
+| 2A | (Needs a dev build.) The temporary home screen shows Clio at 130 on paper. Tap "next" to step through all six moods: each plays (not the fallback PNG), crossfades in 120 ms, hovers gently (3 dp, 4 s) and has a soft contact shadow under its feet. Moods with an `in` (excited, flustered, unimpressed, focused) play it first. |
+| 2A | Same screen with Android's "remove animations" on: Clio is still, no hover, first frame of the loop. |
+| 2A | Same screen: the type samples aren't clipped at the top or bottom (Android + Nunito), especially `timer` (84) and `button`. |
+| 2A | Lock and unlock the phone on that screen: the hover and the Lottie pause and pick up where they were. |
 
 ## Decisions log
 
@@ -396,6 +404,32 @@ Copy exactly. Sravan will replace it with the full bank later.
 | 2A (pre-set) | Leave lines come only from `content/leave-roasts.en.json` (50 lines, by percent of the round done and rounds finished today); the starter leave lines are dropped and `tier` no longer picks them | Sravan, 5 Dec 2026 |
 | 8 (pre-set) | Cliocus has its own catalog: 24 items (7 free base + 17 achievement prizes), fully offline, no chat items | Sravan, 1 Dec 2026 |
 | 7 (pre-set) | Daily goal default 50 min; freeze: 1 per 7-day streak, max 2, auto-used; Rest in Pieces at 8+ days, once | Gamification doc's proposed rules, Sravan can change |
+| 2A | CLAUDE.md §1: added the session rules table from DESIGN §1.1 (book 1 on start, grace options 5/8/15/30, give up, "it was a call" once per **session**, session ends on "done for now" or 2 h after the last round) | DESIGN v2.1 wins |
+| 2A | CLAUDE.md §3: repo layout adds `core/books.ts`, the Clio stage files, `assets/lottie/json/`, and the new components (CheckBadge, IconTile, Field, SelectRow, GiveUpSheet) | Needed by the v2.1 spec |
+| 2A | CLAUDE.md §4: config drops `NUDGE_AFTER_MS` and `STACK_AREA_H`; adds `SESSION_GAP_MS`, the P1 option lists, subject limits, and stack/shelf/book sizes from DESIGN §7.1, §10.22, §12.6 | DESIGN v2.1 |
+| 2A | CLAUDE.md §5: theme uses DESIGN §5.1 semantic tokens (`bookFace/Border/Edge`, `tint/Border/Edge`, `heat0–4`, `scrim`, `contactShadow`, `onAccent`) in place of `orange100–300`, `teal100–300`, `tealInk`, `dim`; night `lineStrong`, `inkSoft`, `linkUnderline` take the v2.1 values; type scale renamed to DESIGN §6 tokens (plus `value`, `rowValue`); adds `motion`, `hover`, `clioSize`; `space` is the 4-pt scale, used as `space[12]` | DESIGN v2.1 |
+| 2A | CLAUDE.md §5: `timer` 84/92, `button` 19/22, `micro` 11/14 instead of DESIGN's 1.0 line height | Android clips Nunito when lineHeight equals the font size; on the Review list |
+| 2A | CLAUDE.md §6: components rewritten to DESIGN §10: Button is primary only (no `secondary`), disabled = line face; ChoiceCard default/selected states; two SubjectChip looks; Segmented, Field, Stepper, SelectRow, Sheet motion; icon buttons 20 | DESIGN v2.1 |
+| 2A | CLAUDE.md §7: Clio rewritten around `ClioStage` (hover tiers, shadows, glow, motion lines, crossfade, holds) per DESIGN §3, §12.3, §13; PNG only under 48 dp (`ClioStill`) | DESIGN v2.1 + CLAUDE 21.2 |
+| 2A | The app plays the Lottie **JSON** copies (`assets/lottie/json/`, extracted byte-for-byte from the `.lottie` files, checked by a test) instead of the `.lottie` files | Code must read marker timings from the file (DESIGN §12.6.2), and these are dotLottie v2 files with an extra state-machine `.json` inside, which lottie-android 6.7.1's zip loader may pick up as the animation. JSON avoids both. The `.lottie` files stay the masters. |
+| 2A | CLAUDE.md §8: settings add `sounds`; grace options; repos add `setSessionSubject`, `renameSubject`, `archiveSubject` | DESIGN §10.12, §11.2 T6 |
+| 2A | CLAUDE.md §9: BookStack per DESIGN §10.22 / §12.6: 26-high books, seeded widths 142–176 and offsets, compress above 6, shelves 260/290/330, hop, topple, filing, restore | DESIGN v2.1 |
+| 2A | CLAUDE.md §10: engine adds `plannedBooks`, `booksFor`, `failRound`, `endSession`, `sessionExpired` (and a `sessionEnded` event); `booksAt` counts book 1 at start; TimerState gains `roundStartedAt`, `lastRoundEndAt`, `excusePassUsed` | DESIGN §1.1 |
+| 2A | CLAUDE.md §11: give up goes to T5's gave-up variant (outcome `cancelled`, no leave row, no excuse); new `doneForNow()`; excuse pass is per session; subject can change mid-round; Pending carries `books` and `seed` | DESIGN §1.1, §11.1, §18 |
+| 2A | CLAUDE.md §13: biz icon `TrendingUp` (DESIGN "trend") instead of `Rocket` | DESIGN §9 |
+| 2A | CLAUDE.md §14: export file is `cliocus-export-YYYY-MM-DD.json` | DESIGN §11.2 P1 |
+| 2A | CLAUDE.md §15: the "left" notification fires when grace runs out (not after 5 s); notification lines always clean; notifications-off moves from a T1 note to a P1 row (PHASES 6.3 updated) | DESIGN §15, §18 |
+| 2A | CLAUDE.md §16.1: lines in `lines.en.json` ≤ 70 chars; leave roasts keep the 140 limit from the 5 Dec decision; spicy never in notifications | DESIGN §2.1 vs 16.3 (newer decision wins for roasts) |
+| 2A | CLAUDE.md §17: screens rewritten to DESIGN §11/§18: T4 primary "next round" (no "skip the rest" link); O2 3rd pick refuses with a shake and "1 or 2. i said 1 or 2." for 2 s; O3 exam default today + 30; O4 Clio 240, T5 170, G2 260; T5 chip has no ordinal on the 1st leave; give-up sheet; S1 week = this week, month = this calendar month, averaged heatmap for month/all, quartile ramp, top 3 subjects + others, one shelf column per day, weak-hour peek; G1 reply uses the still PNG; P1 value rows; haptics table | DESIGN v2.1 |
+| 2A | CLAUDE.md §18: copy updated (new keys for give-up, refusal, today-at-zero, paused label, long-rest line, gave-up line, S1 totals/peek/empty, P1 seconds and notifications row; `done.ok` → `done.next`; `done.skipRest` and `timer.notifOff/notifOn` removed); `dur()` says "52 min" under an hour; new `mins()` for "1 minute" / "11 minutes" | DESIGN §2.1, §2.2 |
+| 2A | CLAUDE.md §20: don'ts extended from DESIGN §19 | DESIGN v2.1 |
+| 2A | Rest options 3/5/10/15, long rest 10/15/20/30, long rest after 2/3/4/5/6 rounds | DESIGN lists defaults but not the options |
+| 2A | T3 keeps a picked `rest` bank line; long rest uses DESIGN's long-rest line (`timer.longRestLine`) | DESIGN gives one line per moment; the bank keeps variety |
+| 2A | S1 peek uses DESIGN's final line "your {time} self needs a word." (weak hour) from `copy.ts`; the starter `stats_peek` bank (best hour) is unused until the final line bank | DESIGN §11.2 S1 |
+| 2A | T5 gave-up variant hides the "left at" chip | The chip describes a leave; give up isn't one |
+| 2A | P1 keeps the vibration toggle although DESIGN says haptics follow the system setting | PHASES 6.1 and CLAUDE 21.5 still list it; harmless |
+| 2A | The hover's period switches at once on a tier change (phase stays continuous, so Clio never jumps); DESIGN eases it over 600 ms. No 30 fps cap during focus and no Low Power Mode handling | `Animated` can't ease a loop's period; LottieView has no fps cap; no battery API without a new package |
+| 2A | Topple layout: up to 3 columns left → right, piling in rows; DESIGN's "overlaps ≤ 30%" can't hold for 6 books on a 330 shelf | Geometry |
 
 ## Log
 
@@ -413,3 +447,10 @@ One line per finished phase or per deviation (format: `YYYY-MM-DD · phase N · 
 - 2026-10-25 · phase 1 · Phase, TimerState, EngineSettings live in core/types.ts (with Pending); engine.ts imports and re-exports them, rest of engine.ts is the CLAUDE.md 10 code verbatim.
 - 2026-10-25 · phase 1 · pickLine refills the bag at most once per call if every remaining id is skipped for missing slots, so valid lines aren't lost to an empty bag; returns '' only if a full refill yields nothing.
 - 2026-10-25 · phase 1 · stats.bySubject returns { subjectId, seconds }[] (names joined in by the screen); bestHour returns '' when there's no data. progressHours(goal, sessions) is the pure version of the DB sum.
+- 2026-12-05 · phase 2A · done. tsc passes; jest 8 suites, 75 tests green. `npx expo export --platform android` bundles (all Clio JSON and PNG requires resolve). On-phone checks are on the Review list.
+- 2026-12-05 · phase 2A · node_modules was missing and Node isn't on PATH in this shell; ran `npm ci` with `C:\Program Files\nodejs` prepended. No package added or changed.
+- 2026-12-05 · phase 2A · git init; baseline commit `baseline before phase 2`. No remote configured (Waiting on Sravan).
+- 2026-12-05 · phase 2A · deleted `Focus timer for Cliona-handoff/` (its mockup and support.js were identical to `design/`). Only the archived docs in `design/archive/` mention it; left as history.
+- 2026-12-05 · phase 2A · Lottie check: all six are 60 fps, 350×328 (16:15), 3–20 KB each. Markers: excited `intro` 0–90, `idle` 91–126; flustered `intro` 0–77, `loop` 78–129; focused `intro` 0–89, `loop` 90–359; unimpressed `intro` 0–155, `loop` 156–341; neutral and peek have none. Each also carries a dotLottie state machine (`s/main.json`), which the app ignores. Missing markers → Waiting on Sravan.
+- 2026-12-05 · phase 2A · `segments.test.ts` needs Node's fs/zlib types: added `/// <reference types="node" />` to that test only (`@types/node` is already installed via jest), so app code still can't see Node globals.
+- 2026-12-05 · phase 2A · the temporary `app/index.tsx` is now a Clio check screen (six moods, "next" cycles them); Phase 2 replaces it. `useReduceMotion` in `src/clio/` is marked `// PHASE 3` for the app-wide value.

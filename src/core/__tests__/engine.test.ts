@@ -1,4 +1,6 @@
-import { advance, booksAt, elapsedAt, initialState, isPaused, phaseEndAt, remainingAt } from '../engine';
+import {
+  advance, booksAt, elapsedAt, endSession, failRound, initialState, isPaused, phaseEndAt, plannedBooks, remainingAt,
+} from '../engine';
 import type { EngineSettings, TimerState } from '../types';
 
 const S: EngineSettings = { focusMin: 25, restMin: 5, longRestMin: 15, roundsBeforeLong: 4 };
@@ -53,8 +55,55 @@ describe('engine', () => {
     expect(state).toBe(t);
   });
 
-  test('booksAt: 13 min → 2, 25 min → 5', () => {
-    expect(booksAt(focusAt0(), 13 * MIN)).toBe(2);
-    expect(booksAt(focusAt0(), 25 * MIN)).toBe(5);
+  test('booksAt: book 1 on start, then at 5, 10, 15, 20 (25 min → 5 books)', () => {
+    expect([0, 4.99, 5, 10, 15, 20, 24.99, 25].map((m) => booksAt(focusAt0(), m * MIN)))
+      .toEqual([1, 1, 2, 3, 4, 5, 5, 5]);
+    expect(booksAt(focusAt0(), 13 * MIN)).toBe(3);
+    expect(plannedBooks(25 * 60)).toBe(5);
+    expect(plannedBooks(60 * 60)).toBe(12);
+    expect(booksAt(initialState(S), 13 * MIN)).toBe(0); // idle
+  });
+
+  test('focus ends → lastRoundEndAt is the end; roundStartedAt is kept for the stack', () => {
+    const { state } = advance(focusAt0({ roundStartedAt: 0 }), 26 * MIN, S);
+    expect(state.lastRoundEndAt).toBe(25 * MIN);
+    expect(state.roundStartedAt).toBe(0);
+  });
+
+  test('session ends 2 h after the last round: roundsDone 0, excuse pass back', () => {
+    const t = { ...initialState(S), roundsDone: 2, lastRoundEndAt: 0, excusePassUsed: true };
+    expect(advance(t, 2 * 60 * MIN - 1000, S).state).toBe(t);
+    const { state, events } = advance(t, 2 * 60 * MIN, S);
+    expect(events).toEqual([{ type: 'sessionEnded' }]);
+    expect(state.roundsDone).toBe(0);
+    expect(state.excusePassUsed).toBe(false);
+    expect(state.lastRoundEndAt).toBeNull();
+  });
+
+  test('a rest that ended long ago: rest ends, then the session ends', () => {
+    const { state, events } = advance(focusAt0({ roundsDone: 1 }), 5 * 60 * MIN, S);
+    expect(events.map((e) => e.type)).toEqual(['focusCompleted', 'restEnded', 'sessionEnded']);
+    expect(state.roundsDone).toBe(0);
+  });
+
+  test('failRound: idle, roundsDone unchanged, lastRoundEndAt = at, pending kept', () => {
+    const t = focusAt0({ roundsDone: 2, leftAt: 3 * MIN, pending: { screen: 'goal-won' } });
+    const f = failRound(t, 3 * MIN, S);
+    expect(f.phase).toBe('idle');
+    expect(f.roundsDone).toBe(2);
+    expect(f.sessionId).toBeNull();
+    expect(f.leftAt).toBeNull();
+    expect(f.lastRoundEndAt).toBe(3 * MIN);
+    expect(f.phasePlannedS).toBe(1500);
+    expect(f.pending).toEqual({ screen: 'goal-won' });
+  });
+
+  test('endSession ("done for now") from rest: idle, round 1, excuse pass back', () => {
+    const t = focusAt0({ phase: 'rest', roundsDone: 3, excusePassUsed: true, lastRoundEndAt: 0 });
+    const e = endSession(t, S);
+    expect(e.phase).toBe('idle');
+    expect(e.phaseStartedAt).toBeNull();
+    expect(e.roundsDone).toBe(0);
+    expect(e.excusePassUsed).toBe(false);
   });
 });
