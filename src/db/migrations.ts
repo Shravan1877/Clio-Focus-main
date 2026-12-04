@@ -1,0 +1,52 @@
+import { getDb } from './db';
+
+// index + 1 = version. Never edit an old migration; add a new one.
+export const migrations: string[] = [
+  `CREATE TABLE subjects (
+     id INTEGER PRIMARY KEY, name TEXT NOT NULL, created_at INTEGER NOT NULL, archived INTEGER NOT NULL DEFAULT 0);
+   INSERT INTO subjects (id, name, created_at) VALUES (1, 'general', 0);
+
+   CREATE TABLE sessions (
+     id INTEGER PRIMARY KEY,
+     started_at INTEGER NOT NULL,
+     tz_offset_min INTEGER NOT NULL,
+     planned_s INTEGER NOT NULL,
+     focused_s INTEGER NOT NULL DEFAULT 0,
+     ended_at INTEGER,
+     outcome TEXT NOT NULL CHECK (outcome IN ('running','completed','left','cancelled')),
+     excuse_used INTEGER NOT NULL DEFAULT 0,
+     subject_id INTEGER NOT NULL REFERENCES subjects(id));
+   CREATE INDEX idx_sessions_started ON sessions(started_at);
+
+   CREATE TABLE leaves (
+     id INTEGER PRIMARY KEY, session_id INTEGER NOT NULL REFERENCES sessions(id),
+     left_at INTEGER NOT NULL, back_at INTEGER, counted INTEGER NOT NULL DEFAULT 1);
+
+   CREATE TABLE goals (
+     id INTEGER PRIMARY KEY,
+     kind TEXT NOT NULL CHECK (kind IN ('exams','studies','biz','work')),
+     is_win INTEGER NOT NULL DEFAULT 0,
+     target_kind TEXT CHECK (target_kind IN ('hours','exam_date')),
+     target_hours REAL, target_date TEXT,
+     created_at INTEGER NOT NULL, won_at INTEGER, closed_at INTEGER,
+     last_milestone INTEGER NOT NULL DEFAULT 0,
+     missed_seen INTEGER NOT NULL DEFAULT 0);
+
+   CREATE TABLE bags (filter_key TEXT PRIMARY KEY, remaining TEXT NOT NULL, last_shown TEXT);
+   CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+   CREATE TABLE timer_state (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL);`,
+];
+
+// Runs every migration after PRAGMA user_version, each in a transaction, then bumps the version.
+export async function migrate() {
+  const db = await getDb();
+  await db.execAsync('PRAGMA foreign_keys = ON;');
+  const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
+  const from = row?.user_version ?? 0;
+  for (let v = from; v < migrations.length; v++) {
+    await db.withTransactionAsync(async () => {
+      await db.execAsync(migrations[v]);
+      await db.execAsync(`PRAGMA user_version = ${v + 1}`);
+    });
+  }
+}

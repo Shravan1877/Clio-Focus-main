@@ -46,7 +46,7 @@ Files Sravan puts in the repo before Phase 0: `CLAUDE.md`, `PHASES.md`, `DESIGN.
 - [x] Phase 0 — Setup and the one native build
 - [x] Phase 1 — Pure logic and tests
 - [x] Phase 2A — Catch up with design v2.1 and the new assets
-- [ ] Phase 2 — Data, stores, notifications, timer flow
+- [x] Phase 2 — Data, stores, notifications, timer flow
 - [ ] Phase 3 — Book stack, animation, sheets, dark mode
 - [ ] Phase 4 — Onboarding and goals
 - [ ] Phase 5 — Stats
@@ -181,16 +181,16 @@ Phases 0 and 1 were built from `DESIGN.md` v1. This phase brings the plan and th
 
 ## Phase 2 — Data, stores, notifications, timer flow
 
-- [ ] 2.1 `src/db/db.ts` (`getDb()` opens `focus.db` once), `src/db/migrations.ts` (migration 1 from CLAUDE.md 8, `migrate()`).
-- [ ] 2.2 All repo files in `src/db/` except `backup.ts` (CLAUDE.md 8).
-- [ ] 2.3 `src/core/debugTime.ts`: `now()` = `Date.now() + offsetMs` (offset is always 0 outside `__DEV__`), `addDays(n)`. The stores and services read the time only through `now()`. Then `src/store/settings.ts`, `src/store/timer.ts` with every action in CLAUDE.md 11. The goal check inside `onFocusCompleted` is a stub that returns `{ milestoneLine: null, justWon: false }` until Phase 4; mark it `// PHASE 4`.
-- [ ] 2.4 `src/services/lineService.ts`, `src/services/notifications.ts` (setup + `syncNotifications`), `src/services/appState.ts` (CLAUDE.md 12.3), `src/services/haptics.ts` (`light()`, `success()`, `warning()`, all no-ops when `settings.haptics` is false). `lineService` also loads `content/leave-roasts.en.json` and drops the starter `leave` lines (CLAUDE.md 16.3). `handleReturn` passes `pct` and `doneToday` to `pickLine` (CLAUDE.md 11); `countCompletedToday(now)` is in `src/db/sessions.ts` (task 2.2).
-- [ ] 2.5 Final `app/_layout.tsx`: fonts → `migrate()` → `settings.load()` → `timer.hydrate(Date.now())` → notification setup → start AppState listener → render Stack. Pending-screen routing per CLAUDE.md 11. (Onboarding redirect comes in Phase 4.)
-- [ ] 2.6 UI components: `QuietLink`, `IconButton`, `RoundIconButton`, `Card`, `InfoChip`, `SpeechChip`, `SubjectChip`, `ProgressBar`, `TimerDigits`, `TopBar`.
-- [ ] 2.7 `app/index.tsx` with T1, T2 (running and paused) and T3 per CLAUDE.md 17. In this phase the stack area shows only the shelf line and `ClioAnim` sitting on it (BookStack comes in Phase 3). The subject chip and menu button do nothing yet.
-- [ ] 2.8 `app/done.tsx` (T4) and `app/left.tsx` (T5) per CLAUDE.md 17, with the stack area again shelf + Clio only. Excuse flow works.
-- [ ] 2.9 Sounds (CLAUDE.md 21.5): `npx expo install expo-audio`. Write `src/services/sound.ts` (`pop()`, `ching()`; preloaded once; mixes with other audio; no-op when `settings.sounds` is false). Play `ching()` on Start and when a focus round completes live in the 1-second tick (never from `hydrate` or `handleReturn`). Add `sounds` (bool, default true) to `src/db/settings.ts` and `src/copy.ts`. The two files are already in the repo: `assets/sounds/pop.wav` and `assets/sounds/ching.wav` (24-bit stereo WAV; see CLAUDE.md 21.5). If either fails to load or sounds distorted on the phone, convert it to 16-bit 44.1 kHz WAV, keep the name, and log it. If a file is ever missing, make the service skip silently and log it. Note in the log that a new dev build is needed.
-- [ ] 2.10 `npx tsc --noEmit` and `npm test` pass.
+- [x] 2.1 `src/db/db.ts` (`getDb()` opens `focus.db` once), `src/db/migrations.ts` (migration 1 from CLAUDE.md 8, `migrate()`).
+- [x] 2.2 All repo files in `src/db/` except `backup.ts` (CLAUDE.md 8).
+- [x] 2.3 `src/core/debugTime.ts`: `now()` = `Date.now() + offsetMs` (offset is always 0 outside `__DEV__`), `addDays(n)`. The stores and services read the time only through `now()`. Then `src/store/settings.ts`, `src/store/timer.ts` with every action in CLAUDE.md 11. The goal check inside `onFocusCompleted` is a stub that returns `{ milestoneLine: null, justWon: false }` until Phase 4; mark it `// PHASE 4`.
+- [x] 2.4 `src/services/lineService.ts`, `src/services/notifications.ts` (setup + `syncNotifications`), `src/services/appState.ts` (CLAUDE.md 12.3), `src/services/haptics.ts` (`light()`, `success()`, `warning()`, all no-ops when `settings.haptics` is false). `lineService` also loads `content/leave-roasts.en.json` and drops the starter `leave` lines (CLAUDE.md 16.3). `handleReturn` passes `pct` and `doneToday` to `pickLine` (CLAUDE.md 11); `countCompletedToday(now)` is in `src/db/sessions.ts` (task 2.2).
+- [x] 2.5 Final `app/_layout.tsx`: fonts → `migrate()` → `settings.load()` → `timer.hydrate(Date.now())` → notification setup → start AppState listener → render Stack. Pending-screen routing per CLAUDE.md 11. (Onboarding redirect comes in Phase 4.)
+- [x] 2.6 UI components: `QuietLink`, `IconButton`, `RoundIconButton`, `Card`, `InfoChip`, `SpeechChip`, `SubjectChip`, `ProgressBar`, `TimerDigits`, `TopBar`.
+- [x] 2.7 `app/index.tsx` with T1, T2 (running and paused) and T3 per CLAUDE.md 17. In this phase the stack area shows only the shelf line and `ClioAnim` sitting on it (BookStack comes in Phase 3). The subject chip and menu button do nothing yet.
+- [x] 2.8 `app/done.tsx` (T4) and `app/left.tsx` (T5) per CLAUDE.md 17, with the stack area again shelf + Clio only. Excuse flow works.
+- [x] 2.9 Sounds (CLAUDE.md 21.5): `npx expo install expo-audio`. Write `src/services/sound.ts` (`pop()`, `ching()`; preloaded once; mixes with other audio; no-op when `settings.sounds` is false). Play `ching()` on Start and when a focus round completes live in the 1-second tick (never from `hydrate` or `handleReturn`). Add `sounds` (bool, default true) to `src/db/settings.ts` and `src/copy.ts`. The two files are already in the repo: `assets/sounds/pop.wav` and `assets/sounds/ching.wav` (24-bit stereo WAV; see CLAUDE.md 21.5). If either fails to load or sounds distorted on the phone, convert it to 16-bit 44.1 kHz WAV, keep the name, and log it. If a file is ever missing, make the service skip silently and log it. Note in the log that a new dev build is needed.
+- [x] 2.10 `npx tsc --noEmit` and `npm test` pass.
 
 **Review list (add these, don't stop) — Sravan checks on the phone:**
 1. Start 25 min, lock the phone for 10 min, unlock: the time is right to within 1 s and there is no roast.
@@ -200,7 +200,7 @@ Phases 0 and 1 were built from `DESIGN.md` v1. This phase brings the plan and th
 5. Switch to another app for 20 s: a "get back here" notification shows after about 5 s; coming back shows the "you left" screen with a line.
 6. "it was a call, i swear" puts the timer back where it was; a second leave in the same session has no excuse link.
 7. Leave the app during rest or while paused: no roast.
-8. Finish a round in the app: the round-done screen shows with a line; "ok" shows the rest timer.
+8. Finish a round in the app: the round-done screen shows with a line; "next round" shows the rest timer.
 9. (Needs a new dev build with expo-audio.) Start a round with the app open: `ching`. Let a round finish with the app open: `ching`, then the done screen. Lock the phone and let a round finish: no sound on unlock. Play music in another app: it keeps playing.
 10. Leave a round in its first minute on a day with no finished rounds, then leave a round near its end after three finished rounds: the two roasts match what happened (early/none vs late/many). Turn on spicy language and leave again: the line has the swearing version.
 
@@ -210,7 +210,7 @@ Phases 0 and 1 were built from `DESIGN.md` v1. This phase brings the plan and th
 
 - [ ] 3.1 `src/ui/BookStack.tsx` with stack mode, new-book animation, toppled mode and topple animation (CLAUDE.md 9). Use it on T1, T2, T3, T4 and T5. Play `sound.pop()` on the same trigger as the new-book animation, on T2 only (CLAUDE.md 21.5).
 - [ ] 3.2 T3 rest panel with its 600ms fade-in. T5 line fade-in after the topple.
-- [ ] 3.3 `src/ui/Sheet.tsx`, `src/ui/sheets/SubjectSheet.tsx`, `src/ui/sheets/MenuSheet.tsx`. Wire the subject chip and menu button.
+- [ ] 3.3 `src/ui/sheets/SubjectSheet.tsx`, `src/ui/sheets/MenuSheet.tsx` (`Sheet.tsx` was built in Phase 2 for the give-up sheet). Wire the subject chip, menu button and today chip (→ `/stats`).
 - [ ] 3.4 Stub screens `app/stats.tsx`, `app/goals.tsx`, `app/settings.tsx`: `Screen` + `BackHeader` with the title from `copy`, nothing else. Write `src/ui/BackHeader.tsx`.
 - [ ] 3.5 Dark mode on all paper screens through `usePalette()`.
 - [ ] 3.6 Keep-awake during focus (when the setting is on), haptics on start / round done / leave.
@@ -390,10 +390,14 @@ Copy exactly. Sravan will replace it with the full bank later.
 
 | Phase | What to check |
 |---|---|
-| 2A | (Needs a dev build.) The temporary home screen shows Clio at 130 on paper. Tap "next" to step through all six moods: each plays (not the fallback PNG), crossfades in 120 ms, hovers gently (3 dp, 4 s) and has a soft contact shadow under its feet. Moods with an `in` (excited, flustered, unimpressed, focused) play it first. |
-| 2A | Same screen with Android's "remove animations" on: Clio is still, no hover, first frame of the loop. |
-| 2A | Same screen: the type samples aren't clipped at the top or bottom (Android + Nunito), especially `timer` (84) and `button`. |
-| 2A | Lock and unlock the phone on that screen: the hover and the Lottie pause and pick up where they were. |
+| 2A | (Needs a dev build.) The 2A Clio check screen was replaced by the timer in Phase 2; check the moods there instead: neutral (T1), focused (T2), excited (T3, T4), unimpressed (T5). Each mood plays (not the fallback PNG), crossfades in 120 ms, hovers gently (3 dp, 4 s) and has a soft contact shadow under its feet. Moods with an `in` (excited, flustered, unimpressed, focused) play it first. |
+| 2A | T1 with Android's "remove animations" on: Clio is still, no hover, first frame of the loop. |
+| 2A/2 | No text is clipped at the top or bottom (Android + Nunito), especially the 84 timer digits (line height 84, as in the mockup) and the button labels. If anything clips, tell Claude; it gets logged, not silently changed (CLAUDE.md rule 10). |
+| 2A | Lock and unlock the phone on T1: the hover and the Lottie pause and pick up where they were. |
+| 2 | (Needs a new dev build: expo-audio was added.) Phase 2 checks 1–10 above (lock vs leave, force-close, rest notification lateness, grace, the "left" notification when grace runs out, excuse once per session, no roast during rest or pause, round done → next round → rest, sounds and music mixing, roasts by percent and rounds today). |
+| 2 | T1, T2 (running and paused), T3, T4, T5 and the give-up sheet look like the mockup on paper: top bar, chip sizes, shelf widths, timer block spacing, bottom paddings (T3 skip rest 52 from the bottom). |
+| 2 | Give-up sheet: slides up, drag down or tap the dim area to close; "give up" shows T5 with "you gave up..." and no "left at" chip and no excuse link. |
+| 2 | First open ever: T1 shows a `first_session` line in a speech chip at the top of the stack area. |
 
 ## Decisions log
 
@@ -430,6 +434,20 @@ Copy exactly. Sravan will replace it with the full bank later.
 | 2A | P1 keeps the vibration toggle although DESIGN says haptics follow the system setting | PHASES 6.1 and CLAUDE 21.5 still list it; harmless |
 | 2A | The hover's period switches at once on a tier change (phase stays continuous, so Clio never jumps); DESIGN eases it over 600 ms. No 30 fps cap during focus and no Low Power Mode handling | `Animated` can't ease a loop's period; LottieView has no fps cap; no battery API without a new package |
 | 2A | Topple layout: up to 3 columns left → right, piling in rows; DESIGN's "overlaps ≤ 30%" can't hold for 6 books on a 330 shelf | Geometry |
+| 2 | **UI follows `design/` strictly** (Sravan, 5 Dec 2026; CLAUDE.md rule 10). The type scale now copies the mockup: `timer` 84/84, `button`, `micro`, `label`, `link` etc. with no line height where the mockup sets none (font's own, CSS "normal"); new `chip` 14/800 token. Replaces 2A's taller "anti-clipping" line heights | Sravan's instruction |
+| 2 | Where the mockup and CLAUDE.md differed, the mockup won and CLAUDE.md was corrected: T4 goal bar is teal (not orange); T4 goal label is ink; T3 speech chip face `bg`, rest-panel shelf `bookBorder`; T3 skip-rest bottom padding 52; subject chip and T5 chip text 14; menu icon has a short third line; pause icon is two lines | Mockup |
+| 2 | The chip-row SpeechChip (first-session / idle / excuse line) floats at the top of the stack area instead of taking its own row | The mockup has no chip row; floating keeps every mockup position unchanged |
+| 2 | `QuietLink` takes only its text's height; the 44 hit area comes from `hitSlop` | Keeps the mockup's spacing exact |
+| 2 | Play icon (paused T2) isn't in the mockup: a rounded triangle in the pause icon's stroke style | Not designed |
+| 2 | `Sheet` built now (Phase 3.3 listed it) because the give-up sheet needs it; GiveUpSheet layout: title (4 down) + body (gap 6), then button and quiet link (8 down, gap 16), as T6's sheet | No phase listed GiveUpSheet; T6 gives the sheet chrome |
+| 2 | Settings live only in the settings store; the timer store reads them (CLAUDE.md 11 had a copy in both) | One source of truth |
+| 2 | `useExcuse` → `excuse`, `clearPending(now, next?)`, `replaceGoals(…, now)`, `addSubject(name, now)` | The React Compiler treats `use…` names as hooks; times come from `now()` |
+| 2 | Bags are loaded into memory at start (`getAllBags`) and written back on every pick | `pickLine`'s bag IO is synchronous |
+| 2 | Notification lines are picked once per moment (per round / per leave) and reused when syncNotifications reschedules | Otherwise every pause/resume would use up a bag line |
+| 2 | Success haptic plays when T4 mounts (not inside the store); warning haptic when T5 mounts (light per falling book comes with the topple, Phase 3) | The store also runs from hydrate, when the phone may be in a pocket |
+| 2 | T4 goal card: until Phase 4's goal check it shows focused hours since the win goal was set; hidden with no win goal, and the today card then fills the row | Phase 4.4 makes it real; no goal exists before onboarding |
+| 2 | T2/T3/T4/T5 in Phase 2 show Clio on the shelf only; T3's Clio stands centred (no lean) until BookStack | PHASES 2.7/2.8 |
+| 2 | Sounds: audio mode `interruptionMode: 'mixWithOthers'`, `shouldPlayInBackground: false`, `playsInSilentMode: false` | expo-audio 58 option names (rule 6) |
 
 ## Log
 
@@ -454,3 +472,8 @@ One line per finished phase or per deviation (format: `YYYY-MM-DD · phase N · 
 - 2026-12-05 · phase 2A · Lottie check: all six are 60 fps, 350×328 (16:15), 3–20 KB each. Markers: excited `intro` 0–90, `idle` 91–126; flustered `intro` 0–77, `loop` 78–129; focused `intro` 0–89, `loop` 90–359; unimpressed `intro` 0–155, `loop` 156–341; neutral and peek have none. Each also carries a dotLottie state machine (`s/main.json`), which the app ignores. Missing markers → Waiting on Sravan.
 - 2026-12-05 · phase 2A · `segments.test.ts` needs Node's fs/zlib types: added `/// <reference types="node" />` to that test only (`@types/node` is already installed via jest), so app code still can't see Node globals.
 - 2026-12-05 · phase 2A · the temporary `app/index.tsx` is now a Clio check screen (six moods, "next" cycles them); Phase 2 replaces it. `useReduceMotion` in `src/clio/` is marked `// PHASE 3` for the app-wide value.
+- 2026-12-05 · phase 2 · CLAUDE.md rule 10 now says (Sravan) how the UI looks follows `design/` strictly; the type scale and every Phase 2 screen copy the mockup's values.
+- 2026-12-05 · phase 2 · done. tsc passes; jest 9 suites, 83 tests green (new: timer store flows with an in-memory fake DB). `npx expo export --platform android` bundles, sounds included. On-phone checks are on the Review list.
+- 2026-12-05 · phase 2 · `npx expo install expo-audio` added expo-audio and its config plugin to app.json. **A new dev build is needed** (expo-audio is native).
+- 2026-12-05 · phase 2 · the sound files weren't played here (no phone); if either fails to load or sounds distorted, convert to 16-bit 44.1 kHz WAV and log it (CLAUDE.md 21.5). A missing file makes `sound.ts` skip silently.
+- 2026-12-05 · phase 2 · `appState.ts` compares the native screen-off time with real `Date.now()`, while the leave itself is stamped with `now()` (the dev clock), so the dev clock offset can't make a lock look like a leave.

@@ -1,4 +1,5 @@
 import { useColorScheme } from 'react-native';
+import { useSettings } from './store/settings';
 
 // Semantic tokens, DESIGN.md §5.1 (paper) and night. Brand teal screens always use `light`.
 export const light = {
@@ -52,31 +53,33 @@ export const font = {
   w800: 'Nunito_800ExtraBold', w900: 'Nunito_900Black',
 };
 
-// variant: [fontFamily, size, lineHeight, letterSpacing]  (§6)
+// variant: [fontFamily, size, lineHeight, letterSpacing], copied from the mockup (design/, CLAUDE.md rule 10).
+// lineHeight null = the mockup sets none (CSS "normal") → the font's own line height.
 export const type = {
-  timer:      [font.w900, 84, 92, 0],   // tabular: each digit in a fixed cell
-  hero:       [font.w900, 64, 68, 0],
-  display:    [font.w900, 36, 40, 0],
-  h1:         [font.w900, 30, 33, 0],
-  h1card:     [font.w900, 26, 30, 0],
-  stat:       [font.w900, 24, 28, 0],
-  cardTitle:  [font.w900, 21, 24, 0],
-  sheetTitle: [font.w900, 20, 24, 0],
-  button:     [font.w900, 19, 22, 0.38],
-  choice:     [font.w900, 18, 21, 0],
-  header:     [font.w900, 18, 22, 0],
-  onbSub:     [font.w700, 19, 27, 0],
-  clioLine:   [font.w600, 18, 26, 0],
-  clioReply:  [font.w500, 16.5, 26, 0],
-  speech:     [font.w700, 16, 22, 0],
-  body:       [font.w600, 16, 23, 0],
-  value:      [font.w800, 20, 24, 0],   // input and stepper values (tabular)
-  row:        [font.w800, 16, 20, 0],
-  rowValue:   [font.w700, 15, 19, 0],   // settings values
-  link:       [font.w800, 15, 19, 0],
-  label:      [font.w800, 13, 16, 0],
-  note:       [font.w600, 12, 17, 0],
-  micro:      [font.w800, 11, 14, 0],
+  timer:      [font.w900, 84, 84, 0],      // 84 / 1, tabular: each digit in a fixed cell
+  hero:       [font.w900, 64, 67.2, 0],    // 64 / 1.05
+  display:    [font.w900, 36, 39.6, 0],    // 36 / 1.1
+  h1:         [font.w900, 30, 33, 0],      // 30 / 1.1
+  h1card:     [font.w900, 26, 29.9, 0],    // 26 / 1.15
+  stat:       [font.w900, 24, 27.6, 0],    // 24 / 1.15
+  cardTitle:  [font.w900, 21, 23.1, 0],    // 21 / 1.1
+  sheetTitle: [font.w900, 20, null, 0],
+  button:     [font.w900, 19, null, 0.38], // tracking .02em
+  choice:     [font.w900, 18, 20.7, 0],    // 18 / 1.15
+  header:     [font.w900, 18, null, 0],
+  onbSub:     [font.w700, 19, 26.6, 0],    // 19 / 1.4
+  clioLine:   [font.w600, 18, 26.1, 0],    // 18 / 1.45
+  clioReply:  [font.w500, 16.5, 26.4, 0],  // 16.5 / 1.6
+  speech:     [font.w700, 16, null, 0],
+  body:       [font.w600, 16, 23.2, 0],    // 16 / 1.45
+  value:      [font.w800, 20, null, 0],    // input and stepper values (tabular)
+  row:        [font.w800, 16, null, 0],
+  rowValue:   [font.w700, 15, null, 0],    // settings values
+  link:       [font.w800, 15, null, 0],
+  chip:       [font.w800, 14, null, 0],    // subject chip, T5 "left at" chip
+  label:      [font.w800, 13, null, 0],
+  note:       [font.w600, 12, null, 0],
+  micro:      [font.w800, 11, null, 0],
 } as const;
 export type TypeVariant = keyof typeof type;
 
@@ -104,8 +107,10 @@ export const clioSize = {
 
 export type ThemeSetting = 'system' | 'light' | 'dark';
 
-// PHASE 2: read the `theme` setting from the settings store instead of defaulting to 'system'.
-export function usePalette(theme: ThemeSetting = 'system'): Palette {
+// Reads the `theme` setting from the settings store (an explicit `theme` overrides it).
+export function usePalette(override?: ThemeSetting): Palette {
+  const setting = useSettings((s) => s.settings.theme);
+  const theme = override ?? setting;
   const scheme = useColorScheme();
   return theme === 'dark' || (theme === 'system' && scheme === 'dark') ? dark : light;
 }

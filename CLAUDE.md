@@ -18,9 +18,10 @@ This file describes the whole app exactly. `PHASES.md` says what to build, in wh
 8. At the end of a phase: run `npx tsc --noEmit` and `npx jest`. Both must pass. Then tick the phase's tasks in `PHASES.md`, add a log line, add the phase's checks to the **Review list** in `PHASES.md`, commit, and start the next phase.
 9. Clio is always "it". Never "she" or "he", in code comments too.
 10. For any UI work (layout, spacing, colours, type, components, states, animation), use the design references. Do not guess or invent a UI:
+    - **STRICT (Sravan, 5 Dec 2026): how the UI looks follows the `design/` folder exactly** (`design/Focus Timer Mobile UI.dc.html` with `design/support.js`). Copy its layout, spacing, sizes, colours, font sizes, weights, line heights, letter spacing, radii, borders and component looks as they are. No tweaks of your own, not even "safety" ones (e.g. taller line heights against Android clipping). On how the UI looks, the mockup outranks every other doc, including section 21 and `DESIGN.md`; where a section of this file or `src/theme.ts` differs, the mockup wins and that section is corrected to match. If a mockup value really breaks on the phone, don't change it silently: log it and add it to Waiting on Sravan. (`design/DESIGN-v1.md` and `design/archive/` are history, not references.)
     - `DESIGN.md`: the written design spec.
     - `design/Focus Timer Mobile UI.dc.html` (with `design/support.js`): the mockup of every screen. Before building or changing a screen, read that screen's markup and CSS in this file, plus anything it imports (e.g. `support.js`). Read the source; don't render it or take screenshots.
-    - Order of authority: section 21 of this file first, then `DESIGN.md` v2.1, then the rest of this file, then the mockup. `DESIGN.md` v2.1 is newer than sections 1–20 (they were written from v1): where they disagree on looks, motion, Clio, copy or session rules, follow `DESIGN.md` and update the section here to match (phase 2A does this once).
+    - Order of authority (except how the UI looks, where the mockup comes first, see the strict rule above): section 21 of this file first, then `DESIGN.md` v2.1, then the rest of this file, then the mockup. `DESIGN.md` v2.1 is newer than sections 1–20 (they were written from v1): where they disagree on looks, motion, Clio, copy or session rules, follow `DESIGN.md` and update the section here to match (phase 2A does this once).
     - Anything none of them covers: decide in the spirit of `DESIGN.md`, log it, keep going (rule 7).
     - Already decided (don't ask about these):
       - Platform: Android first. DESIGN.md's "iOS-first" and its 390 × 844 artboard are only the mockup's frame. Build for Android screen sizes (section 1).
@@ -117,18 +118,19 @@ Android: `targetSdkVersion` must be 36 or higher (Google Play rule since 31 Aug 
 └─ src/
    ├─ config.ts  theme.ts  copy.ts
    ├─ core/                  pure logic, no React Native imports, fully unit-tested
-   │  ├─ engine.ts  books.ts  leave.ts  lines.ts  stats.ts  goals.ts  format.ts  types.ts
+   │  ├─ engine.ts  books.ts  leave.ts  lines.ts  stats.ts  goals.ts  format.ts  types.ts  debugTime.ts
    │  └─ __tests__/engine.test.ts  books.test.ts  lines.test.ts  roasts.test.ts  stats.test.ts  goals.test.ts  format.test.ts
    ├─ db/
    │  ├─ db.ts  migrations.ts
    │  └─ sessions.ts  leaves.ts  goals.ts  subjects.ts  settings.ts  bags.ts  timerState.ts  backup.ts
-   ├─ store/timer.ts  store/settings.ts
+   ├─ store/timer.ts  store/settings.ts  store/__tests__/timer.test.ts
    ├─ services/notifications.ts  services/appState.ts  services/haptics.ts  services/sound.ts  services/lineService.ts
    ├─ clio/
    │  ├─ registry.ts  segments.ts (pure)  ClioStage.tsx  ClioAnim.tsx  ClioStill.tsx  useReduceMotion.ts
    │  └─ __tests__/segments.test.ts
    └─ ui/
-      ├─ T.tsx  Screen.tsx  TealScreen.tsx  Button.tsx  QuietLink.tsx  IconButton.tsx  RoundIconButton.tsx
+      ├─ T.tsx  icons.tsx  useClock.ts  AppTopBar.tsx  ClioOnShelf.tsx (Phase 2 only)
+      ├─ Screen.tsx  TealScreen.tsx  Button.tsx  QuietLink.tsx  IconButton.tsx  RoundIconButton.tsx
       ├─ Card.tsx  ChoiceCard.tsx  CheckBadge.tsx  IconTile.tsx  InfoChip.tsx  SpeechChip.tsx  SpeechCard.tsx  SubjectChip.tsx
       ├─ ProgressBar.tsx  Segmented.tsx  Field.tsx  Stepper.tsx  SelectRow.tsx  Toggle.tsx  Sheet.tsx  BackHeader.tsx
       ├─ TimerDigits.tsx  TopBar.tsx  BookStack.tsx  MiniStack.tsx  Heatmap.tsx  SubjectBars.tsx  ShelfRow.tsx
@@ -182,6 +184,7 @@ export const HOP_AIR_FALLBACK_MS = 300;          // only when a file has no hop_
 
 ```ts
 import { useColorScheme } from 'react-native';
+import { useSettings } from './store/settings';
 
 // Semantic tokens, DESIGN.md §5.1 (paper) and night. Brand teal screens always use `light`.
 export const light = {
@@ -235,31 +238,33 @@ export const font = {
   w800: 'Nunito_800ExtraBold', w900: 'Nunito_900Black',
 };
 
-// variant: [fontFamily, size, lineHeight, letterSpacing]  (§6)
+// variant: [fontFamily, size, lineHeight, letterSpacing], copied from the mockup (design/, CLAUDE.md rule 10).
+// lineHeight null = the mockup sets none (CSS "normal") → the font's own line height.
 export const type = {
-  timer:      [font.w900, 84, 92, 0],   // tabular: each digit in a fixed cell
-  hero:       [font.w900, 64, 68, 0],
-  display:    [font.w900, 36, 40, 0],
-  h1:         [font.w900, 30, 33, 0],
-  h1card:     [font.w900, 26, 30, 0],
-  stat:       [font.w900, 24, 28, 0],
-  cardTitle:  [font.w900, 21, 24, 0],
-  sheetTitle: [font.w900, 20, 24, 0],
-  button:     [font.w900, 19, 22, 0.38],
-  choice:     [font.w900, 18, 21, 0],
-  header:     [font.w900, 18, 22, 0],
-  onbSub:     [font.w700, 19, 27, 0],
-  clioLine:   [font.w600, 18, 26, 0],
-  clioReply:  [font.w500, 16.5, 26, 0],
-  speech:     [font.w700, 16, 22, 0],
-  body:       [font.w600, 16, 23, 0],
-  value:      [font.w800, 20, 24, 0],   // input and stepper values (tabular)
-  row:        [font.w800, 16, 20, 0],
-  rowValue:   [font.w700, 15, 19, 0],   // settings values
-  link:       [font.w800, 15, 19, 0],
-  label:      [font.w800, 13, 16, 0],
-  note:       [font.w600, 12, 17, 0],
-  micro:      [font.w800, 11, 14, 0],
+  timer:      [font.w900, 84, 84, 0],      // 84 / 1, tabular: each digit in a fixed cell
+  hero:       [font.w900, 64, 67.2, 0],    // 64 / 1.05
+  display:    [font.w900, 36, 39.6, 0],    // 36 / 1.1
+  h1:         [font.w900, 30, 33, 0],      // 30 / 1.1
+  h1card:     [font.w900, 26, 29.9, 0],    // 26 / 1.15
+  stat:       [font.w900, 24, 27.6, 0],    // 24 / 1.15
+  cardTitle:  [font.w900, 21, 23.1, 0],    // 21 / 1.1
+  sheetTitle: [font.w900, 20, null, 0],
+  button:     [font.w900, 19, null, 0.38], // tracking .02em
+  choice:     [font.w900, 18, 20.7, 0],    // 18 / 1.15
+  header:     [font.w900, 18, null, 0],
+  onbSub:     [font.w700, 19, 26.6, 0],    // 19 / 1.4
+  clioLine:   [font.w600, 18, 26.1, 0],    // 18 / 1.45
+  clioReply:  [font.w500, 16.5, 26.4, 0],  // 16.5 / 1.6
+  speech:     [font.w700, 16, null, 0],
+  body:       [font.w600, 16, 23.2, 0],    // 16 / 1.45
+  value:      [font.w800, 20, null, 0],    // input and stepper values (tabular)
+  row:        [font.w800, 16, null, 0],
+  rowValue:   [font.w700, 15, null, 0],    // settings values
+  link:       [font.w800, 15, null, 0],
+  chip:       [font.w800, 14, null, 0],    // subject chip, T5 "left at" chip
+  label:      [font.w800, 13, null, 0],
+  note:       [font.w600, 12, null, 0],
+  micro:      [font.w800, 11, null, 0],
 } as const;
 export type TypeVariant = keyof typeof type;
 
@@ -287,16 +292,18 @@ export const clioSize = {
 
 export type ThemeSetting = 'system' | 'light' | 'dark';
 
-// PHASE 2: read the `theme` setting from the settings store instead of defaulting to 'system'.
-export function usePalette(theme: ThemeSetting = 'system'): Palette {
+// Reads the `theme` setting from the settings store (an explicit `theme` overrides it).
+export function usePalette(override?: ThemeSetting): Palette {
+  const setting = useSettings((s) => s.settings.theme);
+  const theme = override ?? setting;
   const scheme = useColorScheme();
   return theme === 'dark' || (theme === 'system' && scheme === 'dark') ? dark : light;
 }
 ```
 
-Android ignores `fontWeight` on custom fonts, so weight is always chosen by `fontFamily`. Never set `fontWeight`. `timer`, `button` and `micro` keep a slightly taller line height than DESIGN §6's 1.0 so Android doesn't clip Nunito's glyphs. Dynamic Type: text scales with the system font size except `timer`, `hero` and `display` (`allowFontScaling={false}`); at large sizes screens scroll and buttons grow taller.
+Android ignores `fontWeight` on custom fonts, so weight is always chosen by `fontFamily`. Never set `fontWeight`. Sizes, line heights and tracking are the mockup's (rule 10); where the mockup sets no line height, the token's is `null` and `T` leaves it to the font (CSS "normal"). `chip` (14/800) is the mockup's subject chip and T5 chip text. Dynamic Type: text scales with the system font size except `timer`, `hero` and `display` (`allowFontScaling={false}`); at large sizes screens scroll and buttons grow taller.
 
-`usePalette()` (in `src/theme.ts`): returns `dark` if the `theme` setting is `dark`, or `system` and `useColorScheme()` is `dark`; otherwise `light`. Brand teal screens (onboarding, goal editor, G2) ignore it and always use `light` + `brand`. Status bar: dark content on teal and paper, light on night.
+`usePalette(override?)` (in `src/theme.ts`, reads the settings store): returns `dark` if the `theme` setting is `dark`, or `system` and `useColorScheme()` is `dark`; otherwise `light`. Brand teal screens (onboarding, goal editor, G2) ignore it and always use `light` + `brand`. Status bar: dark content on teal and paper, light on night.
 
 ---
 
@@ -306,21 +313,21 @@ All sizes are dp. Every border is 2 (`border`). "Edge" = a darker `borderBottomW
 
 | Component | Spec (DESIGN.md §10) |
 |---|---|
-| `T` | `<T v="body" color="ink">`. Applies `type[v]`. `color` is a palette key, default `ink`. Props `center`, `numberOfLines`, `fixed` (always `light`, for brand teal). |
+| `T` | `<T v="body" color="ink">`. Applies `type[v]`. `color` is a palette key, default `ink`. Props `center`, `numberOfLines`, `fixed` (always `light`, for brand teal), `white` (display on teal), `style`. `timer`, `hero`, `display` don't scale with the font size. |
 | `Screen` | Full-screen `View`, `bg`, top inset = safe area top. Status bar: dark content on paper, light on night (§4.3). Children in a column. A theme change while open crossfades colours over 300 ms; Clio, books and the timer don't move. |
 | `TealScreen` | `brand.tealBg` always (no light or dark). Owns the bubble layer (DESIGN §12.4): home positions per screen from §12.4.2 (prop `bubbles: 'o1' \| 'o2' \| 'o3' \| 'o4' \| 'g2'`; the goal editor reuses o2 / o3), seeded drift loop §12.4.3, entrances and glides §12.4.4, exclusion §12.4.5, y scaled by `screenHeight ÷ 844` §12.4.6. Bubble: circle ⌀14–34 including the ring, `decoFill` + 2 `decoRing`. Decoration has `pointerEvents="none"`, is hidden from accessibility and sits below all content. Glow, oval and motion lines belong to `ClioStage`, not here. Status bar dark content. |
 | `Button` | Primary only. Props `label`, `onPress`, `onTeal?`, `disabled?`. h60, radius 18, full width. Face `orange500`, 4 `orange700` edge, a 2 `brand.highlight` line along the top inside edge. Label `T v="button"` `onAccent`. Pressed: edge 0, height 56, marginTop 4 (60 ms down, 140 ms up). `onTeal`: `boxShadow: shadow.button`. Disabled: face `line`, edge `lineStrong`, label `inkMuted`, no highlight; on teal the normal button at 55% opacity, no shadow. Max one per screen; **none while the timer runs** (T2, T3). |
-| `QuietLink` | `T v="link"`, ink. Underline: a 2 `linkUnderline` View 4 under the text, text width; pressed → `ink`. Hit area ≥ 44 tall. |
+| `QuietLink` | `T v="link"`, ink. Underline: a 2 `linkUnderline` line right under the text box, text width; pressed → `ink`. Takes only its text's height (mockup spacing); `hitSlop` makes the hit area ≥ 44 tall. |
 | `IconButton` | 40×40 (44 hit), radius 14, 2 `line`, `surface` face (on teal: `light.bg` + `shadow.card`). Lucide icon 20, stroke 2.4, `ink`. Pressed: scale .94, 80 ms. |
 | `RoundIconButton` | 52 circle, `surface`, 2 `line`, 4 `line` edge. Pause / play 22, stroke 2.8. Pressed: edge collapse. |
-| `Card` (info card) | `surface`, 2 `line`, 4 `line` edge, radius 18, padding 14/16 (12/16 with `compact`). Label `T v="label" inkMuted`, value `T v="stat"`. |
+| `Card` (info card) | `surface`, 2 `line`, 4 `line` edge, radius 18, padding 14/16 (12/16 with `compact`), gap 4 (prop `gap`; T4's goal card 8). Label `T v="label" inkMuted`, value `T v="stat"`. |
 | `IconTile` | 44×44, radius 14, `teal500` face + 3 `teal700` edge; `tone="orange"` → `orange500` / `orange700` (Clio things and selected choice cards only). Icon 22, `onAccent`. |
 | `CheckBadge` | 26 circle, `orange500`, 3 `orange700` edge, Check 14 at stroke 3.4, `onAccent`. |
 | `ChoiceCard` | O2. Props `title`, `icon`, `selected`, `onPress`, `shake` (a counter). h120, radius 18, padding 14/16; IconTile top-left, title bottom-left `T v="choice"`. Default: `bg` face, 2 `line`, 5 `line` edge, teal tile. Selected: `tint`, 2 `tintBorder`, 5 `tintEdge`, orange tile, CheckBadge top-right 12 inset. Pressed: edge collapses, moves down 5. On teal every state adds `shadow.card`. Select: colours and tile crossfade 160 ms, badge `springPop` from .6 with a fade. Refusal shake: x 0 → −4 → 4 → −3 → 3 → 0 over 240 ms. |
-| `InfoChip` | h34, radius 12, `surface`, 2 `line`, padding 0/12, gap 8. Optional 16 icon or 8 dot (prop `dot`: palette key). Text `T v="label"`. |
-| `SpeechChip` | Face `surface` on paper/night; on teal `light.bg` + `shadow.card`. 2 `line`, radius 16, padding 9/16, `T v="speech"`, max width = screen − 48. |
+| `InfoChip` | h34, radius 12, `surface`, 2 `line`, padding 0/12, gap 8. Optional 16 icon (stroke 2.4) or 8 dot (prop `dot`: palette key). Text `T v="label"` (top-bar today chip) or `v="chip"` (T5, 14). |
+| `SpeechChip` | Face `surface` on paper/night (prop `face`; T3's rest panel uses `bg`, as in the mockup); on teal `light.bg` + `shadow.card`. 2 `line`, radius 16, padding 9/16, `T v="speech"`, max width = screen − 48. |
 | `SpeechCard` | Teal only. `light.bg`, 2 `line`, radius 18, padding 18/22, `shadow.card`, centred text. Props `title` (`h1card`), `sub` (`onbSub` inkSoft on O1, `body` inkSoft elsewhere), `tail?`: a 16 square, same fill, bordered on its two outer sides, rotated 45°, centred on the top edge at top −10, pointing at Clio. |
-| `SubjectChip` | Two looks. **Top bar**: h34, radius 12, `bookFace`, 2 `bookBorder`, padding 0/8/0/12, `T v="label"` + ChevronDown 16. **Sheet** (`variant="sheet"`): h44, radius 12, padding 0/14, `T v="link"`; default `bookFace` / 2 `bookBorder` / 3 `bookEdge`; selected `teal500` / 2 `teal700` / 3 `teal700` with Check 16 + label in `onAccent`; new: transparent, 2 dashed `lineStrong`, `subjects.new` in `inkSoft`. |
+| `SubjectChip` | Two looks. **Top bar**: h34, radius 12, `bookFace`, 2 `bookBorder`, padding 0/8/0/12, gap 4, `T v="chip"` + chevron 16 (stroke 2.6). **Sheet** (`variant="sheet"`): h44, radius 12, padding 0/14, `T v="link"`; default `bookFace` / 2 `bookBorder` / 3 `bookEdge`; selected `teal500` / 2 `teal700` / 3 `teal700` with Check 16 + label in `onAccent`; new: transparent, 2 dashed `lineStrong`, `subjects.new` in `inkSoft`. |
 | `ProgressBar` | h12, radius 6. Props `value` 0–1, `variant: 'teal' \| 'orange' \| 'onboarding'`, `animate?`. teal: track `line`, fill `teal500` + 3 inner bottom `teal700`. orange: track `line`, fill `orange500` + 3 `orange700`. onboarding: track `brand.track`, fill `light.bg` + 3 `light.line`. `animate`: old → new, 700 ms `easeOut` (onboarding 420). The timer bar is linear, set every second, 250 wide. |
 | `Segmented` | 2 `line`, radius 14, padding 4 (3 `compact`), gap 4; fill `surface` (`light.bg` inside teal cards). Segment h40 (36 on S1, 30 compact). Selected: `bookFace`, 2 `bookBorder`, 3 `bookEdge`, radius 10, `T v="label"` ink. Unselected: no fill, `inkSoft`. The selected pill slides, 240 ms `easeOut`. |
 | `Field` | O3 date field. `surface`, 2 `line`, radius 18, h60, padding 0/20. Leading Calendar 20 `iconMuted`, value `T v="value"` ink, trailing `T v="label" inkMuted`. Tap opens the Android date picker. Focused: border `teal500`. |
@@ -330,7 +337,7 @@ All sizes are dp. Every border is 2 (`border`). "Edge" = a darker `borderBottomW
 | `Sheet` | RN `Modal` transparent. Scrim `scrim` fades in 200 ms; panel in with `springSheet` from below; out 220 ms `easeIn`; drag follows the finger, dismiss past 30% of its height or 800 dp/s; tap the scrim closes. Panel `bg`, top radius 18, 2 `line` top border, padding 10/24/44. Grab handle 40×5, radius 3, `lineStrong`. No shadow. |
 | `BackHeader` | h64, padding 0/20, 2 `line` bottom border. Back chevron 22 (44 hit) + `T v="header"`. |
 | `TimerDigits` | `mm:ss` with `T v="timer"`. Every digit sits in a fixed cell the width of "0" (measured once), the colon in a fixed cell, so digits never shift. Digits never animate. |
-| `TopBar` | h56, padding 0/20, three columns (`1fr auto 1fr`). Left: IconButton (Menu) → MenuSheet. Centre: SubjectChip → SubjectSheet (in every phase). Right: InfoChip with an 8 `teal500` dot + `timer.today`; at zero `timer.todayZero` with a `lineStrong` dot; tap → `/stats`. |
+| `TopBar` | h56, padding 0/20, three columns (`1fr auto 1fr`). Left: IconButton with the mockup's menu icon (two long lines and a short one; `ui/icons.tsx`) → MenuSheet. Centre: SubjectChip → SubjectSheet (in every phase). Right: InfoChip with an 8 `teal500` dot + `timer.today`; at zero `timer.todayZero` with a `lineStrong` dot; tap → `/stats`. |
 | `BookStack` | Section 9. |
 | `MiniStack` | S1 shelf column: mini books h10, radius 3, widths 34–44, same colours as books, 1 per completed round. |
 | `Heatmap` | Section 17 (S1). |
@@ -432,18 +439,17 @@ Settings keys and defaults (`src/db/settings.ts` returns a typed `Settings` obje
 | `keepAwake` | bool | false |
 | `haptics` | bool | true |
 | `sounds` | bool | true |
-| `sounds` | bool | true |
 | `subjectId` | int | 1 |
 | `clionaLineDay` | `YYYY-MM-DD` | `''` |
 
 Repo functions (all `async`, all take/return plain objects with camelCase fields):
 - `sessions.ts`: `createSession({startedAt, plannedS, subjectId}) → id` (sets tz offset, outcome running) · `finishSession(id, outcome, focusedS, endedAt)` · `reopenSession(id)` (outcome running, ended_at null, excuse_used 1) · `getSession(id)` · `listSessions(fromMs, toMs)` (outcome ≠ running) · `lastFinishedSession()` · `countSessions()` · `countCompleted()` · `sumFocusedSince(ms)` (outcome ≠ running) · `focusedToday(now)` · `countCompletedToday(now)` (outcome completed, ended since local midnight) · `setSessionSubject(id, subjectId)` (moves a running round to another subject)
 - `leaves.ts`: `addLeave(sessionId, leftAt, backAt, counted)` · `uncountLastLeave(sessionId)` · `countLeavesToday(now)` (counted = 1)
-- `goals.ts`: `activeGoals()` (closed_at null) · `winGoal()` · `replaceGoals(kinds[], winKind, target)` (closes old active goals, inserts new) · `setWon(id, at)` · `setMilestone(id, m)` · `setMissedSeen(id)`
-- `subjects.ts`: `listSubjects()` (archived 0) · `addSubject(name) → id` · `getSubject(id)` · `renameSubject(id, name)` · `archiveSubject(id)` (never id 1)
+- `goals.ts`: `activeGoals()` (closed_at null) · `winGoal()` · `replaceGoals(kinds[], winKind, target, now)` (closes old active goals, inserts new) · `setWon(id, at)` · `setMilestone(id, m)` · `setMissedSeen(id)`
+- `subjects.ts`: `listSubjects()` (archived 0) · `addSubject(name, now) → id` · `getSubject(id)` · `renameSubject(id, name)` · `archiveSubject(id)` (never id 1)
 - `settings.ts`: `getSettings()` · `setSetting(key, value)`
-- `bags.ts`: `getBag(key)` · `saveBag(key, remaining[], lastShown)`
-- `timerState.ts`: `loadTimerState()` (returns default if no row) · `saveTimerState(state)`
+- `bags.ts`: `getBag(key)` · `getAllBags()` (lineService keeps the bags in memory, since `pickLine`'s bag IO is synchronous) · `saveBag(key, remaining[], lastShown)`
+- `timerState.ts`: `loadTimerState(settings)` (returns `initialState` if no row; fills fields added since the row was saved) · `saveTimerState(state)`
 - `backup.ts`: section 14
 
 "Today" = from local midnight (`new Date(now); setHours(0,0,0,0)`) to now.
@@ -548,7 +554,7 @@ Round labels: idle and focus "round `roundsDone + 1` of `roundsBeforeLong`" (`ti
 
 ## 11. Timer store (`src/store/timer.ts`, zustand)
 
-State: `{ t: TimerState, settings: Settings, todayS: number, chipLine: string | null, notifGranted: boolean, hydrated: boolean }`.
+State: `{ t: TimerState, todayS: number, chipLine: string | null, excuseLine: string | null, notifGranted: boolean, hydrated: boolean, subjects }`. Settings live only in the settings store (`useSettings.getState().settings`). Actions run one at a time through a queue, so the tick and AppState events never interleave. Tested in `src/store/__tests__/timer.test.ts` with an in-memory fake DB.
 
 Every action ends with: `saveTimerState(t)` → `syncNotifications(t, now)` → `set(...)`.
 
@@ -566,9 +572,9 @@ type Pending =
 Actions (exact behaviour):
 
 - **`hydrate(now)`**: load settings, timer state, subjects. If `t.leftAt !== null` → `handleReturn(now)`. Else run `tick(now)` (no sounds from here). Set `todayS = focusedToday(now)`. Set `chipLine`: if `countSessions() = 0` → line from `first_session`; else if `lastFinishedSession().endedAt` is more than `IDLE_OPEN_HOURS` ago → line from `idle_open`; else null. Set `notifGranted` from `Notifications.getPermissionsAsync()`. `hydrated = true`.
-- **`tick(now)`**: `advance(t, now, settings)`. For each event: `focusCompleted` → `onFocusCompleted(event)`; `restEnded`, `sessionEnded` → nothing more (the engine already reset the round count and the excuse pass). Save if anything changed.
-- **`onFocusCompleted(e)`** (internal): `finishSession(e.sessionId, 'completed', e.focusedS, e.endedAt)`. Run goal check (section 13) → `{ milestoneLine, justWon }`. Line = `milestoneLine ?? pickLine('complete', { focusMin: e.focusedS/60, slots: { minutes } })`. `showClionaLine` = `settings.clionaLineDay !== today` (if true, set `clionaLineDay = today`). Set `pending = { screen: 'done', ..., minutes: round(e.focusedS/60), books: plannedBooks(e.focusedS), seed: t.roundStartedAt }`. Haptic success. Refresh `todayS`.
-- **`start(now)`**: only when `phase = 'idle'`. `id = createSession({ startedAt: now, plannedS: focusMin*60, subjectId })`. `t = { ...t, phase: 'focus', phaseStartedAt: now, phasePlannedS: focusMin*60, elapsedBeforeS: 0, sessionId: id, leftAt: null, roundStartedAt: now }`. `chipLine = null`. Haptic light (button release). Keep-awake on if `settings.keepAwake`. Book 1 lands now (hop).
+- **`tick(now, live = false)`**: `advance(t, now, settings)`. `live` = the screen's 1-second interval saw it happen: only then a completed round plays `ching()`. For each event: `focusCompleted` → `onFocusCompleted(event)`; `restEnded`, `sessionEnded` → nothing more (the engine already reset the round count and the excuse pass). Save if anything changed.
+- **`onFocusCompleted(e)`** (internal): `finishSession(e.sessionId, 'completed', e.focusedS, e.endedAt)`. Run goal check (section 13) → `{ milestoneLine, justWon }`. Line = `milestoneLine ?? pickLine('complete', { focusMin: e.focusedS/60, slots: { minutes } })`. `showClionaLine` = `settings.clionaLineDay !== today` (if true, set `clionaLineDay = today`). Set `pending = { screen: 'done', ..., minutes: round(e.focusedS/60), books: plannedBooks(e.focusedS), seed: t.roundStartedAt }`. Refresh `todayS`. (The success haptic plays when T4 mounts.)
+- **`start(now)`**: runs `tick` first (an expired session resets), then only when `phase = 'idle'` and nothing is pending. `id = createSession({ startedAt: now, plannedS: focusMin*60, subjectId })`. `t = { ...t, phase: 'focus', phaseStartedAt: now, phasePlannedS: focusMin*60, elapsedBeforeS: 0, sessionId: id, leftAt: null, roundStartedAt: now }`. `chipLine = null`. `ching()`. (The light haptic comes from the primary button's release.) Book 1 lands now (hop).
 - **`pause(now)`**: only in focus and running. `elapsedBeforeS = elapsedAt(t, now)`, `phaseStartedAt = null`.
 - **`resume(now)`**: only when paused. `phaseStartedAt = now`.
 - **`giveUp(now)`** (after the confirm sheet): only in focus. `focusedS = elapsedAt(t, now)`; `finishSession(sessionId, 'cancelled', focusedS, now)` (no leave row). `pending = { screen: 'left', gaveUp: true, line: copy.left.gaveUpLine, excuseAvailable: false, leavesToday: countLeavesToday(now), leftAt: now, minutes: round(focusedS/60), books: booksAt(t, now), seed: t.roundStartedAt, sessionId }`. `t = failRound(t, now)`. Keep-awake off. Refresh `todayS`.
@@ -581,11 +587,11 @@ Actions (exact behaviour):
   3. `pct = clamp(round(focusedS / session.planned_s * 100), 0, 100)`; `doneToday = countCompletedToday(now)` (the round just left has outcome `left`, so it isn't counted). `line = pickLine('leave', { tier, minutes: round(focusedS/60), focusMin: focusedS/60, pct, doneToday, leaves_today: leavesToday })`.
   4. `pending = { screen: 'left', sessionId, minutes: round(focusedS/60), books: booksFor(focusedS, plannedS), seed: t.roundStartedAt, leftAt, leavesToday, line, excuseAvailable: !t.excusePassUsed, gaveUp: false }`.
   5. `t = failRound(t, leftAt)` (roundsDone unchanged). Haptics: light per falling book, then warning (T5 plays them). Refresh `todayS`. No sound.
-- **`useExcuse(now)`**: only when `pending.screen = 'left'` and `excuseAvailable`. `reopenSession(sessionId)`; `uncountLastLeave(sessionId)`. `focusedS = session.focused_s`. `t = { ...t, phase: 'focus', phaseStartedAt: now, phasePlannedS: session.planned_s, elapsedBeforeS: focusedS, sessionId, leftAt: null, pending: null, roundStartedAt: session.started_at, excusePassUsed: true }`. Returns the `excuse` line to show as a SpeechChip on the timer screen for 3 s.
-- **`clearPending(next?)`**: sets `pending = null`; if `next = 'goal-won'`, sets `pending = { screen: 'goal-won' }`.
+- **`excuse(now)`** (not `useExcuse`: the React Compiler reads `use…` names as hooks): only when `pending.screen = 'left'` and `excuseAvailable`. `reopenSession(sessionId)`; `uncountLastLeave(sessionId)`. `focusedS = session.focused_s`. `t = { ...t, phase: 'focus', phaseStartedAt: now, phasePlannedS: session.planned_s, elapsedBeforeS: focusedS, sessionId, leftAt: null, pending: null, roundStartedAt: session.started_at, excusePassUsed: true }`. Sets `excuseLine` (the `excuse` line), shown as a SpeechChip on the timer screen for 3 s, and returns it.
+- **`clearPending(now, next?)`**: sets `pending = null`; if `next = 'goal-won'`, sets `pending = { screen: 'goal-won' }`.
 - **`setSubject(id)`**: `setSetting('subjectId', id)`. Allowed in every phase; during focus it also moves the running round to the new subject (`setSessionSubject(sessionId, id)`).
 
-`settings` store (`src/store/settings.ts`): `{ settings, load(), update(key, value) }`. `update` writes the DB and, if the key is a timer length and the timer is idle, sets `t.phasePlannedS = focusMin*60`. Changes apply to the next phase.
+`settings` store (`src/store/settings.ts`): `{ settings, load(), update(key, value) }`. `update` writes the DB and, if the key is `focusMin`, calls the timer store's `applyFocusLength()` (idle only: `t.phasePlannedS = focusMin*60`). Changes apply to the next phase.
 
 ---
 
@@ -794,23 +800,23 @@ Status 54 → top bar 56 (back + progress, none on O1) → content centred verti
 - **Goal editor** (`/onboarding/goals?edit=1` → `/onboarding/win?edit=1`): a brand-teal modal, the same two screens. Step 1 shows a close IconButton instead of back; no O4; the last button is `common.save` → `/goals`.
 
 ### Timer `/` (Screen, palette from theme)
-Status → TopBar (56) → chip row (optional SpeechChip with `chipLine`, or the excuse line) → stack area (8 above; height `stackAreaFor`) → timer block (22 above): TimerDigits → phase label `T v="label" inkMuted` → ProgressBar 250 wide (gap 8, bar 10 above) → flex spacer → bottom action, padding 0/24, bottom 44.
+Status → TopBar (56) → stack area (8 above; height `stackAreaFor`) → timer block (22 above): TimerDigits → phase label `T v="label" inkMuted` → ProgressBar 250 wide (gap 8, bar 10 above) → flex spacer → bottom action, padding 0/24, bottom 44 (T3: 52, as in the mockup). The optional SpeechChip (`chipLine` on T1, or the excuse line) floats at the top of the stack area (8 down, centred), so the mockup's layout doesn't move.
 
 The screen runs `setInterval(() => store.tick(Date.now()), 1000)` while focused or resting, and re-renders every second. Digits count down with no animation; the bar fills linearly. Accessibility: the timer reads "focus, round 1 of 4, 11 minutes 18 seconds left"; announce each book ("book 3 of 5") and phase changes, never every second.
 
 - **T1 ready**: empty shelf (260), ClioStage neutral 130, ambient. Digits = `phasePlannedS`. Label `timer.focusLabel` (round `roundsDone + 1` of `roundsBeforeLong`). Bar 0. Primary `timer.start` → `start(now)`, `sound.ching()`. Start timeline: "start" fades out (160); Clio crossfades to focused and hops with book 1; canvas 130 → 120; round button and give up fade in at 200; hover eases to `focus` at 600.
 - **T2 focusing**: BookStack, books = `booksAt`, plannedBooks = `plannedBooks(phasePlannedS)`, ClioStage focused 120, `focus` tier, hop per new book. Digits = remaining. Bar = elapsed / planned. Bottom: RoundIconButton (Pause) → 16 → QuietLink `timer.giveUp` → GiveUpSheet. No primary button. Sheets and in-app pages stay available; the subject chip still opens T6.
 - **T2 paused**: label `timer.pausedLabel`. RoundIconButton shows Play. Digits and bar hold. Clio → neutral, ambient. Give up stays.
-- **T3 rest / long rest**: the rest panel (`bookFace`, 2 `bookBorder`, radius 18, 20 in from the sides) fades in behind the stack (600). Full stack of the finished round (`books = plannedBooks(focusMin*60)`, same seed), shelf 290; ClioStage excited 120, `pose="lean"`, `focus` tier with no tilt, on the stack's right side, feet on the shelf. SpeechChip inside the panel: a `rest` line (picked once on entering rest); long rest uses `timer.longRestLine`. Digits = rest remaining. Label `timer.restLabel` (n = `roundsDone + 1`) / `timer.longRestLabel`. Bottom: QuietLink `timer.skipRest` → T1 (n+1). At 0 → T1 (n+1): Clio `lean_out` to the shelf centre, books file off to the right, panel fades out (400), ready UI crossfades in at 300.
+- **T3 rest / long rest**: the rest panel (stack-area height, 8 above, `bookFace`, 2 `bookBorder`, radius 18, 20 in from the sides, content at the bottom with gap 16 and 18 bottom padding) fades in behind the stack (600). Its shelf line is `bookBorder`; its SpeechChip face is `bg`. Full stack of the finished round (`books = plannedBooks(focusMin*60)`, same seed), shelf 290; ClioStage excited 120, `pose="lean"`, `focus` tier with no tilt, on the stack's right side, feet on the shelf. SpeechChip inside the panel: a `rest` line (picked once on entering rest); long rest uses `timer.longRestLine`. Digits = rest remaining. Label `timer.restLabel` (n = `roundsDone + 1`) / `timer.longRestLabel`. Bottom: QuietLink `timer.skipRest` → T1 (n+1). At 0 → T1 (n+1): Clio `lean_out` to the shelf centre, books file off to the right, panel fades out (400), ready UI crossfades in at 300.
 - **Give-up sheet** (`sheets/GiveUpSheet.tsx`): title `giveUp.title` (`sheetTitle`), body `giveUp.body` (`body` inkSoft), primary `giveUp.keep` (closes), QuietLink `giveUp.confirm` → `giveUp(now)`.
 - **Excuse line**: after `useExcuse`, a SpeechChip with the excuse line shows in the chip row for 3 s.
 - Keep-awake: `useKeepAwake()` while `phase = 'focus'` and `settings.keepAwake`.
 
 ### T4 `/done` (Screen)
-Stack area 268: the finished stack (`pending.books`, `pending.seed`), ClioStage excited 130, `intro`, ambient, on top. Content column, padding 0/24, centred: `T v="h1"` `done.headline` (`{mins}` = `mins(minutes)`) → `T v="body" inkSoft` = `pending.line` → two Cards, gap 12, flex 1: `done.today` + today duration (`stat`); `done.winGoal` + ProgressBar orange `animate` + `T v="label"` `done.goalProgress` (hidden with no win goal). Bottom: primary `done.next` → `clearPending(goalJustWon ? 'goal-won' : undefined)`, `router.replace('/')` (T3 with the rest time left, or T1 n+1 if rest is already over). QuietLink `done.doneForNow` → `clearPending()`, `doneForNow()`, `router.replace('/')`. If `showClionaLine`: `T v="note" inkMuted` `done.clionaLine` at the very bottom → `Linking.openURL(CLIONA_URL)`. Timeline §12.8 (T2 → T4). If the bar reaches 100%, the T4 → G2 wipe starts 400 ms after it fills.
+TopBar, then stack area 268 (no gap above): the finished stack (`pending.books`, `pending.seed`), ClioStage excited 130, `intro`, ambient, on top. Text column, padding 18/24/0, gap 6, centred: `T v="h1"` `done.headline` (`{mins}` = `mins(minutes)`) → `T v="body" inkSoft` = `pending.line` → Cards row, padding 18/20/0, gap 12, flex 1: `done.today` + today duration (`stat`); `done.winGoal` (gap 8) + ProgressBar **teal** `animate` (mockup) + `T v="label"` ink `done.goalProgress` (hidden with no win goal; the today card then fills the row). Bottom (padding 0/24/30, gap 16): primary `done.next` → `clearPending(goalJustWon ? 'goal-won' : undefined)`, `router.replace('/')` (T3 with the rest time left, or T1 n+1 if rest is already over). QuietLink `done.doneForNow` → `clearPending()`, `doneForNow()`, `router.replace('/')`. If `showClionaLine`: `T v="note" inkMuted` `done.clionaLine` at the very bottom → `Linking.openURL(CLIONA_URL)`. Timeline §12.8 (T2 → T4). If the bar reaches 100%, the T4 → G2 wipe starts 400 ms after it fills.
 
 ### T5 `/left` (Screen)
-Stack area 262, shelf 330: BookStack `mode="toppled"` with `pending.books` and `pending.seed`, ClioStage unimpressed 170, ambient, centred among the fallen books (topple timeline in section 9). Content centred, padding 20/24 0: `T v="h1"` `left.headline` (`mins(minutes)`) → `T v="clioLine"` = `pending.line` → InfoChip with Clock: `left.chip` (`{time}` = `clock(leftAt)`, `{nth}` = `ordinal(leavesToday)`); on the 1st leave today `left.chipFirst`. Bottom (gap 16): primary `left.goAgain` → `clearPending()`, `start(now)`, `router.replace('/')`. If `excuseAvailable`: QuietLink `left.excuse` → `useExcuse(now)` (restore timeline §12.8), `router.replace('/')`, with `T v="note" inkMuted` `left.excuseNote` under it.
+TopBar, then stack area 262, shelf 330 (mockup: 30 in from each side, 10 up): BookStack `mode="toppled"` with `pending.books` and `pending.seed`, ClioStage unimpressed 170, ambient, centred among the fallen books (topple timeline in section 9). Content centred, padding 20/24/0, gap 10: `T v="h1"` `left.headline` (`mins(minutes)`) → `T v="clioLine"` = `pending.line` → (6 more above) InfoChip `v="chip"` with the clock icon: `left.chip` (`{time}` = `clock(leftAt)`, `{nth}` = `ordinal(leavesToday)`); on the 1st leave today `left.chipFirst`. Bottom (padding 0/24/30, gap 16): primary `left.goAgain` → `clearPending()`, `start(now)`, `router.replace('/')`. If `excuseAvailable` (link and note in a column, gap 8): QuietLink `left.excuse` → `excuse(now)` (restore timeline §12.8), `router.replace('/')`, with `T v="note" inkMuted` `left.excuseNote` under it.
 - **Gave-up variant** (`gaveUp`): the line is `left.gaveUpLine`; no chip, no excuse link.
 
 ### Sheets
@@ -912,6 +918,8 @@ export const copy = {
     replaceTitle: 'replace everything?', replaceBody: "this wipes what's on this phone and loads the file.",
     replace: 'replace', cancel: 'cancel', importFailed: "that file didn't work. nothing changed.",
   },
+  a11y: { menu: 'menu', subject: 'subject: {name}', pause: 'pause', resume: 'resume',
+          timer: '{label}, {m} minutes {s} seconds left' },
   days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'],
   months: ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'],
 };

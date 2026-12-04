@@ -1,5 +1,6 @@
-// Primary button (DESIGN §10.1). Max one per screen; none while the timer runs.
+// Primary button (DESIGN §10.1). Max one per screen; none while the timer runs. Impact-light haptic on release (§14).
 import { Pressable, View } from 'react-native';
+import { light as hapticLight } from '../services/haptics';
 import { brand, edge, light, radius, shadow, usePalette } from '../theme';
 import { T } from './T';
 
@@ -23,7 +24,7 @@ export function Button({ label, onPress, onTeal, disabled }: Props) {
   const edgeColor = flat ? palette.lineStrong : palette.orange700;
   return (
     <Pressable
-      onPress={onPress}
+      onPress={() => { hapticLight(); onPress(); }}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityState={{ disabled: !!disabled }}

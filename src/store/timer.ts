@@ -1,0 +1,258 @@
+// Timer store (CLAUDE.md 11). Every action ends with saveTimerState → syncNotifications → set.
+// Actions run one at a time (a queue), so the 1-second tick and AppState events never interleave.
+import { create } from 'zustand';
+import { IDLE_OPEN_HOURS } from '../config';
+import { copy } from '../copy';
+import {
+  advance, booksAt, booksFor, elapsedAt, endSession, EngineEvent, failRound, initialState, isPaused, plannedBooks,
+} from '../core/engine';
+import { localDay } from '../core/format';
+import type { Pending, Settings, TimerState } from '../core/types';
+import { addLeave, countLeavesToday, uncountLastLeave } from '../db/leaves';
+import {
+  countCompletedToday, countSessions, createSession, finishSession, focusedToday, getSession, lastFinishedSession,
+  reopenSession, setSessionSubject,
+} from '../db/sessions';
+import { listSubjects, Subject } from '../db/subjects';
+import { loadTimerState, saveTimerState } from '../db/timerState';
+import { initLines, line } from '../services/lineService';
+import { notificationsGranted, syncNotifications } from '../services/notifications';
+import { ching } from '../services/sound';
+import { DEFAULT_SETTINGS } from '../db/settings';
+import { useSettings } from './settings';
+
+type FocusCompleted = Extract<EngineEvent, { type: 'focusCompleted' }>;
+
+export interface TimerStore {
+  t: TimerState;
+  todayS: number;               // focused today, finished rounds only (the screen adds the running round)
+  chipLine: string | null;      // first_session / idle_open line in the chip row
+  excuseLine: string | null;    // shown for 3 s after "it was a call"
+  notifGranted: boolean;
+  hydrated: boolean;
+  subjects: Subject[];
+  hydrate(now: number): Promise<void>;
+  tick(now: number, live?: boolean): Promise<void>;
+  start(now: number): Promise<void>;
+  pause(now: number): Promise<void>;
+  resume(now: number): Promise<void>;
+  giveUp(now: number): Promise<void>;
+  skipRest(now: number): Promise<void>;
+  doneForNow(now: number): Promise<void>;
+  markLeft(at: number): Promise<void>;
+  handleReturn(now: number): Promise<void>;
+  excuse(now: number): Promise<string>;
+  clearPending(now: number, next?: 'goal-won'): Promise<void>;
+  setSubject(id: number): Promise<void>;
+  refreshSubjects(): Promise<void>;
+  applyFocusLength(): Promise<void>;
+}
+
+const settings = (): Settings => useSettings.getState().settings;
+const EXCUSE_LINE_MS = 3000;
+
+let queue: Promise<unknown> = Promise.resolve();
+function run<T>(fn: () => Promise<T>): Promise<T> {
+  const p = queue.then(fn);
+  queue = p.catch(() => {});
+  return p;
+}
+
+export const useTimer = create<TimerStore>((set, get) => {
+  async function commit(t: TimerState, now: number) {
+    await saveTimerState(t);
+    syncNotifications(t, now);
+    set({ t });
+  }
+
+  async function refreshToday(now: number) {
+    set({ todayS: await focusedToday(now) });
+  }
+
+  async function onFocusCompleted(t: TimerState, e: FocusCompleted, now: number): Promise<TimerState> {
+    await finishSession(e.sessionId, 'completed', e.focusedS, e.endedAt);
+    const goal = { milestoneLine: null as string | null, justWon: false }; // PHASE 4: real goal check (CLAUDE.md 13)
+    const minutes = Math.round(e.focusedS / 60);
+    const text = goal.milestoneLine ?? line('complete', { focusMin: e.focusedS / 60, slots: { minutes: String(minutes) } });
+    const today = localDay(now);
+    const showClionaLine = settings().clionaLineDay !== today;
+    if (showClionaLine) await useSettings.getState().update('clionaLineDay', today);
+    await refreshToday(now);
+    const pending: Pending = {
+      screen: 'done', sessionId: e.sessionId, minutes, books: plannedBooks(e.focusedS),
+      seed: t.roundStartedAt ?? e.endedAt, line: text, goalJustWon: goal.justWon, showClionaLine,
+    };
+    return { ...t, pending };
+  }
+
+  // `live`: the app is open and saw it happen (the 1-second tick). Only then does the round-end ching play.
+  async function tick(now: number, live: boolean) {
+    const before = get().t;
+    const { state, events } = advance(before, now, settings());
+    let t = state;
+    for (const e of events) {
+      if (e.type !== 'focusCompleted') continue;
+      t = await onFocusCompleted(t, e, now);
+      if (live) ching();
+    }
+    if (t !== before) await commit(t, now);
+  }
+
+  async function handleReturn(now: number) {
+    const t = get().t;
+    if (t.leftAt === null) return tick(now, false);
+    const s = settings();
+    if (now - t.leftAt < s.graceS * 1000) {
+      await commit({ ...t, leftAt: null }, now);
+      return tick(now, false);
+    }
+    const leftAt = t.leftAt;
+    const sessionId = t.sessionId!;
+    const focusedS = Math.min(elapsedAt(t, leftAt), t.phasePlannedS);
+    await finishSession(sessionId, 'left', focusedS, leftAt);
+    await addLeave(sessionId, leftAt, now, true);
+    const leavesToday = await countLeavesToday(now);
+    const tier = Math.min(3, Math.max(1, leavesToday)) as 1 | 2 | 3;
+    const pct = Math.max(0, Math.min(100, Math.round(focusedS / t.phasePlannedS * 100)));
+    const doneToday = await countCompletedToday(now);
+    const minutes = Math.round(focusedS / 60);
+    const text = line('leave', {
+      tier, focusMin: focusedS / 60, pct, doneToday,
+      slots: { minutes: String(minutes), leaves_today: String(leavesToday) },
+    });
+    const pending: Pending = {
+      screen: 'left', sessionId, minutes, books: booksFor(focusedS, t.phasePlannedS), seed: t.roundStartedAt ?? leftAt,
+      leftAt, leavesToday, line: text, excuseAvailable: !t.excusePassUsed, gaveUp: false,
+    };
+    await refreshToday(now);
+    await commit({ ...failRound(t, leftAt, s), pending }, now);
+  }
+
+  return {
+    t: initialState(DEFAULT_SETTINGS),
+    todayS: 0,
+    chipLine: null,
+    excuseLine: null,
+    notifGranted: false,
+    hydrated: false,
+    subjects: [],
+
+    hydrate: (now) => run(async () => {
+      const t = await loadTimerState(settings());
+      set({ t, subjects: await listSubjects() });
+      await initLines();
+      if (t.leftAt !== null) await handleReturn(now);
+      else await tick(now, false);
+      await refreshToday(now);
+      let chipLine: string | null = null;
+      if ((await countSessions()) === 0) chipLine = line('first_session');
+      else {
+        const last = await lastFinishedSession();
+        if (last?.endedAt && now - last.endedAt > IDLE_OPEN_HOURS * 3_600_000) chipLine = line('idle_open');
+      }
+      set({ chipLine: chipLine || null, notifGranted: await notificationsGranted() });
+      await commit(get().t, now); // opening the app cancels whatever was pending
+      set({ hydrated: true });
+    }),
+
+    tick: (now, live = false) => run(() => tick(now, live)),
+
+    start: (now) => run(async () => {
+      await tick(now, false); // a session that ran out (2 h gap) resets first
+      const t = get().t;
+      if (t.phase !== 'idle' || t.pending) return;
+      const s = settings();
+      const plannedS = s.focusMin * 60;
+      const id = await createSession({ startedAt: now, plannedS, subjectId: s.subjectId });
+      set({ chipLine: null, excuseLine: null });
+      ching();
+      await commit({
+        ...t, phase: 'focus', phaseStartedAt: now, phasePlannedS: plannedS, elapsedBeforeS: 0,
+        sessionId: id, leftAt: null, roundStartedAt: now,
+      }, now);
+    }),
+
+    pause: (now) => run(async () => {
+      const t = get().t;
+      if (t.phase !== 'focus' || isPaused(t) || t.leftAt !== null) return;
+      await commit({ ...t, elapsedBeforeS: elapsedAt(t, now), phaseStartedAt: null }, now);
+    }),
+
+    resume: (now) => run(async () => {
+      const t = get().t;
+      if (!isPaused(t)) return;
+      await commit({ ...t, phaseStartedAt: now }, now);
+    }),
+
+    giveUp: (now) => run(async () => {
+      const t = get().t;
+      if (t.phase !== 'focus' || t.sessionId === null) return;
+      const focusedS = Math.min(elapsedAt(t, now), t.phasePlannedS);
+      await finishSession(t.sessionId, 'cancelled', focusedS, now);
+      const pending: Pending = {
+        screen: 'left', sessionId: t.sessionId, minutes: Math.round(focusedS / 60), books: booksAt(t, now),
+        seed: t.roundStartedAt ?? now, leftAt: now, leavesToday: await countLeavesToday(now),
+        line: copy.left.gaveUpLine, excuseAvailable: false, gaveUp: true,
+      };
+      await refreshToday(now);
+      await commit({ ...failRound(t, now, settings()), pending }, now);
+    }),
+
+    skipRest: (now) => run(async () => {
+      const t = get().t;
+      if (t.phase !== 'rest' && t.phase !== 'long_rest') return;
+      await commit({ ...t, phase: 'idle', phaseStartedAt: null, phasePlannedS: settings().focusMin * 60, elapsedBeforeS: 0 }, now);
+    }),
+
+    doneForNow: (now) => run(async () => {
+      await commit(endSession(get().t, settings()), now);
+    }),
+
+    markLeft: (at) => run(async () => {
+      const t = get().t;
+      if (t.phase !== 'focus' || isPaused(t) || t.leftAt !== null) return;
+      await commit({ ...t, leftAt: at }, at);
+    }),
+
+    handleReturn: (now) => run(() => handleReturn(now)),
+
+    excuse: (now) => run(async () => {
+      const t = get().t;
+      const p = t.pending;
+      if (!p || p.screen !== 'left' || !p.excuseAvailable) return '';
+      const sess = await getSession(p.sessionId);
+      if (!sess) return '';
+      await reopenSession(sess.id);
+      await uncountLastLeave(sess.id);
+      const text = line('excuse');
+      set({ excuseLine: text || null });
+      if (text) setTimeout(() => { if (get().excuseLine === text) set({ excuseLine: null }); }, EXCUSE_LINE_MS);
+      await refreshToday(now);
+      await commit({
+        ...t, phase: 'focus', phaseStartedAt: now, phasePlannedS: sess.plannedS, elapsedBeforeS: sess.focusedS,
+        sessionId: sess.id, leftAt: null, pending: null, roundStartedAt: sess.startedAt, excusePassUsed: true,
+      }, now);
+      return text;
+    }),
+
+    clearPending: (now, next) => run(async () => {
+      await commit({ ...get().t, pending: next === 'goal-won' ? { screen: 'goal-won' } : null }, now);
+    }),
+
+    setSubject: (id) => run(async () => {
+      await useSettings.getState().update('subjectId', id);
+      const t = get().t;
+      if (t.phase === 'focus' && t.sessionId !== null) await setSessionSubject(t.sessionId, id);
+    }),
+
+    refreshSubjects: () => run(async () => { set({ subjects: await listSubjects() }); }),
+
+    applyFocusLength: () => run(async () => {
+      const t = get().t;
+      if (t.phase !== 'idle') return;
+      const s = settings();
+      await saveTimerState({ ...t, phasePlannedS: s.focusMin * 60 });
+      set({ t: { ...t, phasePlannedS: s.focusMin * 60 } });
+    }),
+  };
+});

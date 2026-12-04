@@ -1,0 +1,67 @@
+// Bottom sheet (DESIGN §10.21, mockup T6): RN Modal. Scrim fades in 200 ms; the panel comes up with
+// springSheet and leaves in 220 ms easeIn; it follows a drag and closes past 30% of its height or 800 dp/s;
+// tapping the scrim closes it. Panel: bg, top radius 18, 2 line top border, padding 10/24/44, gap 18; handle 40×5.
+import { ReactNode, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Modal, PanResponder, Pressable, View } from 'react-native';
+import { border, motion, pad, radius, usePalette } from '../theme';
+
+const ease = (b: readonly number[]) => Easing.bezier(b[0], b[1], b[2], b[3]);
+
+export function Sheet({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: ReactNode }) {
+  const palette = usePalette();
+  const [mounted, setMounted] = useState(visible);
+  const [h, setH] = useState(600);
+  const y = useRef(new Animated.Value(1000)).current;
+  const scrim = useRef(new Animated.Value(0)).current;
+  const hRef = useRef(h);
+  hRef.current = h;
+
+  useEffect(() => {
+    if (visible) {
+      setMounted(true);
+      y.setValue(hRef.current);
+      Animated.parallel([
+        Animated.timing(scrim, { toValue: 1, duration: 200, useNativeDriver: true }),
+        Animated.spring(y, { toValue: 0, ...motion.springSheet, useNativeDriver: true }),
+      ]).start();
+    } else if (mounted) {
+      Animated.parallel([
+        Animated.timing(scrim, { toValue: 0, duration: 220, easing: ease(motion.easeIn), useNativeDriver: true }),
+        Animated.timing(y, { toValue: hRef.current, duration: 220, easing: ease(motion.easeIn), useNativeDriver: true }),
+      ]).start(() => setMounted(false));
+    }
+  }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const pan = useRef(PanResponder.create({
+    onMoveShouldSetPanResponder: (_, g) => g.dy > 4 && Math.abs(g.dy) > Math.abs(g.dx),
+    onPanResponderMove: (_, g) => y.setValue(Math.max(0, g.dy)),
+    onPanResponderRelease: (_, g) => {
+      if (g.dy > hRef.current * 0.3 || g.vy > 0.8) onCloseRef.current();
+      else Animated.spring(y, { toValue: 0, ...motion.springSheet, useNativeDriver: true }).start();
+    },
+  })).current;
+
+  if (!mounted) return null;
+  return (
+    <Modal transparent visible statusBarTranslucent navigationBarTranslucent onRequestClose={onClose} animationType="none">
+      <Animated.View style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: palette.scrim, opacity: scrim }}>
+        <Pressable style={{ flex: 1 }} onPress={onClose} accessibilityRole="button" />
+      </Animated.View>
+      <Animated.View
+        {...pan.panHandlers}
+        onLayout={(e) => setH(e.nativeEvent.layout.height)}
+        style={{
+          position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: palette.bg,
+          borderTopWidth: border, borderColor: palette.line, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg,
+          paddingTop: pad.sheetTop, paddingHorizontal: pad.sheet, paddingBottom: pad.ctaBottom, gap: 18,
+          transform: [{ translateY: y }],
+        }}
+      >
+        <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: radius.mini, backgroundColor: palette.lineStrong }} />
+        {children}
+      </Animated.View>
+    </Modal>
+  );
+}

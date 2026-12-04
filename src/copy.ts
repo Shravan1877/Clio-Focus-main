@@ -49,6 +49,8 @@ export const copy = {
     replaceTitle: 'replace everything?', replaceBody: "this wipes what's on this phone and loads the file.",
     replace: 'replace', cancel: 'cancel', importFailed: "that file didn't work. nothing changed.",
   },
+  a11y: { menu: 'menu', subject: 'subject: {name}', pause: 'pause', resume: 'resume',
+          timer: '{label}, {m} minutes {s} seconds left' },
   days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'],
   months: ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'],
 };
