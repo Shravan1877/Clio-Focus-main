@@ -383,14 +383,12 @@ Copy exactly. Sravan will replace it with the full bank later.
 |---|---|---|
 | 2A | GitHub remote URL for this repo | Local git only (`baseline before phase 2` + phase commits); nothing pushed |
 | 2A | Lottie markers per DESIGN §13.3. Delivered files: **neutral** has no markers (needs `loop`, `loop_alt`); **focused** needs `loop_alt`, `hop_crouch`, `hop_air`, `hop_land`; **excited** needs `lean_in`, `lean_loop`, `lean_out`; **flustered** and **unimpressed** need `loop_alt`; **peek** has no markers (needs `in`, `loop`). Files say `intro` / `idle` instead of `in` / `loop`. Canvas is 350×328, not 640×600 (same 16:15 ratio, so fine). | `intro` → `in`, `idle` → `loop`; no loop marker → whole file loops; no hop markers → code-only hop arc (300 ms); no lean markers → T3 plays `loop` while code moves Clio. `segments.test.ts` lists what's missing and will fail (on purpose) when new files arrive, so the list gets updated. |
-| 2A | PNGs for focused, unimpressed, peek (DESIGN §3.3), for the Lottie fallback and still uses | focused, peek → `clio_neutral.png`; unimpressed → `clio_flustered.png` |
-| 2A | DESIGN §20 q3: `ink-muted` `#766E62` is 4.47:1 on paper (AA needs 4.5); proposal `#716A5E` | Kept `#766E62` as in the mockup |
 
 ## Review list
 
 | Phase | What to check |
 |---|---|
-| 2A | (Needs a dev build.) The 2A Clio check screen was replaced by the timer in Phase 2; check the moods there instead: neutral (T1), focused (T2), excited (T3, T4), unimpressed (T5). Each mood plays (not the fallback PNG), crossfades in 120 ms, hovers gently (3 dp, 4 s) and has a soft contact shadow under its feet. Moods with an `in` (excited, flustered, unimpressed, focused) play it first. |
+| 2A | (Needs a dev build.) The 2A Clio check screen was replaced by the timer in Phase 2; check the moods there instead: neutral (T1), focused (T2), excited (T3, T4), unimpressed (T5). Each mood plays (the canvas is never empty), crossfades in 120 ms, hovers gently (3 dp, 4 s) and has a soft contact shadow under its feet. Moods with an `in` (excited, flustered, unimpressed, focused) play it first. |
 | 2A | T1 with Android's "remove animations" on: Clio is still, no hover, first frame of the loop. |
 | 2A/2 | No text is clipped at the top or bottom (Android + Nunito), especially the 84 timer digits (line height 84, as in the mockup) and the button labels. If anything clips, tell Claude; it gets logged, not silently changed (CLAUDE.md rule 10). |
 | 2A | Lock and unlock the phone on T1: the hover and the Lottie pause and pick up where they were. |
@@ -448,6 +446,8 @@ Copy exactly. Sravan will replace it with the full bank later.
 | 2 | T4 goal card: until Phase 4's goal check it shows focused hours since the win goal was set; hidden with no win goal, and the today card then fills the row | Phase 4.4 makes it real; no goal exists before onboarding |
 | 2 | T2/T3/T4/T5 in Phase 2 show Clio on the shelf only; T3's Clio stands centred (no lean) until BookStack | PHASES 2.7/2.8 |
 | 2 | Sounds: audio mode `interruptionMode: 'mixWithOthers'`, `shouldPlayInBackground: false`, `playsInSilentMode: false` | expo-audio 58 option names (rule 6) |
+| 2 | **No PNGs** (Sravan, 5 Dec 2026): every Clio comes from its own mood's Lottie; a failed file leaves the canvas empty; `ClioStill` holds the Lottie's first loop frame. The PNG request is dropped from Waiting on Sravan | Sravan |
+| 2 | `ink-muted` stays `#766E62`; the DESIGN §20 q3 contrast question is closed | Sravan: "it's fine" |
 
 ## Log
 
@@ -477,3 +477,4 @@ One line per finished phase or per deviation (format: `YYYY-MM-DD · phase N · 
 - 2026-12-05 · phase 2 · `npx expo install expo-audio` added expo-audio and its config plugin to app.json. **A new dev build is needed** (expo-audio is native).
 - 2026-12-05 · phase 2 · the sound files weren't played here (no phone); if either fails to load or sounds distorted, convert to 16-bit 44.1 kHz WAV and log it (CLAUDE.md 21.5). A missing file makes `sound.ts` skip silently.
 - 2026-12-05 · phase 2 · `appState.ts` compares the native screen-off time with real `Date.now()`, while the leave itself is stamped with `now()` (the dev clock), so the dev clock offset can't make a lock look like a leave.
+- 2026-12-05 · phase 2 · removed every PNG use (registry, ClioAnim fallback, ClioStill) per Sravan; `assets/clio/*.png` stay in the repo but nothing loads them.

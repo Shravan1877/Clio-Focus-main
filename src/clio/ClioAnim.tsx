@@ -1,6 +1,6 @@
 // The Lottie player for one mood. Only ClioStage mounts it (DESIGN §3.5: every Lottie Clio hovers).
 import { useEffect, useRef, useState } from 'react';
-import { Image } from 'react-native';
+import { View } from 'react-native';
 import LottieView from 'lottie-react-native';
 import type { AnimationObject } from 'lottie-react-native';
 import { HOP_AIR_FALLBACK_MS } from '../config';
@@ -25,7 +25,7 @@ const ONE_SHOTS: SegmentName[] = ['in', 'out', 'hop_crouch', 'hop_air', 'hop_lan
 const HOPS: SegmentName[] = ['hop_crouch', 'hop_air', 'hop_land'];
 
 export function ClioAnim({ mood, width, intro, pose, hopKey, paused, reduceMotion, onOneShot, onHopAir }: Props) {
-  const { anim, segments, png, ratio } = clio[mood];
+  const { anim, segments, ratio } = clio[mood];
   const seg = segments.seg;
   const base = (p: Pose): SegmentName => (p === 'lean' && seg.lean_loop ? 'lean_loop' : 'loop');
 
@@ -99,9 +99,8 @@ export function ClioAnim({ mood, width, intro, pose, hopKey, paused, reduceMotio
   };
 
   const height = width * ratio;
-  if (failed) {
-    return <Image source={png} style={{ width, height }} resizeMode="contain" />;
-  }
+  // No PNG fallback (Sravan, 5 Dec 2026): a file that fails to load leaves the canvas empty (logged on the Review list).
+  if (failed) return <View style={{ width, height }} />;
 
   // Reduce motion: hold the first frame of the resting loop (one-shots jump to their end pose, which is that frame).
   const [ip, op] = segments.total;

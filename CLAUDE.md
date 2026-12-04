@@ -27,7 +27,7 @@ This file describes the whole app exactly. `PHASES.md` says what to build, in wh
       - Platform: Android first. DESIGN.md's "iOS-first" and its 390 × 844 artboard are only the mockup's frame. Build for Android screen sizes (section 1).
       - App name: Cliocus. Wherever DESIGN.md or the mockup says `{app}`, use `APP_NAME` from `src/config.ts`.
       - O1 headline: "Ohh so you wanna focus fr..." (`copy.hello.title`), keeping that exact casing. It is the signed-off exception to the all-lowercase rule.
-    - Clio images come from `assets/clio/` and `assets/lottie/` only, never from `design/`.
+    - Clio images come from `assets/lottie/` only (each mood's own Lottie; no PNGs), never from `design/`.
 
 ---
 
@@ -109,7 +109,7 @@ Android: `targetSdkVersion` must be 36 or higher (Google Play rule since 31 Aug 
 │     ├─ win.tsx             O3 (also the goal editor's step 2)
 │     └─ notify.tsx          O4
 ├─ assets/
-│  ├─ clio/clio_neutral.png  clio_flustered.png  clio_excited.png
+│  ├─ clio/clio_*.png          not used by the app (no PNGs, decision 5 Dec 2026)
 │  ├─ lottie/clio_<mood>.lottie        the six masters (Sravan)
 │  ├─ lottie/json/clio_<mood>.json     the same animations as plain Lottie JSON; this is what the app plays
 │  └─ sounds/pop.wav  ching.wav
@@ -352,9 +352,9 @@ Press feedback everywhere is the edge collapse (or scale .94 on icon buttons). R
 
 Moods (closed list, DESIGN §13.2): `neutral`, `focused`, `excited`, `flustered`, `unimpressed`, `peek`. Hard rules: never tint, crop (except the S1 peek window), stretch, outline or redraw Clio. Clio has no mouth. Clio's colours never change with theme.
 
-**Files.** The six `assets/lottie/clio_<mood>.lottie` files are the masters. The app plays the same animation from `assets/lottie/json/clio_<mood>.json` (DESIGN §13.2's fallback JSON, extracted byte-for-byte; `segments.test.ts` checks they match), so code can read the markers. To update a mood: replace the `.lottie`, re-extract its `a/*.json` (or `animations/*.json`) to `json/clio_<mood>.json`, run `npx jest`. PNG fallback: `clio_<mood>.png`; moods without one use the nearest (`focused`, `peek` → neutral; `unimpressed` → flustered).
+**Files.** The six `assets/lottie/clio_<mood>.lottie` files are the masters. The app plays the same animation from `assets/lottie/json/clio_<mood>.json` (DESIGN §13.2's fallback JSON, extracted byte-for-byte; `segments.test.ts` checks they match), so code can read the markers. To update a mood: replace the `.lottie`, re-extract its `a/*.json` (or `animations/*.json`) to `json/clio_<mood>.json`, run `npx jest`. **No PNGs (Sravan, 5 Dec 2026):** every Clio, moving or still, comes from its own mood's Lottie. Never show one mood's art for another.
 
-**`registry.ts`**: `clio[mood] = { anim, segments, png, ratio }` (`ratio = h / w` of the canvas, 15/16) and `REQUIRED[mood]`, the markers §13.3 asks for.
+**`registry.ts`**: `clio[mood] = { anim, segments, ratio }` (`ratio = h / w` of the canvas, 15/16) and `REQUIRED[mood]`, the markers §13.3 asks for.
 
 **`segments.ts`** (pure): `readSegments(anim)` maps the file's markers to §13.2 names. The delivered files use `intro` / `idle` for `in` / `loop`; both spellings are read. With no loop marker, `loop` = whatever follows `in`, or the whole file. `segmentMs(s, name)` gives a segment's length; code never hard-codes segment timings (only `HOP_AIR_FALLBACK_MS` when a file has no `hop_air`).
 
@@ -369,9 +369,9 @@ Moods (closed list, DESIGN §13.2): `neutral`, `focused`, `excited`, `flustered`
 - `hopKey` change: `hop_crouch` → `hop_air` → `hop_land`, with the canvas arc (up 14 and back) during `hop_air`. With no hop markers, only the arc plays (over `hop_air`'s length, or `HOP_AIR_FALLBACK_MS`). `pose="lean"`: `lean_in` → `lean_loop`; back to `stand`: `lean_out` → `loop`. Missing lean markers: the plain `loop` plays and only code moves the canvas.
 - Accessibility label `clio, <mood>`; `decorative` repeats get none.
 
-**`ClioAnim.tsx`** (internal): plays one mood with `lottie-react-native`. Starts with `in` when `intro` and the file has it, then the resting loop. A `loop` with a `loop_alt` is chained by hand (1–2 loops, then one `loop_alt`); other loops loop natively. Plays only after `onAnimationLoaded`; always 1× speed. If the file fails, it shows the mood's PNG (still inside the stage, still hovering).
+**`ClioAnim.tsx`** (internal): plays one mood with `lottie-react-native`. Starts with `in` when `intro` and the file has it, then the resting loop. A `loop` with a `loop_alt` is chained by hand (1–2 loops, then one `loop_alt`); other loops loop natively. Plays only after `onAnimationLoaded`; always 1× speed. If the file fails, the canvas stays empty (no PNG, no other mood).
 
-**`ClioStill.tsx`**: the PNG, never moving. Only under 48 dp (G1 reply header, 24), in system UI and in exported images.
+**`ClioStill.tsx`**: the mood's Lottie held on the first frame of its resting loop, never moving. Only under 48 dp (G1 reply header, 24) and in exported images.
 
 **Sizes** (canvas width, `clioSize`, DESIGN §3.4): G1 reply 24 (still) · S1 peek 84 · O3 120 · T2, T3 120 · T1, T4, T6, T7 130 · T5 170 · O1 220 · O4 240 · G2 260.
 
@@ -1006,9 +1006,9 @@ Keep any other plugins the template already lists. `android.package` is `cliocus
 - **Hands-free:** build phase after phase without waiting (see `PHASES.md`).
 
 ### 21.2 Clio on the timer: six mood Lotties
-- All six files exist in `assets/lottie/`: `clio_neutral`, `clio_focused`, `clio_excited`, `clio_flustered`, `clio_unimpressed`, `clio_peek` (`.lottie`). PNGs for neutral, excited and flustered are in `assets/clio/`.
+- All six files exist in `assets/lottie/`: `clio_neutral`, `clio_focused`, `clio_excited`, `clio_flustered`, `clio_unimpressed`, `clio_peek` (`.lottie`). The PNGs in `assets/clio/` are not used (decision 5 Dec 2026).
 - Follow `DESIGN.md` §3 (moods, sizes, framing), §12.3 (ClioStage hover: every Lottie Clio hovers, never mount one outside ClioStage) and §13 (markers, playback rules, crossfades, fallbacks).
-- This replaces section 7's PNG registry: every mood maps to its Lottie, with the PNG as the fallback. `peek` is new (S1 only). Moods without a PNG fall back to the nearest PNG (`focused`, `peek` → neutral; `unimpressed` → flustered).
+- This replaces section 7's PNG registry: every mood maps to its own Lottie, with no PNG fallback (decision 5 Dec 2026). `peek` is new (S1 only).
 - Before using a file, check its markers match `DESIGN.md` §13.3. If a marker is missing, use the closest segment (e.g. play the whole file as `loop`), log it, and add it to Waiting on Sravan.
 - **Timer screens show the mood Clio without cosmetics.** Cosmetics never sit on the Lottie Clio.
 

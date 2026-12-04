@@ -1,17 +1,29 @@
-// A still PNG Clio, for sizes under 48 (G1 reply header) and exported images (DESIGN §3.5). Never moves.
-import { Image } from 'react-native';
+// A still Clio for sizes under 48 (G1 reply header, 24): the mood's own Lottie held on the first frame of its
+// resting loop. Never moves. No PNGs (Sravan, 5 Dec 2026).
+import LottieView from 'lottie-react-native';
+import type { AnimationObject } from 'lottie-react-native';
+import { View } from 'react-native';
 import { clio, Mood } from './registry';
 
 export function ClioStill({ mood, width, decorative }: { mood: Mood; width: number; decorative?: boolean }) {
-  const { png } = clio[mood];
-  const asset = Image.resolveAssetSource(png);
-  const ratio = asset?.width && asset.height ? asset.height / asset.width : clio[mood].ratio;
+  const { anim, segments, ratio } = clio[mood];
+  const [ip, op] = segments.total;
+  const frame = segments.seg.loop?.[0] ?? ip;
   return (
-    <Image
-      source={png}
-      style={{ width, height: width * ratio }}
-      resizeMode="contain"
+    <View
+      accessible={!decorative}
+      accessibilityRole="image"
       accessibilityLabel={decorative ? undefined : `clio, ${mood}`}
-    />
+      style={{ width, height: width * ratio }}
+    >
+      <LottieView
+        source={anim as unknown as AnimationObject}
+        autoPlay={false}
+        loop={false}
+        progress={(frame - ip) / (op - ip)}
+        style={{ width, height: width * ratio }}
+        resizeMode="contain"
+      />
+    </View>
   );
 }
