@@ -1,0 +1,205 @@
+{
+  "app": "chat",
+  "count": 22,
+  "note": "Titles and descriptions live in clio-chat-gamification.md in the Cliona project; they are not copied here.",
+  "achievements": [
+    {
+      "key": "chat_mode_casual",
+      "title": null,
+      "description": null,
+      "prize_id": "headwear_plain_beanie",
+      "prize_name": "Plain Beanie",
+      "slot": "headwear",
+      "rarity": "common"
+    },
+    {
+      "key": "chat_mode_studying",
+      "title": null,
+      "description": null,
+      "prize_id": "prop_pencil",
+      "prize_name": "Pencil",
+      "slot": "prop",
+      "rarity": "common"
+    },
+    {
+      "key": "chat_mode_venting",
+      "title": null,
+      "description": null,
+      "prize_id": "prop_rattling_pressure_cooker",
+      "prize_name": "Rattling Pressure Cooker",
+      "slot": "prop",
+      "rarity": "common"
+    },
+    {
+      "key": "chat_mode_relationship_negative",
+      "title": null,
+      "description": null,
+      "prize_id": "prop_cracked_heart",
+      "prize_name": "Tiny Cracked Heart",
+      "slot": "prop",
+      "rarity": "common"
+    },
+    {
+      "key": "chat_mode_relationship_positive",
+      "title": null,
+      "description": null,
+      "prize_id": "prop_jar_of_butterflies",
+      "prize_name": "Jar of Butterflies (Allegedly)",
+      "slot": "prop",
+      "rarity": "common"
+    },
+    {
+      "key": "chat_mode_hype_bro",
+      "title": null,
+      "description": null,
+      "prize_id": "headwear_sweatband",
+      "prize_name": "Sweatband",
+      "slot": "headwear",
+      "rarity": "common"
+    },
+    {
+      "key": "chat_mode_deep_emotional",
+      "title": null,
+      "description": null,
+      "prize_id": "background_night_sky",
+      "prize_name": "Night Sky",
+      "slot": "background",
+      "rarity": "common"
+    },
+    {
+      "key": "chat_mode_working",
+      "title": null,
+      "description": null,
+      "prize_id": "outfit_tiny_tie",
+      "prize_name": "Tiny Tie",
+      "slot": "outfit",
+      "rarity": "common"
+    },
+    {
+      "key": "chat_mode_all",
+      "title": null,
+      "description": null,
+      "prize_id": "pet_failed_clone",
+      "prize_name": "Failed Clone",
+      "slot": "pet",
+      "rarity": "epic"
+    },
+    {
+      "key": "chat_msgs_50",
+      "title": null,
+      "description": null,
+      "prize_id": "prop_pending_name_tag",
+      "prize_name": "\"PENDING\" Name Tag",
+      "slot": "prop",
+      "rarity": "common"
+    },
+    {
+      "key": "chat_msgs_100",
+      "title": null,
+      "description": null,
+      "prize_id": "outfit_friends_fine_hoodie",
+      "prize_name": "\"FRIENDS (FINE)\" Hoodie",
+      "slot": "outfit",
+      "rarity": "common"
+    },
+    {
+      "key": "chat_msgs_200",
+      "title": null,
+      "description": null,
+      "prize_id": "prop_alarm_clock_347",
+      "prize_name": "Alarm Clock Stuck at 3:47 AM",
+      "slot": "prop",
+      "rarity": "rare"
+    },
+    {
+      "key": "chat_msgs_500",
+      "title": null,
+      "description": null,
+      "prize_id": "background_cluttered_room",
+      "prize_name": "Cluttered Room",
+      "slot": "background",
+      "rarity": "epic"
+    },
+    {
+      "key": "chat_msgs_1000",
+      "title": null,
+      "description": null,
+      "prize_id": "pet_banana_sidekick",
+      "prize_name": "Banana Sidekick",
+      "slot": "pet",
+      "rarity": "legendary"
+    },
+    {
+      "key": "chat_thread_200",
+      "title": null,
+      "description": null,
+      "prize_id": "prop_grass_patch",
+      "prize_name": "Potted Patch of Grass",
+      "slot": "prop",
+      "rarity": "rare"
+    },
+    {
+      "key": "chat_thread_500",
+      "title": null,
+      "description": null,
+      "prize_id": "headwear_fur_ushanka",
+      "prize_name": "Huge Fur Ushanka",
+      "slot": "headwear",
+      "rarity": "epic"
+    },
+    {
+      "key": "chat_streak_7",
+      "title": null,
+      "description": null,
+      "prize_id": "prop_calendar_week_crossed",
+      "prize_name": "Calendar, One Week Crossed Off",
+      "slot": "prop",
+      "rarity": "common"
+    },
+    {
+      "key": "chat_streak_14",
+      "title": null,
+      "description": null,
+      "prize_id": "prop_resignation_envelope",
+      "prize_name": "Resignation Envelope",
+      "slot": "prop",
+      "rarity": "rare"
+    },
+    {
+      "key": "chat_streak_30",
+      "title": null,
+      "description": null,
+      "prize_id": "headwear_moon_nightcap",
+      "prize_name": "Crescent-Moon Nightcap",
+      "slot": "headwear",
+      "rarity": "epic"
+    },
+    {
+      "key": "chat_streak_60",
+      "title": null,
+      "description": null,
+      "prize_id": "prop_orbiting_moons",
+      "prize_name": "Two Orbiting Moons",
+      "slot": "prop",
+      "rarity": "epic"
+    },
+    {
+      "key": "chat_streak_100",
+      "title": null,
+      "description": null,
+      "prize_id": "outfit_gold_championship_robe",
+      "prize_name": "Gold Championship Robe",
+      "slot": "outfit",
+      "rarity": "legendary"
+    },
+    {
+      "key": "chat_streak_break_10",
+      "title": null,
+      "description": null,
+      "prize_id": "headwear_mourning_veil",
+      "prize_name": "Black Mourning Veil",
+      "slot": "headwear",
+      "rarity": "common"
+    }
+  ]
+}

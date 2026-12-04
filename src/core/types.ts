@@ -1,0 +1,88 @@
+export type Phase = 'idle' | 'focus' | 'rest' | 'long_rest';
+
+export type Pending =
+  | { screen: 'done'; sessionId: number; minutes: number; line: string; goalJustWon: boolean; showClionaLine: boolean }
+  | { screen: 'left'; sessionId: number; minutes: number; leftAt: number; leavesToday: number; line: string; excuseAvailable: boolean }
+  | { screen: 'goal-won' };
+
+export interface TimerState {
+  phase: Phase;
+  phaseStartedAt: number | null;   // ms of the current running segment; null when idle or paused
+  phasePlannedS: number;           // full length of the current phase
+  elapsedBeforeS: number;          // seconds done before the current running segment
+  sessionId: number | null;        // set during focus only
+  roundsDone: number;              // completed focus rounds in this cycle
+  leftAt: number | null;           // set while a leave is pending
+  pending: Pending | null;         // screen the app must show next
+}
+
+export interface EngineSettings { focusMin: number; restMin: number; longRestMin: number; roundsBeforeLong: number; }
+
+export type GoalKind = 'exams' | 'studies' | 'biz' | 'work';
+
+export type Bank =
+  | 'leave' | 'excuse' | 'nudge' | 'complete' | 'rest' | 'goal_progress' | 'goal_win' | 'goal_missed'
+  | 'idle_open' | 'first_session' | 'notif_rest' | 'notif_back' | 'stats_peek';
+
+export type FocusBucket = 'short' | 'mid' | 'long';
+
+export interface Line {
+  id: string;
+  bank: Bank;
+  tier: 0 | 1 | 2 | 3;
+  focus: FocusBucket | 'any';
+  goal: GoalKind | 'any';
+  text: string;
+  spicy: string | null;
+}
+
+export interface LineCtx {
+  tier?: 1 | 2 | 3;
+  focusMin?: number;
+  goals: GoalKind[];
+  language: 'clean' | 'spicy';
+  slots: Record<string, string>;
+}
+
+export type Outcome = 'running' | 'completed' | 'left' | 'cancelled';
+
+export interface SessionRow {
+  id: number;
+  startedAt: number;      // UTC ms
+  tzOffsetMin: number;
+  plannedS: number;
+  focusedS: number;
+  endedAt: number | null;
+  outcome: Outcome;
+  excuseUsed: boolean;
+  subjectId: number;
+}
+
+export interface GoalRow {
+  id: number;
+  kind: GoalKind;
+  isWin: boolean;
+  targetKind: 'hours' | 'exam_date' | null;
+  targetHours: number | null;
+  targetDate: string | null;  // YYYY-MM-DD local
+  createdAt: number;
+  wonAt: number | null;
+  closedAt: number | null;
+  lastMilestone: 0 | 25 | 50 | 75;
+  missedSeen: boolean;
+}
+
+export interface Settings {
+  onboarded: boolean;
+  focusMin: number;
+  restMin: number;
+  longRestMin: number;
+  roundsBeforeLong: number;
+  graceS: number;
+  language: 'clean' | 'spicy';
+  theme: 'system' | 'light' | 'dark';
+  keepAwake: boolean;
+  haptics: boolean;
+  subjectId: number;
+  clionaLineDay: string;  // YYYY-MM-DD or ''
+}

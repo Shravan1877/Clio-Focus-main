@@ -1,0 +1,66 @@
+import { fill } from '../copy';
+import type { Bank, FocusBucket, Line, LineCtx } from './types';
+
+export interface BagIO {
+  get(key: string): { remaining: string[]; lastShown: string | null } | null;
+  save(key: string, remaining: string[], lastShown: string | null): void;
+}
+
+export function bucket(min: number | undefined): FocusBucket | undefined {
+  if (min === undefined) return undefined;
+  if (min < 5) return 'short';
+  if (min <= 20) return 'mid';
+  return 'long';
+}
+
+const slotsIn = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
+
+function shuffled(ids: string[], rng: () => number) {
+  const a = [...ids];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+export function pickLine(all: Line[], bank: Bank, ctx: LineCtx, bag: BagIO, rng = Math.random): string {
+  const b = bucket(ctx.focusMin);
+  const candidates = all.filter((l) =>
+    l.bank === bank &&
+    (l.tier === 0 || l.tier === ctx.tier) &&
+    (l.focus === 'any' || l.focus === b) &&
+    (l.goal === 'any' || ctx.goals.includes(l.goal)));
+  if (candidates.length === 0) return '';
+
+  const byId = new Map(candidates.map((l) => [l.id, l]));
+  const key = `${bank}|${ctx.tier ?? 0}|${b ?? 'any'}|${[...ctx.goals].sort().join(',') || 'none'}`;
+  const textOf = (l: Line) => (ctx.language === 'spicy' && l.spicy ? l.spicy : l.text);
+
+  const saved = bag.get(key);
+  let remaining = (saved?.remaining ?? []).filter((id) => byId.has(id));
+  const lastShown = saved?.lastShown ?? null;
+
+  const refill = () => {
+    remaining = shuffled([...byId.keys()], rng);
+    if (remaining[0] === lastShown && remaining.length >= 2) [remaining[0], remaining[1]] = [remaining[1], remaining[0]];
+  };
+
+  // Refill at most once per call, so lines skipped for missing slots can't loop forever.
+  let refilled = false;
+  for (;;) {
+    if (remaining.length === 0) {
+      if (refilled) break;
+      refill();
+      refilled = true;
+    }
+    const line = byId.get(remaining.shift()!)!;
+    const text = textOf(line);
+    if (slotsIn(text).every((s) => s in ctx.slots)) {
+      bag.save(key, remaining, line.id);
+      return fill(text, ctx.slots);
+    }
+  }
+  bag.save(key, remaining, lastShown);
+  return '';
+}

@@ -1,0 +1,176 @@
+{
+  "app": "cliocus",
+  "count": 17,
+  "achievements": [
+    {
+      "key": "cliocus_first_daily_goal",
+      "title": "Look Who Showed Up",
+      "trigger": "First time hitting the daily goal",
+      "description": "You hit your daily goal for the first time. Clio is stunned and checking the receipts.",
+      "prize_id": "prop_participation_trophy",
+      "prize_name": "Oversized Participation Trophy",
+      "slot": "prop",
+      "rarity": "common"
+    },
+    {
+      "key": "cliocus_streak_7",
+      "title": "Seven Days of Not Being a Disaster",
+      "trigger": "7-day streak",
+      "description": "A week of hitting your goal. Clio has upgraded you from \"concerned\" to \"cautiously suspicious\".",
+      "prize_id": "outfit_cardboard_knight",
+      "prize_name": "Cardboard Knight Armor",
+      "slot": "outfit",
+      "rarity": "rare"
+    },
+    {
+      "key": "cliocus_streak_break_8",
+      "title": "Rest in Pieces",
+      "trigger": "A streak of 8+ days breaks",
+      "description": "A week-plus streak, dead. Clio picked out a tiny coffin, and you're paying for the damn thing.",
+      "prize_id": "prop_tiny_coffin",
+      "prize_name": "Tiny Coffin",
+      "slot": "prop",
+      "rarity": "common"
+    },
+    {
+      "key": "cliocus_first_freeze",
+      "title": "Frozen, Allegedly",
+      "trigger": "First streak freeze used",
+      "description": "Used a streak freeze for the first time. Clio is pretending not to notice you needed it.",
+      "prize_id": "headwear_ice_block",
+      "prize_name": "Block of Ice, Dripping",
+      "slot": "headwear",
+      "rarity": "common"
+    },
+    {
+      "key": "cliocus_hours_1",
+      "title": "The Longest Hour of Your Life",
+      "trigger": "1 hour",
+      "description": "An entire hour of focus. Clio converted it to sneezes, got a big number, and is deeply unimpressed.",
+      "prize_id": "prop_giant_hourglass",
+      "prize_name": "Torso-Sized Hourglass",
+      "slot": "prop",
+      "rarity": "common"
+    },
+    {
+      "key": "cliocus_hours_10",
+      "title": "Paid in Nothing",
+      "trigger": "10 hours",
+      "description": "Ten hours of focus. That's more than a workday, and nobody paid you shit for it.",
+      "prize_id": "headwear_giant_headphones",
+      "prize_name": "Dinner-Plate Headphones",
+      "slot": "headwear",
+      "rarity": "common"
+    },
+    {
+      "key": "cliocus_hours_50",
+      "title": "Two Days Stolen Back",
+      "trigger": "50 hours",
+      "description": "Fifty hours. That's two whole days you took back from the algorithm.",
+      "prize_id": "background_desk_fort",
+      "prize_name": "Desk Fort",
+      "slot": "background",
+      "rarity": "rare"
+    },
+    {
+      "key": "cliocus_hours_100",
+      "title": "Monk Mode, Budget Edition",
+      "trigger": "100 hours",
+      "description": "A hundred hours of sitting still on purpose. Clio would send you to a mountain, but you'd bring your phone.",
+      "prize_id": "outfit_monk_robe",
+      "prize_name": "Mildly Annoyed Monk Robe",
+      "slot": "outfit",
+      "rarity": "epic"
+    },
+    {
+      "key": "cliocus_hours_500",
+      "title": "Final Boss of Sitting Still",
+      "trigger": "500 hours",
+      "description": "Five hundred hours. By Clio's math that's three weeks without blinking, which is a fucking medical concern.",
+      "prize_id": "outfit_ascended_form",
+      "prize_name": "Ascended Form with Thunder Aura",
+      "slot": "outfit",
+      "rarity": "legendary"
+    },
+    {
+      "key": "cliocus_sessions_10",
+      "title": "Ten Down, Who's Counting",
+      "trigger": "10",
+      "description": "Ten sessions finished. Clio's counting, because you clearly aren't.",
+      "prize_id": "prop_tiny_abacus",
+      "prize_name": "Tiny Abacus",
+      "slot": "prop",
+      "rarity": "common"
+    },
+    {
+      "key": "cliocus_sessions_50",
+      "title": "Sad Little Habit",
+      "trigger": "50",
+      "description": "Fifty sessions. Clio would call it hustle culture, but it's more of a sad little habit.",
+      "prize_id": "headwear_safety_goggles",
+      "prize_name": "Safety Goggles, for No Reason",
+      "slot": "headwear",
+      "rarity": "rare"
+    },
+    {
+      "key": "cliocus_sessions_250",
+      "title": "Clocked In",
+      "trigger": "250",
+      "description": "Two hundred fifty sessions. HR wants a word about your overtime.",
+      "prize_id": "outfit_lanyard_id",
+      "prize_name": "Lanyard with Blurry ID",
+      "slot": "outfit",
+      "rarity": "epic"
+    },
+    {
+      "key": "cliocus_sessions_1000",
+      "title": "Part of the Furniture",
+      "trigger": "1000",
+      "description": "A thousand sessions. Clio started charging rent on your chair.",
+      "prize_id": "pet_immortal_cactus",
+      "prize_name": "Cactus That Refuses to Die",
+      "slot": "pet",
+      "rarity": "legendary"
+    },
+    {
+      "key": "cliocus_abandon_first",
+      "title": "Caught Red-Handed",
+      "trigger": "First time leaving mid-session",
+      "description": "Left in the middle of a session. Clio saw. Clio saw everything.",
+      "prize_id": "headwear_cone_of_shame",
+      "prize_name": "Cone of Shame",
+      "slot": "headwear",
+      "rarity": "common"
+    },
+    {
+      "key": "cliocus_abandon_10",
+      "title": "Repeat Offender",
+      "trigger": "10 abandoned sessions",
+      "description": "Ten abandoned sessions. Clio keeps a file on you, and it's thicker than your syllabus.",
+      "prize_id": "outfit_distracted_jumpsuit",
+      "prize_name": "\"DISTRACTED\" Jumpsuit",
+      "slot": "outfit",
+      "rarity": "rare"
+    },
+    {
+      "key": "cliocus_abandon_50",
+      "title": "Professional Disappointment",
+      "trigger": "50 abandoned sessions",
+      "description": "Fifty abandoned sessions. At this point it's a hobby, and a fucking committed one.",
+      "prize_id": "prop_okayest_certificate",
+      "prize_name": "World's Okayest Focus Certificate",
+      "slot": "prop",
+      "rarity": "epic"
+    },
+    {
+      "key": "cliocus_speedrun_fail",
+      "title": "Speedrun to Failure",
+      "trigger": "A session ended in under a minute",
+      "description": "Ended a session in under a minute. That's not quitting, that's a world record.",
+      "prize_id": "prop_tiny_smoking_sneakers",
+      "prize_name": "Tiny Smoking Sneakers",
+      "slot": "prop",
+      "rarity": "rare"
+    }
+  ]
+}
