@@ -2,7 +2,7 @@
 // Watches t.pending and shows that screen (CLAUDE.md 11). Not onboarded yet → O1 (PHASES 4.3).
 // Reduce motion is read once here and on its change event (PHASES 3.7).
 // The cosmetics kit starts first; its provider hosts the unlock reveal, held back during focus (PHASES 8.2, 8.5).
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Appearance } from 'react-native';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { CosmeticsProvider } from 'clio-cosmetics';
@@ -16,6 +16,7 @@ import {
   Nunito_900Black,
 } from '@expo-google-fonts/nunito';
 import { now } from '../src/core/debugTime';
+import { PENDING_ROUTES, pendingKey, pendingRouteFor } from '../src/core/pendingRoute';
 import { initReduceMotion } from '../src/clio/useReduceMotion';
 import { migrate } from '../src/db/migrations';
 import { startAppStateListener } from '../src/services/appState';
@@ -28,7 +29,6 @@ import { useTimer } from '../src/store/timer';
 SplashScreen.preventAutoHideAsync();
 initCosmeticsKit();
 
-const ROUTES = { done: '/done', left: '/left', 'goal-won': '/goal-won' } as const;
 const PAGE = { animation: 'slide_from_right', animationDuration: 320 } as const;
 const TEAL = { animation: 'fade', animationDuration: 240 } as const;
 
@@ -41,6 +41,7 @@ export default function RootLayout() {
   const onboarded = useSettings((s) => s.settings.onboarded);
   const theme = useSettings((s) => s.settings.theme);
   const [routed, setRouted] = useState(false);   // the first-launch redirect has run
+  const shownKey = useRef<string | null>(null);   // the pending record last pushed: each is shown once
 
   useEffect(() => {
     initReduceMotion();
@@ -69,10 +70,12 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (!ready || !routed || !onboarded || !pending) return;
-    // T4 opens G2 itself when "next round" is tapped
-    if (pending.screen === 'goal-won' && pathname === '/done') return;
-    const route = ROUTES[pending.screen];
-    if (pathname !== route) router.push(route);
+    // once per record: a page opened from T4/T5 (menu, today chip) isn't covered by the same screen again
+    if (pathname === PENDING_ROUTES[pending.screen]) shownKey.current = pendingKey(pending);
+    const route = pendingRouteFor(pending, pathname, shownKey.current);
+    if (!route) return;
+    shownKey.current = pendingKey(pending);
+    router.push(route);
   }, [ready, routed, onboarded, pending, pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!fonts || !ready) return null;

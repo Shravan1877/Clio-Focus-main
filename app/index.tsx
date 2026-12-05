@@ -61,7 +61,9 @@ export default function Timer() {
   const excuseLine = useTimer((s) => s.excuseLine);
   const settings = useSettings((s) => s.settings);
   const streak = useProgress((s) => s.streak);
-  const [giveUpOpen, setGiveUpOpen] = useState(false);
+  // the give-up sheet belongs to one round: it holds that round's id, and closes when the round is over
+  const [giveUpFor, setGiveUpFor] = useState<number | null>(null);
+  const giveUpOpen = giveUpFor !== null;
   const [sheetOpen, setSheetOpen] = useState(false);
   const firstRender = useRef(true);
   useEffect(() => { firstRender.current = false; }, []);
@@ -70,6 +72,7 @@ export default function Timer() {
   const focusing = t.phase === 'focus';
   const resting = t.phase === 'rest' || t.phase === 'long_rest';
   const running = (focusing && !paused) || resting;
+  useEffect(() => { if (giveUpFor !== null && giveUpFor !== t.sessionId) setGiveUpFor(null); }, [t.sessionId, giveUpFor]);
   const clock = useClock(running, (n) => useTimer.getState().tick(n, true));
 
   // keep the screen awake while focusing, when the setting is on
@@ -191,7 +194,7 @@ export default function Timer() {
             label={paused ? copy.a11y.resume : copy.a11y.pause}
             onPress={() => (paused ? useTimer.getState().resume(now()) : useTimer.getState().pause(now()))}
           />
-          <QuietLink label={copy.timer.giveUp} onPress={() => setGiveUpOpen(true)} />
+          <QuietLink label={copy.timer.giveUp} onPress={() => setGiveUpFor(t.sessionId)} />
         </FadeIn>
       ) : (
         <FadeIn key="rest" rise={false} duration={200} delay={200} appear={appear}
@@ -202,8 +205,12 @@ export default function Timer() {
 
       <GiveUpSheet
         visible={giveUpOpen}
-        onClose={() => setGiveUpOpen(false)}
-        onConfirm={() => { setGiveUpOpen(false); useTimer.getState().giveUp(now()); }}
+        onClose={() => setGiveUpFor(null)}
+        onConfirm={() => {
+          const id = giveUpFor;
+          setGiveUpFor(null);
+          if (id !== null) useTimer.getState().giveUp(now(), id);
+        }}
       />
     </Screen>
   );

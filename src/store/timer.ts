@@ -39,7 +39,7 @@ export interface TimerStore {
   start(now: number): Promise<void>;
   pause(now: number): Promise<void>;
   resume(now: number): Promise<void>;
-  giveUp(now: number): Promise<void>;
+  giveUp(now: number, sessionId?: number): Promise<void>;  // sessionId: the round the confirm sheet was opened for
   skipRest(now: number): Promise<void>;
   doneForNow(now: number): Promise<void>;
   markLeft(at: number): Promise<void>;
@@ -220,9 +220,10 @@ export const useTimer = create<TimerStore>((set, get) => {
       await commit({ ...t, phaseStartedAt: now }, now);
     }),
 
-    giveUp: (now) => run(async () => {
+    giveUp: (now, sessionId) => run(async () => {
       const t = get().t;
       if (t.phase !== 'focus' || t.sessionId === null) return;
+      if (sessionId !== undefined && sessionId !== t.sessionId) return; // a confirm left over from an older round
       const focusedS = Math.min(elapsedAt(t, now), t.phasePlannedS);
       await finishSession(t.sessionId, 'cancelled', focusedS, now);
       const pending: Pending = {

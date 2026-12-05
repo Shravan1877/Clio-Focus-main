@@ -218,3 +218,46 @@ test('progress check (PHASES 7.4): after a round ends, fails or is given up, and
   await store().hydrate(T0 + min(60));
   expect(mockCheck).toHaveBeenCalledWith(T0 + min(60));
 });
+
+// T5 loop (Sravan's phone, 6 Dec 2026): give up → "go again" must start a clean round that stays in focus.
+test('give up → go again: the new round stays in focus, no pending', async () => {
+  await store().start(T0);
+  await store().giveUp(T0 + 5_000);
+  expect(store().t.pending).toMatchObject({ screen: 'left', gaveUp: true });
+  const again = T0 + 20_000;
+  await store().clearPending(again);
+  await store().start(again);
+  for (let s = 1; s <= 5; s++) await store().tick(again + s * 1000, true);
+  expect(store().t.phase).toBe('focus');
+  expect(store().t.pending).toBeNull();
+  expect(store().t.sessionId).toBe(2);
+  expect(db.sessions[1].outcome).toBe('running');
+  expect(db.timer?.pending).toBeNull();
+});
+
+test('give up → restart (hydrate) → go again: clean round, nothing restored', async () => {
+  await store().start(T0);
+  await store().giveUp(T0 + 5_000);
+  await store().hydrate(T0 + 10_000);              // the app restarts on T5: T5 is still owed
+  expect(store().t.pending).toMatchObject({ screen: 'left', gaveUp: true });
+  await store().clearPending(T0 + 20_000);
+  await store().start(T0 + 20_000);
+  await store().hydrate(T0 + 22_000);              // and again mid-round
+  expect(store().t.phase).toBe('focus');
+  expect(store().t.pending).toBeNull();
+  await store().tick(T0 + 23_000, true);
+  expect(store().t.phase).toBe('focus');
+  expect(store().t.pending).toBeNull();
+});
+
+test('a give-up confirm only fails the round it was opened for', async () => {
+  await store().start(T0);
+  const first = store().t.sessionId!;
+  await store().giveUp(T0 + 5_000, first);
+  await store().clearPending(T0 + 20_000);
+  await store().start(T0 + 20_000);
+  await store().giveUp(T0 + 21_000, first);        // a stale confirm from the old round's sheet
+  expect(store().t.phase).toBe('focus');
+  expect(store().t.pending).toBeNull();
+  expect(db.sessions[1].outcome).toBe('running');
+});
