@@ -33,7 +33,7 @@ When you stop, or when the last phase is done, send Sravan one short report in p
 |---|---|
 | Android package name (permanent once uploaded) | `cliocus.cliona.app` (decided) |
 | `CLIONA_URL` | `https://www.thecliona.com` (decided 6 Dec 2026; the official site, where the terms and conditions live) |
-| Privacy policy URL | not decided: `TODO(sravan)`, P1 opens `CLIONA_URL + "/timer-privacy"` until then |
+| Privacy policy URL | `https://www.thecliona.com/privacy` (decided 6 Dec 2026; P1 opens `CLIONA_URL + "/privacy"`) |
 | App name | `cliocus` (decided). Play listing title: `Cliocus: Focus Timer` |
 
 The package name is decided. Use it exactly as written in the table above.
@@ -84,7 +84,6 @@ Moved to `docs/phases/starter-line-bank.md`.
 | Phase | What's needed | Placeholder used |
 |---|---|---|
 | 2A | **Later, not blocking release (Sravan, 6 Dec 2026).** Lottie markers per DESIGN §13.3. Delivered files: **neutral** has no markers (needs `loop`, `loop_alt`); **focused** needs `loop_alt`, `hop_crouch`, `hop_air`, `hop_land`; **excited** needs `lean_in`, `lean_loop`, `lean_out`; **flustered** and **unimpressed** need `loop_alt`; **peek** has no markers (needs `in`, `loop`). Files say `intro` / `idle` instead of `in` / `loop`. Canvas is 350×328, not 640×600 (same 16:15 ratio, so fine). | `intro` → `in`, `idle` → `loop`; no loop marker → whole file loops; no hop markers → code-only hop arc (300 ms); no lean markers → T3 plays `loop` while code moves Clio. `segments.test.ts` lists what's missing and will fail (on purpose) when new files arrive, so the list gets updated. |
-| 9 | Privacy policy URL (terms and conditions already live on `https://www.thecliona.com`) | P1's privacy row opens `CLIONA_URL + "/timer-privacy"` (`TODO(sravan)` in `app/settings.tsx`) |
 
 ---
 
@@ -260,7 +259,7 @@ Moved to `docs/phases/starter-line-bank.md`.
 | pre-9 | Lottie markers come later; the Waiting on Sravan row stays, marked "later, not blocking release" | Sravan, 6 Dec 2026 |
 | pre-9 | Deferred past v1: the bubble exclusion check, Clio riding the O4 wipe, G2's celebration bubbles, and the T2 → T4 / T4 → T3 / T3 → T1 morphs | Sravan, 6 Dec 2026 |
 | pre-9 | "GitHub remote URL" removed from Waiting on Sravan: the repo is pushed | Sravan, 6 Dec 2026 |
-| pre-9 | `CLIONA_URL` is `https://www.thecliona.com` (the official site, where the terms and conditions live); the privacy policy URL isn't decided (Waiting on Sravan) | Sravan, 6 Dec 2026 |
+| pre-9 | `CLIONA_URL` is `https://www.thecliona.com` (the official site, where the terms and conditions live); the privacy policy is `https://www.thecliona.com/privacy` (P1's privacy row opens `CLIONA_URL + "/privacy"`) | Sravan, 6 Dec 2026 |
 | pre-9 | The cosmetics kit is vendored at `vendor/clio-cosmetics` (no separate hosting, no GitHub tag); a kit code change means editing it there and running `npm install` again | Sravan, 6 Dec 2026 |
 
 ---
@@ -309,4 +308,4 @@ One line per finished phase or per deviation (format: `YYYY-MM-DD · phase N · 
 - 2026-12-05 · phase 8 · the kit's own bundled art (5 starter SVGs, 2 background JSONs) is still in the bundle next to ours; the same file names, so ours replace them in `addArt`. Small duplicate, left as is.
 - 2026-12-05 · phase 8 · the kit keeps its own database (`clio_cosmetics.db`: owned items, equipped look, reveals). Cliocus's backup doesn't include it: after an import, prizes come back on the next start (achievements are re-reported) but the equipped look resets to Sea Bed.
 - 2026-12-06 · pre-phase 9 · kit vendored: the kit repo's working tree (with the `addArt` export and Sravan's uncommitted changes) copied to `vendor/clio-cosmetics/` without node_modules, .git, `.env` (the kit's Supabase upload key, git-ignored there), `dev/generated` and caches; the kit repo itself was not touched. Dependency is `file:./vendor/clio-cosmetics`. tsc, jest (15 suites, 141 tests) and `npx expo export --platform android` pass; the exported bundle has all 24 Cliocus catalog ids and none of the 22 kit-only ones; `scripts/build-cosmetics-art.mjs` regenerates an identical file (it reads only `assets/cosmetics/art`).
-- 2026-12-06 · pre-phase 9 · `CLIONA_URL` is now `https://www.thecliona.com` (config, spec 04, Decisions); the menu row, P1's "talk to clio" row and T4's note all read it. Every other `cliona.app` hit outside `design/` is the Android package name `cliocus.cliona.app`, left as is. Privacy URL → Waiting on Sravan.
+- 2026-12-06 · pre-phase 9 · `CLIONA_URL` is now `https://www.thecliona.com` (config, spec 04, Decisions); the menu row, P1's "talk to clio" row and T4's note all read it. Every other `cliona.app` hit outside `design/` is the Android package name `cliocus.cliona.app`, left as is. Privacy row now opens `https://www.thecliona.com/privacy` (was `/timer-privacy`).

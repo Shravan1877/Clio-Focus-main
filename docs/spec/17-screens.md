@@ -82,7 +82,7 @@ BackHeader `settings.title` → ScrollView padding 14/20 (44 at the bottom), gap
 - clio: clio's language Segmented clean | spicy · grace before it counts (`GRACE_OPTIONS`, `settings.secFmt`).
 - screen: keep screen awake Toggle · vibration Toggle · sounds Toggle · theme (system / light / dark) · and, when notifications are off, `settings.notifications` with value `settings.notifOff` → `Linking.openSettings()`.
 - your data (card padding bottom 10): export → `exportAll()`; import → file picker (`readImportFile()`) → confirm Sheet → `importAll()`; plain rows with a chevron, as the mockup (no Download/Upload icons). `T v="noteWrap" inkMuted` `settings.dataNote` (padding top 2); a failed import shows `settings.importFailed` there in `ink` until the next tap.
-- about: talk to clio → `CLIONA_URL`; privacy → `Linking.openURL(CLIONA_URL + '/timer-privacy')` (`TODO(sravan)`: the privacy policy URL isn't decided; this path is a placeholder); version shows `Constants.expoConfig?.version` (expo-constants).
+- about: talk to clio → `CLIONA_URL`; privacy → `Linking.openURL(CLIONA_URL + '/privacy')` (https://www.thecliona.com/privacy, Sravan 6 Dec 2026); version shows `Constants.expoConfig?.version` (expo-constants).
 
 ### Haptics (DESIGN §14)
 Primary button release: impact light. Choice card / chip select: selection. Refusal shake: warning. **Book lands: none; never buzz during focus.** Round done (T4): success. Topple (T5): impact light per book, then warning when Clio pops in. Goal won: success when the wipe ends. All off when `settings.haptics` is false.
