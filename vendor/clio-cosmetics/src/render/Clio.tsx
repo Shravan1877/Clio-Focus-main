@@ -5,8 +5,8 @@
 import LottieView, { type AnimationObject } from 'lottie-react-native';
 import { Component, memo, useEffect, useRef, type ReactNode } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
-import Svg, { Path, SvgXml } from 'react-native-svg';
-import { getBaseSvg, getLottie, getSvg, useArtVersion } from '../assets/art';
+import { SvgXml } from 'react-native-svg';
+import { getBaseLottie, getBaseSvg, getLottie, getSvg, useArtVersion } from '../assets/art';
 import type { CatalogItem, Loadout } from '../catalog/types';
 import { BASE_BOX, buildLayers, equippedItems, type Layer } from './layers';
 import { useCosmeticsState } from '../runtime/phone';
@@ -107,28 +107,28 @@ function Background({ item, size, active }: { item: CatalogItem; size: number; a
   );
 }
 
+// Clio herself, in the base slot (between the background/pet/back parts and the worn items). The app's own Clio,
+// as a Lottie still, when it gave one (addArt baseLottie); else base SVG art; else nothing (no placeholder body).
 function BaseArt({ style }: { style: ViewStyle }) {
+  const lottie = getBaseLottie();
+  if (lottie) return <View style={style}><BaseStill json={lottie.json} frame={lottie.frame} /></View>;
   const xml = getBaseSvg();
-  return (
-    <View style={style}>
-      {xml ? <SvgXml xml={xml} width="100%" height="100%" onError={() => {}} /> : <PlaceholderBase />}
-    </View>
-  );
+  return <View style={style}>{xml ? <SvgXml xml={xml} width="100%" height="100%" onError={() => {}} /> : null}</View>;
 }
 
-// TODO(sravan): placeholder until art/base/clio_base.svg exists. An orange two-lobed blob
-// filling Clio's 350 × 328 box, only so items can be lined up against something.
-function PlaceholderBase() {
+const BaseStill = memo(function BaseStill({ json, frame }: { json: object; frame: number }) {
+  const { ip = 0, op = 1 } = json as { ip?: number; op?: number };
   return (
-    <Svg width="100%" height="100%" viewBox="0 0 350 328">
-      <Path
-        d="M60 120 C60 40 140 10 175 60 C210 10 290 40 290 120 C340 160 345 300 260 320 C200 332 150 332 90 320 C5 300 10 160 60 120 Z"
-        fill="#F5821F"
-        opacity={0.85}
-      />
-    </Svg>
+    <LottieView
+      source={json as AnimationObject}
+      autoPlay={false}
+      loop={false}
+      progress={op > ip ? (frame - ip) / (op - ip) : 0}
+      resizeMode="contain"
+      style={styles.fill}
+    />
   );
-}
+});
 
 /** A broken layer draws nothing instead of taking the screen down. */
 class LayerBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {

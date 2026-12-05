@@ -7,6 +7,8 @@
 // On every app start every achievement on record is reported again; the kit ignores repeats, so one earned just before
 // the app was killed, or brought back by an import, still gets its prize.
 import { addArt, initCosmetics, reportAchievement } from 'clio-cosmetics';
+import { clio } from '../clio/registry';
+import { loopStillFrame } from '../clio/segments';
 import { ACHIEVEMENT_KEYS, achievementText, type AchievementKey } from '../core/achievements';
 import { LOTTIE_ART, SVG_ART } from '../cosmetics/cosmeticArt.generated';
 import { listAchievementKeys } from '../db/progress';
@@ -40,7 +42,10 @@ function flush() {
 export function initCosmeticsKit() {
   if (started) return;
   started = true;
-  addArt({ svg: SVG_ART, lottie: LOTTIE_ART });
+  // Clio in the wardrobe and the reveal is ours: the neutral mood, held on the first frame of its loop (Sravan,
+  // 6 Dec 2026). It fills the kit's base box (350 × 328 at 175, 230 on the 700 canvas), the same size as our Lotties.
+  const neutral = clio.neutral;
+  addArt({ svg: SVG_ART, lottie: LOTTIE_ART, baseLottie: { json: neutral.anim, frame: loopStillFrame(neutral.segments) } });
   initCosmetics({ app: 'cliocus', storageBaseUrl: '' }).catch((e: Error) => {
     if (__DEV__) console.warn(`[cosmetics] init: ${e.message}`);
   });

@@ -56,3 +56,6 @@ export const segmentMs = (s: Segments, name: SegmentName) => {
 // Names from `required` the file doesn't have (after aliases).
 export const missingSegments = (s: Segments, required: SegmentName[], anim: LottieJson) =>
   required.filter((n) => !(anim.markers ?? []).some((m) => ALIASES[n].includes(m.cm.trim().toLowerCase())));
+
+/** The frame a still Clio holds: the first frame of its resting loop (as reduce motion shows it). */
+export const loopStillFrame = (s: Segments) => s.seg.loop![0];
