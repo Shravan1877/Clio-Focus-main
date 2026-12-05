@@ -92,10 +92,13 @@ export function ClioStage({
     inputRange: COS, outputRange: COS.map((p) => Math.sin(2 * Math.PI * p)),
   })).interpolate({ inputRange: [-10, 10], outputRange: ['-10deg', '10deg'] }), [tiltAmp, phase2]);
   const clioY = useMemo(() => Animated.add(Animated.multiply(lift, -1), hopY), [lift, hopY]);
-  const shadowScale = lift.interpolate({ inputRange: [0, 10], outputRange: [1, 0.8] });
-  const shadowOpacity = lift.interpolate({ inputRange: [0, 10], outputRange: [1, 0.65] });
-  const glowScale = lift.interpolate({ inputRange: [0, 10], outputRange: [1, 1.04] });
-  const linesY = Animated.multiply(lift, -0.6);
+  // made once: new nodes on every render would be re-attached to the native driver each time
+  const { shadowScale, shadowOpacity, glowScale, linesY } = useMemo(() => ({
+    shadowScale: lift.interpolate({ inputRange: [0, 10], outputRange: [1, 0.8] }),
+    shadowOpacity: lift.interpolate({ inputRange: [0, 10], outputRange: [1, 0.65] }),
+    glowScale: lift.interpolate({ inputRange: [0, 10], outputRange: [1, 1.04] }),
+    linesY: Animated.multiply(lift, -0.6),
+  }), [lift]);
 
   // ---- hop arc: up 14 and back down over hop_air (the parent moves Clio to the new top)
   const onHopAir = (ms: number) => {

@@ -7,7 +7,7 @@
 //             books back up and Clio hops onto the top again (§12.6.5).
 // Positions and transforms use the native driver; only a book's height (compression above 6 books) runs on JS,
 // on its own inner view.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Animated, Easing, useWindowDimensions, View } from 'react-native';
 import { BOOK_H, HOP_AIR_FALLBACK_MS } from '../config';
 import { PlacedBook, placeBooks, restRow, toppleLayout } from '../core/books';
@@ -51,9 +51,11 @@ type ToppledProps = Common & {
   onRestored?: () => void;
 };
 
-export function BookStack(props: StackProps | ToppledProps) {
+// memo: the timer screen re-renders every second (the clock); the stack only when its props change, so its
+// Animated nodes aren't rebuilt and re-attached to the native driver once a second
+export const BookStack = memo(function BookStack(props: StackProps | ToppledProps) {
   return props.mode === 'toppled' ? <Toppled {...props} /> : <Stack {...props} />;
-}
+});
 
 // ---------------------------------------------------------------- shared pieces
 
