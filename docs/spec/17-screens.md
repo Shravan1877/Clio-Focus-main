@@ -67,7 +67,7 @@ Sub-page skeleton: BackHeader `stats.title` → ScrollView (padding 14/20/0, gap
 
 ### G1 `/goals`
 BackHeader `goals.title` → padding 20/20/0, gap 22 (mockup):
-- Win goal card: `tint`, 2 `tintBorder`, 5 `tintEdge`, radius 18, padding 18/16. `T v="label" inkSoft` `goals.winLabel` → `cardTitle` kind label → `T v="body" inkSoft` target (`goals.hoursTarget` or `goals.examTarget`) → ProgressBar orange (10 above) → `T v="label"` `goals.progress` + (exam) `goals.daysLeft`.
+- Win goal card: `tint`, 2 `tintBorder`, 5 `tintEdge`, radius 18, padding 18/16. `T v="label" inkSoft` `goals.winLabel` → `cardTitle` kind label → `T v="body" inkSoft` target (`goals.hoursTarget`, or `goals.examTarget` + `goals.daysLeft` / `dayLeft` / `lastDay` / `datePassed`, e.g. "50 hours by 3 mar · 12 days left"; Sravan, 6 Dec 2026) → ProgressBar orange (10 above) → `T v="label"` `goals.progress`.
 - Clio reply: ClioStill neutral 24 + `T v="label" inkMuted` "clio", then `T v="clioReply"` a `goal_progress` line (picked once per screen open).
 - Other goals: Cards with `row` kind label + `T v="noteLg" inkMuted` `goals.tracking` (14, mockup). Win goal target line `T v="sub" inkSoft` (15, mockup).
 - Missed state: the `goal_missed` line replaces the reply; primary becomes `goals.setNext`. Won state (`won_at` set): `goals.wonNote` under the bar; primary `goals.setNext`.

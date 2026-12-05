@@ -10,8 +10,9 @@ export const copy = {
   hello: { title: 'Ohh so you wanna focus fr...', sub: "fine. i'll watch. quietly. mostly.", cta: 'ok' },
   goals: {
     chip: 'what are we doing this for? pick 1 or 2.', refusal: '1 or 2. i said 1 or 2.',
-    title: 'goals', winLabel: 'win goal', hoursTarget: '{h} hours', examTarget: '{h} hours before {date}',
-    progress: '{done} of {target}', daysLeft: ' · {d} days left', tracking: 'tracking, no target',
+    title: 'goals', winLabel: 'win goal', hoursTarget: '{h} hours · no deadline', examTarget: '{h} hours by {date}',
+    progress: '{done} of {target} hours done', daysLeft: ' · {d} days left', dayLeft: ' · 1 day left',
+    lastDay: ' · last day', datePassed: ' · date passed', tracking: 'tracking, no target',
     change: 'change goals', setNext: 'set the next one', wonNote: 'done. you won this one.', clio: 'clio',
     daily: 'daily goal', dailyValue: '{v} min a day',
   },

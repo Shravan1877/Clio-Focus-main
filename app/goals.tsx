@@ -33,6 +33,13 @@ const fmtH = (h: number) => String(Math.round(h * 10) / 10);
 
 type View_ = { win: GoalRow | null; others: GoalRow[]; doneH: number; reply: string; missed: boolean; won: boolean; days: number | null };
 
+// after an exam goal's date: how long is left ("· 12 days left", "· 1 day left", "· last day"), or that it passed
+function deadlineNote(v: View_) {
+  if (v.won || v.days === null) return '';
+  if (v.missed) return copy.goals.datePassed;
+  return v.days <= 0 ? copy.goals.lastDay : v.days === 1 ? copy.goals.dayLeft : fill(copy.goals.daysLeft, { d: v.days });
+}
+
 export default function Goals() {
   const router = useRouter();
   const palette = usePalette();
@@ -86,9 +93,10 @@ export default function Goals() {
               }}>
                 <T v="label" color="inkSoft">{copy.goals.winLabel}</T>
                 <T v="cardTitle">{copy.goalKinds[win.kind]}</T>
+                {/* what the goal is, the target and the deadline in plain words (Sravan, 6 Dec 2026) */}
                 <T v="sub" color="inkSoft">
                   {win.targetKind === 'exam_date' && win.targetDate
-                    ? fill(copy.goals.examTarget, { h: win.targetHours, date: dmmm(win.targetDate) })
+                    ? fill(copy.goals.examTarget, { h: win.targetHours, date: dmmm(win.targetDate) }) + deadlineNote(v)
                     : fill(copy.goals.hoursTarget, { h: win.targetHours })}
                 </T>
                 <View style={{ marginTop: 10 }}>
@@ -96,7 +104,6 @@ export default function Goals() {
                 </View>
                 <T v="label" style={{ marginTop: 2 }}>
                   {fill(copy.goals.progress, { done: fmtH(v.doneH), target: win.targetHours })}
-                  {v.days !== null && !v.missed && !v.won ? fill(copy.goals.daysLeft, { d: Math.max(0, v.days) }) : ''}
                 </T>
                 {v.won ? <T v="label">{copy.goals.wonNote}</T> : null}
               </View>
