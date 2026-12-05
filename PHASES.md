@@ -47,7 +47,7 @@ Files Sravan puts in the repo before Phase 0: `CLAUDE.md`, `PHASES.md`, `DESIGN.
 - [x] Phase 1 — Pure logic and tests
 - [x] Phase 2A — Catch up with design v2.1 and the new assets
 - [x] Phase 2 — Data, stores, notifications, timer flow
-- [ ] Phase 3 — Book stack, animation, sheets, dark mode
+- [x] Phase 3 — Book stack, animation, sheets, dark mode
 - [ ] Phase 4 — Onboarding and goals
 - [ ] Phase 5 — Stats
 - [ ] Phase 6 — Settings and backup
@@ -208,14 +208,14 @@ Phases 0 and 1 were built from `DESIGN.md` v1. This phase brings the plan and th
 
 ## Phase 3 — Book stack, animation, sheets, dark mode
 
-- [ ] 3.1 `src/ui/BookStack.tsx` with stack mode, new-book animation, toppled mode and topple animation (CLAUDE.md 9). Use it on T1, T2, T3, T4 and T5. Play `sound.pop()` on the same trigger as the new-book animation, on T2 only (CLAUDE.md 21.5).
-- [ ] 3.2 T3 rest panel with its 600ms fade-in. T5 line fade-in after the topple.
-- [ ] 3.3 `src/ui/sheets/SubjectSheet.tsx`, `src/ui/sheets/MenuSheet.tsx` (`Sheet.tsx` was built in Phase 2 for the give-up sheet). Wire the subject chip, menu button and today chip (→ `/stats`).
-- [ ] 3.4 Stub screens `app/stats.tsx`, `app/goals.tsx`, `app/settings.tsx`: `Screen` + `BackHeader` with the title from `copy`, nothing else. Write `src/ui/BackHeader.tsx`.
-- [ ] 3.5 Dark mode on all paper screens through `usePalette()`.
-- [ ] 3.6 Keep-awake during focus (when the setting is on), haptics on start / round done / leave.
-- [ ] 3.7 Reduce motion: read `AccessibilityInfo.isReduceMotionEnabled()` once on start and on its change event; pass `reduceMotion` to every animated component.
-- [ ] 3.8 `npx tsc --noEmit` and `npm test` pass.
+- [x] 3.1 `src/ui/BookStack.tsx` with stack mode, new-book animation, toppled mode and topple animation (CLAUDE.md 9). Use it on T1, T2, T3, T4 and T5. Play `sound.pop()` on the same trigger as the new-book animation, on T2 only (CLAUDE.md 21.5).
+- [x] 3.2 T3 rest panel with its 600ms fade-in. T5 line fade-in after the topple.
+- [x] 3.3 `src/ui/sheets/SubjectSheet.tsx`, `src/ui/sheets/MenuSheet.tsx` (`Sheet.tsx` was built in Phase 2 for the give-up sheet). Wire the subject chip, menu button and today chip (→ `/stats`).
+- [x] 3.4 Stub screens `app/stats.tsx`, `app/goals.tsx`, `app/settings.tsx`: `Screen` + `BackHeader` with the title from `copy`, nothing else. Write `src/ui/BackHeader.tsx`.
+- [x] 3.5 Dark mode on all paper screens through `usePalette()`.
+- [x] 3.6 Keep-awake during focus (when the setting is on), haptics on start / round done / leave.
+- [x] 3.7 Reduce motion: read `AccessibilityInfo.isReduceMotionEnabled()` once on start and on its change event; pass `reduceMotion` to every animated component.
+- [x] 3.8 `npx tsc --noEmit` and `npm test` pass.
 
 **Review list (add these, don't stop):**
 1. A book slides in every 5 minutes and Clio sits on top.
@@ -396,6 +396,14 @@ Copy exactly. Sravan will replace it with the full bank later.
 | 2 | T1, T2 (running and paused), T3, T4, T5 and the give-up sheet look like the mockup on paper: top bar, chip sizes, shelf widths, timer block spacing, bottom paddings (T3 skip rest 52 from the bottom). |
 | 2 | Give-up sheet: slides up, drag down or tap the dim area to close; "give up" shows T5 with "you gave up..." and no "left at" chip and no excuse link. |
 | 2 | First open ever: T1 shows a `first_session` line in a speech chip at the top of the stack area. |
+| 3 | Phase 3 checks 1–5 above (a book every 5 min with Clio on top, the topple then pop then line, subject sheet with "biochem", menu → stub pages and the browser, dark mode). |
+| 3 | Start a round: no pop for book 1 (start already chings); book 2 onward pops as it slides in. Lock the phone past a 5-minute mark and unlock: the book is just there, no slide, no pop. Open stats during focus past a 5-minute mark: no pop. |
+| 3 | The hop: Clio goes up ~14 and lands on the new book; the new book squashes and the books below dip. Over 6 books (45/50/60 min) the books compress smoothly. |
+| 3 | T3: the rest panel fades in behind the stack (also when coming back from the round-done screen), Clio sits to the right of the stack, tilted −8° like the mockup (the excited file has no lean art yet). Skip rest: books slide off to the right, the panel fades, Clio moves to the shelf centre. |
+| 3 | T5 "it was a call": the books stand back up, Clio hops back on top, then the timer carries on from where it stopped. "go again" starts a new round. |
+| 3 | Subject sheet: type a new subject (the keyboard must not cover the field), long-press a subject → rename / delete; "general" offers only rename. Deleting the current subject switches to "general". |
+| 3 | Android "remove animations": new books fade in, the topple is instant, sheets fade instead of sliding. |
+| 3 | Keep screen awake: needs the P1 toggle (Phase 6); until then check the code path once P1 exists. |
 
 ## Decisions log
 
@@ -448,6 +456,20 @@ Copy exactly. Sravan will replace it with the full bank later.
 | 2 | Sounds: audio mode `interruptionMode: 'mixWithOthers'`, `shouldPlayInBackground: false`, `playsInSilentMode: false` | expo-audio 58 option names (rule 6) |
 | 2 | **No PNGs** (Sravan, 5 Dec 2026): every Clio comes from its own mood's Lottie; a failed file leaves the canvas empty; `ClioStill` holds the Lottie's first loop frame. The PNG request is dropped from Waiting on Sravan | Sravan |
 | 2 | `ink-muted` stays `#766E62`; the DESIGN §20 q3 contrast question is closed | Sravan: "it's fine" |
+| 3 | No `pop` for book 1: start already plays `ching`; the pop plays for book 2 onward as each slides in | Two sounds at once on start; CLAUDE 21.5 lists start as `ching` |
+| 3 | "Seen live" for the slide, hop and pop = T2 focused and the app active for 1.5 s+; otherwise new books are just there | CLAUDE 21.5: no sound for books earned while away or locked |
+| 3 | T3 lean: while `clio_excited` has no lean markers, Clio is rotated −8° about its bottom-left, as in the mockup; with lean art, no rotation | Mockup T3; avoids double-leaning once the art arrives |
+| 3 | Topple: books rotate about their centre while moving to the fallen spot (DESIGN: about the bottom corner); settle 2° back over 60 ms | Same look, much simpler maths |
+| 3 | Fallen books are drawn 26 high even when the stack was compressed (the height eases over the fall); books past the 6 drawn fade out | toppleLayout is measured in 26-high books |
+| 3 | Compression above 6 books starts with the hop (240 ms) instead of strictly before it | Book 1 lands on start with no crouch marker, so there is no "before" |
+| 3 | The menu and subject sheets live in `AppTopBar`, so they open from T1–T5; sheets over the timer drop Clio to the ambient hover | One place for the top bar's behaviour |
+| 3 | Subject long-press menu is Android's `Alert` (cancel / rename / delete); rename edits the chip in place; a duplicate name selects the existing subject | RN has no native context menu without a package |
+| 3 | New copy keys: `subjects.cancel`, `a11y.book` ("book {n} of {total}") | Rule 4 |
+| 3 | T4 / T5 leave with `router.dismissTo('/')` instead of `replace('/')`, so the timer screen underneath is reused (no second timer screen in the stack) | expo-router 58 API; keeps T3's stack continuous |
+| 3 | T4 and T5 text and buttons use DESIGN §12.8's fade timings; T5's text and buttons wait for the topple. Not built: T2 → T4 canvas 120 → 130 morph, T4 → T3 lean arc, T3 → T1 timer-block crossfade, the 300 ms theme crossfade | Separate screens / no package for colour crossfades; the end states are right |
+| 3 | Reduce motion is one app-wide value (a small zustand store, `initReduceMotion()` in `_layout.tsx`), read by `useReduceMotion()` in every animated component | PHASES 3.7 |
+| 3 | Pages (stats, goals, settings) use the native stack's `slide_from_right`, 320 ms; the menu sheet closes first, then the page opens | DESIGN §12.7 |
+| 3 | New `src/ui/FadeIn.tsx` (fade + rise 12, 240 ms) for entering text, listed in CLAUDE.md 3 instead of the removed `ClioOnShelf.tsx` | DESIGN §12.7 "Text entering" |
 
 ## Log
 
@@ -478,3 +500,6 @@ One line per finished phase or per deviation (format: `YYYY-MM-DD · phase N · 
 - 2026-12-05 · phase 2 · the sound files weren't played here (no phone); if either fails to load or sounds distorted, convert to 16-bit 44.1 kHz WAV and log it (CLAUDE.md 21.5). A missing file makes `sound.ts` skip silently.
 - 2026-12-05 · phase 2 · `appState.ts` compares the native screen-off time with real `Date.now()`, while the leave itself is stamped with `now()` (the dev clock), so the dev clock offset can't make a lock look like a leave.
 - 2026-12-05 · phase 2 · removed every PNG use (registry, ClioAnim fallback, ClioStill) per Sravan; `assets/clio/*.png` stay in the repo but nothing loads them.
+- 2026-12-05 · phase 3 · done. tsc passes; jest 9 suites, 85 tests green (new: `placeBooks`, `restRow`). `npx expo export --platform android` bundles. BookStack (stack, rest, toppled; hop, filing, topple, restore), T3 rest panel fade, T5 fades after the topple, subject and menu sheets, BackHeader, stub pages, keep-awake, app-wide reduce motion. On-phone checks are on the Review list.
+- 2026-12-05 · phase 3 · dark mode needed no screen changes: every paper screen already reads `usePalette()`; a grep finds no hex or rgba outside `theme.ts`.
+- 2026-12-05 · phase 3 · menu row icons are copied from the mockup's inline SVGs (as the other icons) rather than lucide's BarChart3 / Target / SlidersHorizontal / MessageCircle, which draw differently.

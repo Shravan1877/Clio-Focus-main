@@ -1,20 +1,26 @@
 // Timer: T1 ready, T2 focusing (running / paused), T3 rest (CLAUDE.md 17, mockup T1–T3).
-// Phase 2: the stack area is the shelf with Clio on it; BookStack and the motion timelines come in Phase 3.
-import { useEffect, useState } from 'react';
-import { useWindowDimensions, View } from 'react-native';
-import { clioSize, pad, radius, border, usePalette } from '../src/theme';
+// One stack area for every phase, so the book stack carries through: T1 → T2 (book 1 + hop), new books every
+// 5 min, T3's rest panel fading in behind the same stack, and T3 → T1 filing the books off to the right.
+import { useEffect, useRef, useState } from 'react';
+import { Animated, AppState, useWindowDimensions, View } from 'react-native';
+import { useIsFocused } from 'expo-router';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import { border, clioSize, motion, pad, radius, usePalette } from '../src/theme';
 import { copy, fill } from '../src/copy';
 import { SHELF_W } from '../src/config';
-import { elapsedAt, isPaused, remainingAt } from '../src/core/engine';
+import { booksAt, elapsedAt, isPaused, plannedBooks, remainingAt } from '../src/core/engine';
 import { stackAreaFor } from '../src/core/books';
 import { now } from '../src/core/debugTime';
 import { mmss } from '../src/core/format';
+import { useReduceMotion } from '../src/clio/useReduceMotion';
 import { line } from '../src/services/lineService';
+import { pop } from '../src/services/sound';
 import { useSettings } from '../src/store/settings';
 import { useTimer } from '../src/store/timer';
 import { AppTopBar } from '../src/ui/AppTopBar';
+import { BookStack } from '../src/ui/BookStack';
 import { Button } from '../src/ui/Button';
-import { ClioOnShelf } from '../src/ui/ClioOnShelf';
+import { FadeIn } from '../src/ui/FadeIn';
 import { PauseIcon, PlayIcon } from '../src/ui/icons';
 import { ProgressBar } from '../src/ui/ProgressBar';
 import { QuietLink } from '../src/ui/QuietLink';
@@ -27,20 +33,50 @@ import { TimerDigits } from '../src/ui/TimerDigits';
 import { useClock } from '../src/ui/useClock';
 
 const BAR_W = 250;
+const KEEP_AWAKE_TAG = 'focus';
+const LIVE_AFTER_MS = 1500;     // back in the app for this long before a new book counts as "seen live"
+const REST_CHIP_H = 44;         // until measured: 9 + 2 + 22 + 2 + 9
+const REST_PAD = 18;            // rest panel: content at the bottom, gap 16, 18 bottom padding (mockup T3)
+const REST_GAP = 16;
+
+// When the app last became active: books earned while away land without the slide or the pop (CLAUDE.md 21.5).
+function useActiveSince() {
+  const since = useRef(Date.now());
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => { if (s === 'active') since.current = Date.now(); });
+    return () => sub.remove();
+  }, []);
+  return since;
+}
 
 export default function Timer() {
   const palette = usePalette();
+  const reduceMotion = useReduceMotion();
   const { height } = useWindowDimensions();
+  const focused = useIsFocused();
+  const activeSince = useActiveSince();
   const t = useTimer((s) => s.t);
   const chipLine = useTimer((s) => s.chipLine);
   const excuseLine = useTimer((s) => s.excuseLine);
   const settings = useSettings((s) => s.settings);
   const [giveUpOpen, setGiveUpOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const firstRender = useRef(true);
+  useEffect(() => { firstRender.current = false; }, []);
 
   const paused = isPaused(t);
+  const focusing = t.phase === 'focus';
   const resting = t.phase === 'rest' || t.phase === 'long_rest';
-  const running = (t.phase === 'focus' && !paused) || resting;
+  const running = (focusing && !paused) || resting;
   const clock = useClock(running, (n) => useTimer.getState().tick(n, true));
+
+  // keep the screen awake while focusing, when the setting is on
+  const awake = focusing && settings.keepAwake;
+  useEffect(() => {
+    if (!awake) return;
+    activateKeepAwakeAsync(KEEP_AWAKE_TAG).catch(() => {});
+    return () => { deactivateKeepAwake(KEEP_AWAKE_TAG).catch(() => {}); };
+  }, [awake]);
 
   // T3's line: a `rest` line picked once on entering rest; long rest uses DESIGN's line
   const [restLine, setRestLine] = useState('');
@@ -48,6 +84,16 @@ export default function Timer() {
   useEffect(() => {
     if (t.phase === 'rest') setRestLine(line('rest'));
   }, [restKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // rest panel: fades in behind the stack (600), out when rest ends (400)
+  const showPanel = resting && focused;
+  const panel = useRef(new Animated.Value(showPanel ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(panel, {
+      toValue: showPanel ? 1 : 0, duration: reduceMotion ? 0 : showPanel ? motion.slow : 400, useNativeDriver: true,
+    }).start();
+  }, [showPanel]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [chipH, setChipH] = useState(REST_CHIP_H);
 
   const area = stackAreaFor(height);
   const n = t.roundsDone + 1;
@@ -61,34 +107,59 @@ export default function Timer() {
   const timerA11y = fill(copy.a11y.timer, { label, m: Math.floor(remaining / 60), s: remaining % 60 });
   const chip = excuseLine ?? (t.phase === 'idle' ? chipLine : null);
 
+  // the stack: T2 grows it, T3 shows the finished round's full stack (same seed), T1 an empty shelf
+  const planned = plannedBooks(resting ? settings.focusMin * 60 : t.phasePlannedS);
+  const books = focusing ? booksAt(t, clock) : resting ? planned : 0;
+  const live = focused && focusing && Date.now() - activeSince.current > LIVE_AFTER_MS;
+  const mood = focusing ? (paused ? 'neutral' : 'focused') : resting ? 'excited' : 'neutral';
+  const tier = sheetOpen || giveUpOpen ? 'ambient' : focusing && !paused ? 'focus' : resting ? 'focus' : 'ambient';
+  const appear = !firstRender.current;
+
+  // announce each new book and phase changes, never every second
+  const [announce, setAnnounce] = useState('');
+  const lastBooks = useRef(books);
+  useEffect(() => {
+    if (focusing && books > lastBooks.current) setAnnounce(fill(copy.a11y.book, { n: books, total: planned }));
+    lastBooks.current = books;
+  }, [books]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <Screen>
-      <AppTopBar now={clock} />
+      <AppTopBar now={clock} onSheet={setSheetOpen} />
 
-      {resting ? (
-        <View style={{
-          height: area, marginTop: 8, marginHorizontal: pad.screen, borderRadius: radius.lg, backgroundColor: palette.bookFace,
-          borderWidth: border, borderColor: palette.bookBorder, alignItems: 'center', justifyContent: 'flex-end', gap: 16,
-          paddingBottom: 18,
-        }}>
-          <ClioOnShelf mood="excited" width={clioSize.focus} tier="focus" shelfW={SHELF_W.rest} shelfColor="bookBorder" />
-          <SpeechChip text={t.phase === 'long_rest' ? copy.timer.longRestLine : restLine} face="bg" />
-        </View>
-      ) : (
-        <View style={{ height: area, marginTop: 8, alignItems: 'center', justifyContent: 'flex-end' }}>
-          {chip ? (
-            <View style={{ position: 'absolute', top: 8, left: 0, right: 0, alignItems: 'center' }}>
-              <SpeechChip text={chip} />
-            </View>
-          ) : null}
-          <ClioOnShelf
-            mood={t.phase === 'focus' && !paused ? 'focused' : 'neutral'}
-            width={t.phase === 'focus' ? clioSize.focus : clioSize.timer}
-            tier={t.phase === 'focus' && !paused ? 'focus' : 'ambient'}
-            shelfW={SHELF_W.timer}
-          />
-        </View>
-      )}
+      <View style={{ height: area, marginTop: 8 }}>
+        <Animated.View pointerEvents="none" style={{
+          position: 'absolute', top: 0, bottom: 0, left: pad.screen, right: pad.screen, opacity: panel,
+          borderRadius: radius.lg, backgroundColor: palette.bookFace, borderWidth: border, borderColor: palette.bookBorder,
+        }} />
+        <BookStack
+          mode={resting ? 'rest' : 'stack'}
+          books={books}
+          plannedBooks={planned}
+          seed={t.roundStartedAt ?? 0}
+          clioMood={mood}
+          clioWidth={t.phase === 'idle' ? clioSize.timer : clioSize.focus}
+          tier={tier}
+          area={area}
+          shelfW={resting ? SHELF_W.rest : SHELF_W.timer}
+          shelfColor={resting ? 'bookBorder' : 'line'}
+          shelfBottom={resting ? REST_PAD + chipH + REST_GAP : 0}
+          live={live}
+          onNewBook={books > 1 ? pop : undefined}
+        />
+        {resting ? (
+          <FadeIn show={showPanel} delay={400} appear={appear}
+            style={{ position: 'absolute', left: pad.screen, right: pad.screen, bottom: REST_PAD, alignItems: 'center' }}
+            onLayout={(e) => setChipH(Math.round(e.nativeEvent.layout.height))}>
+            <SpeechChip text={t.phase === 'long_rest' ? copy.timer.longRestLine : restLine} face="bg" />
+          </FadeIn>
+        ) : null}
+        {chip ? (
+          <View style={{ position: 'absolute', top: 8, left: 0, right: 0, alignItems: 'center' }}>
+            <SpeechChip text={chip} />
+          </View>
+        ) : null}
+      </View>
 
       <View style={{ alignItems: 'center', gap: 8, paddingTop: 22 }} accessible accessibilityLabel={timerA11y}>
         <TimerDigits text={mmss(remaining)} />
@@ -97,26 +168,32 @@ export default function Timer() {
           <ProgressBar value={progress} width={BAR_W} />
         </View>
       </View>
+      <View accessibilityLiveRegion="polite" style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }}>
+        <T v="note">{announce}</T>
+      </View>
 
       <View style={{ flex: 1 }} />
 
       {t.phase === 'idle' ? (
-        <View style={{ paddingHorizontal: 24, paddingBottom: pad.ctaBottom }}>
+        <FadeIn key="idle" rise={false} duration={200} delay={300} appear={appear}
+          style={{ paddingHorizontal: 24, paddingBottom: pad.ctaBottom }}>
           <Button label={copy.timer.start} onPress={() => useTimer.getState().start(now())} />
-        </View>
-      ) : t.phase === 'focus' ? (
-        <View style={{ paddingHorizontal: 24, paddingBottom: pad.ctaBottom, alignItems: 'center', gap: 16 }}>
+        </FadeIn>
+      ) : focusing ? (
+        <FadeIn key="focus" rise={false} duration={200} delay={200} appear={appear}
+          style={{ paddingHorizontal: 24, paddingBottom: pad.ctaBottom, alignItems: 'center', gap: 16 }}>
           <RoundIconButton
             icon={paused ? PlayIcon : PauseIcon}
             label={paused ? copy.a11y.resume : copy.a11y.pause}
             onPress={() => (paused ? useTimer.getState().resume(now()) : useTimer.getState().pause(now()))}
           />
           <QuietLink label={copy.timer.giveUp} onPress={() => setGiveUpOpen(true)} />
-        </View>
+        </FadeIn>
       ) : (
-        <View style={{ paddingHorizontal: 24, paddingBottom: 52, alignItems: 'center' }}>
+        <FadeIn key="rest" rise={false} duration={200} delay={200} appear={appear}
+          style={{ paddingHorizontal: 24, paddingBottom: 52, alignItems: 'center' }}>
           <QuietLink label={copy.timer.skipRest} onPress={() => useTimer.getState().skipRest(now())} />
-        </View>
+        </FadeIn>
       )}
 
       <GiveUpSheet

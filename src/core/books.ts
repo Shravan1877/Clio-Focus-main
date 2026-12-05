@@ -78,3 +78,25 @@ export function toppleLayout(seed: number, n: number, shelfW: number): FallenBoo
 // Stack area height by screen height (§7.1): small phones 240, large 340.
 export const stackAreaFor = (screenH: number) =>
   screenH < 700 ? STACK_AREA.small : screenH >= 900 ? STACK_AREA.large : STACK_AREA.normal;
+
+export interface PlacedBook extends BookSpec {
+  y: number;       // bottom edge, height above the shelf line
+  h: number;
+  edge: number;
+  radius: number;
+}
+
+// Books stacked upward from the shelf with no gap (§10.22), plus the stack's height.
+export function placeBooks(seed: number, n: number): { books: PlacedBook[]; height: number } {
+  const m = bookMetrics(n);
+  const books = stackLayout(seed, n).map((b, i) => ({ ...b, y: i * m.h, h: m.h, edge: m.edge, radius: m.radius }));
+  return { books, height: n * m.h };
+}
+
+// T3 (mockup): the stack column and Clio sit side by side, Clio overlapping the column by 10, and the pair is
+// centred over the shelf. Returns the column's centre x and Clio's centre x, from the shelf centre.
+export const LEAN_OVERLAP = 10;
+export function restRow(books: BookSpec[], clioW: number) {
+  const colW = books.reduce((a, b) => Math.max(a, b.w), 0);
+  return { stackX: -(clioW - LEAN_OVERLAP) / 2, clioX: (colW - LEAN_OVERLAP) / 2 };
+}

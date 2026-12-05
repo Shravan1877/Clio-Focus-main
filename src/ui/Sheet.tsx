@@ -1,14 +1,22 @@
 // Bottom sheet (DESIGN §10.21, mockup T6): RN Modal. Scrim fades in 200 ms; the panel comes up with
 // springSheet and leaves in 220 ms easeIn; it follows a drag and closes past 30% of its height or 800 dp/s;
 // tapping the scrim closes it. Panel: bg, top radius 18, 2 line top border, padding 10/24/44, gap 18; handle 40×5.
+// The menu sheet (mockup T7) uses bottom 40 and no gap, with 12 under the handle. Reduce motion: 200 ms fade.
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Modal, PanResponder, Pressable, View } from 'react-native';
+import { useReduceMotion } from '../clio/useReduceMotion';
 import { border, motion, pad, radius, usePalette } from '../theme';
 
 const ease = (b: readonly number[]) => Easing.bezier(b[0], b[1], b[2], b[3]);
 
-export function Sheet({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: ReactNode }) {
+export function Sheet({ visible, onClose, children, bottom = pad.ctaBottom, gap = 18, handleGap = 0, onClosed }: {
+  visible: boolean; onClose: () => void; children: ReactNode; bottom?: number; gap?: number; handleGap?: number;
+  onClosed?: () => void;  // after the close animation (pages open after the sheet is gone, DESIGN §12.7)
+}) {
   const palette = usePalette();
+  const reduceMotion = useReduceMotion();
+  const onClosedRef = useRef(onClosed);
+  onClosedRef.current = onClosed;
   const [mounted, setMounted] = useState(visible);
   const [h, setH] = useState(600);
   const y = useRef(new Animated.Value(1000)).current;
@@ -19,16 +27,27 @@ export function Sheet({ visible, onClose, children }: { visible: boolean; onClos
   useEffect(() => {
     if (visible) {
       setMounted(true);
+      if (reduceMotion) {
+        y.setValue(0);
+        scrim.setValue(0);
+        Animated.timing(scrim, { toValue: 1, duration: 200, useNativeDriver: true }).start();
+        return;
+      }
       y.setValue(hRef.current);
       Animated.parallel([
         Animated.timing(scrim, { toValue: 1, duration: 200, useNativeDriver: true }),
         Animated.spring(y, { toValue: 0, ...motion.springSheet, useNativeDriver: true }),
       ]).start();
     } else if (mounted) {
+      const done = () => { setMounted(false); onClosedRef.current?.(); };
+      if (reduceMotion) {
+        Animated.timing(scrim, { toValue: 0, duration: 200, useNativeDriver: true }).start(done);
+        return;
+      }
       Animated.parallel([
         Animated.timing(scrim, { toValue: 0, duration: 220, easing: ease(motion.easeIn), useNativeDriver: true }),
         Animated.timing(y, { toValue: hRef.current, duration: 220, easing: ease(motion.easeIn), useNativeDriver: true }),
-      ]).start(() => setMounted(false));
+      ]).start(done);
     }
   }, [visible]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -55,11 +74,11 @@ export function Sheet({ visible, onClose, children }: { visible: boolean; onClos
         style={{
           position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: palette.bg,
           borderTopWidth: border, borderColor: palette.line, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg,
-          paddingTop: pad.sheetTop, paddingHorizontal: pad.sheet, paddingBottom: pad.ctaBottom, gap: 18,
-          transform: [{ translateY: y }],
+          paddingTop: pad.sheetTop, paddingHorizontal: pad.sheet, paddingBottom: bottom, gap,
+          opacity: reduceMotion ? scrim : 1, transform: [{ translateY: y }],
         }}
       >
-        <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: radius.mini, backgroundColor: palette.lineStrong }} />
+        <View style={{ alignSelf: 'center', width: 40, height: 5, borderRadius: radius.mini, backgroundColor: palette.lineStrong, marginBottom: handleGap }} />
         {children}
       </Animated.View>
     </Modal>

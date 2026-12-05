@@ -1,4 +1,4 @@
-// T4 round done (CLAUDE.md 17, mockup T4). Phase 2: the stack area is the shelf with Clio on it.
+// T4 round done (CLAUDE.md 17, mockup T4): the finished stack (same seed as T2) with clio_excited on top.
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -15,7 +15,8 @@ import { clioSize, pad } from '../src/theme';
 import { AppTopBar } from '../src/ui/AppTopBar';
 import { Button } from '../src/ui/Button';
 import { Card } from '../src/ui/Card';
-import { ClioOnShelf } from '../src/ui/ClioOnShelf';
+import { FadeIn } from '../src/ui/FadeIn';
+import { BookStack } from '../src/ui/BookStack';
 import { ProgressBar } from '../src/ui/ProgressBar';
 import { QuietLink } from '../src/ui/QuietLink';
 import { Screen } from '../src/ui/Screen';
@@ -49,42 +50,46 @@ export default function Done() {
 
   const next = async () => {
     await useTimer.getState().clearPending(now(), r.goalJustWon ? 'goal-won' : undefined);
-    router.replace('/');
+    router.dismissTo('/');
   };
   const doneForNow = async () => {
     await useTimer.getState().clearPending(now());
     await useTimer.getState().doneForNow(now());
-    router.replace('/');
+    router.dismissTo('/');
   };
 
   return (
     <Screen>
       <AppTopBar now={clock} />
-      <View style={{ height: STACK_AREA_DONE, alignItems: 'center', justifyContent: 'flex-end' }}>
-        <ClioOnShelf mood="excited" width={clioSize.timer} tier="ambient" shelfW={SHELF_W.timer} intro />
-      </View>
+      <BookStack mode="stack" books={r.books} plannedBooks={r.books} seed={r.seed} clioMood="excited"
+        clioWidth={clioSize.timer} tier="ambient" intro area={STACK_AREA_DONE} shelfW={SHELF_W.timer} />
 
-      <View style={{ paddingTop: 18, paddingHorizontal: 24, gap: 6 }}>
+      <FadeIn delay={200} style={{ paddingTop: 18, paddingHorizontal: 24, gap: 6 }}>
         <T v="h1" center>{fill(copy.done.headline, { mins: mins(r.minutes) })}</T>
         {r.line ? <T v="body" color="inkSoft" center>{r.line}</T> : null}
-      </View>
+      </FadeIn>
 
       <View style={{ flexDirection: 'row', gap: 12, paddingTop: 18, paddingHorizontal: pad.screen }}>
-        <Card style={{ flex: 1 }}>
-          <T v="label" color="inkMuted">{copy.done.today}</T>
-          <T v="stat">{dur(todayS)}</T>
-        </Card>
-        {goal ? (
-          <Card style={{ flex: 1 }} gap={8}>
-            <T v="label" color="inkMuted">{copy.done.winGoal}</T>
-            <ProgressBar value={goal.done / goal.target} animate />
-            <T v="label">{fill(copy.done.goalProgress, { done: fmtH(goal.done), target: fmtH(goal.target) })}</T>
+        <FadeIn delay={320} style={{ flex: 1 }}>
+          <Card style={{ flex: 1 }}>
+            <T v="label" color="inkMuted">{copy.done.today}</T>
+            <T v="stat">{dur(todayS)}</T>
           </Card>
+        </FadeIn>
+        {goal ? (
+          <FadeIn delay={380} style={{ flex: 1 }}>
+            <Card style={{ flex: 1 }} gap={8}>
+              <T v="label" color="inkMuted">{copy.done.winGoal}</T>
+              <ProgressBar value={goal.done / goal.target} animate />
+              <T v="label">{fill(copy.done.goalProgress, { done: fmtH(goal.done), target: fmtH(goal.target) })}</T>
+            </Card>
+          </FadeIn>
         ) : null}
       </View>
 
       <View style={{ flex: 1 }} />
-      <View style={{ paddingHorizontal: 24, paddingBottom: pad.ctaBottomNote, alignItems: 'center', gap: 16 }}>
+      <FadeIn delay={600} duration={200} rise={false}
+        style={{ paddingHorizontal: 24, paddingBottom: pad.ctaBottomNote, alignItems: 'center', gap: 16 }}>
         <View style={{ alignSelf: 'stretch' }}>
           <Button label={copy.done.next} onPress={next} />
         </View>
@@ -94,7 +99,7 @@ export default function Done() {
             <T v="note" color="inkMuted">{copy.done.clionaLine}</T>
           </Pressable>
         ) : null}
-      </View>
+      </FadeIn>
     </Screen>
   );
 }

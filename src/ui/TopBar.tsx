@@ -1,6 +1,6 @@
 // h56, padding 0/20, three columns (1fr auto 1fr). Left: menu IconButton. Centre: subject chip.
 // Right: today chip (8 teal dot + "{dur} today"; at zero "nothing yet today" with a line-strong dot).
-// PHASE 3: the menu button and subject chip open their sheets; the today chip opens /stats.
+// AppTopBar wires the menu button (T7), the subject chip (T6) and the today chip (/stats).
 import { View } from 'react-native';
 import { copy, fill } from '../copy';
 import { dur } from '../core/format';

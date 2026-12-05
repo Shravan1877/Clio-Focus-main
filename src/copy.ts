@@ -27,7 +27,7 @@ export const copy = {
           excuse: 'it was a call, i swear', excuseNote: 'works once per session',
           gaveUpLine: 'you gave up. at least you were honest about it.' },
   subjects: { title: 'what are you on?', new: '+ new subject', placeholder: 'subject name', use: 'use {name}',
-              rename: 'rename', delete: 'delete' },
+              rename: 'rename', delete: 'delete', cancel: 'cancel' },
   menu: { stats: 'stats', goals: 'goals', settings: 'settings', clio: 'talk to clio' },
   stats: { title: 'stats', week: 'week', month: 'month', all: 'all', when: 'when you actually focus',
            longest: 'longest stretch', totalWeek: 'this week', totalMonth: 'this month', totalAll: 'all time',
@@ -50,7 +50,7 @@ export const copy = {
     replace: 'replace', cancel: 'cancel', importFailed: "that file didn't work. nothing changed.",
   },
   a11y: { menu: 'menu', subject: 'subject: {name}', pause: 'pause', resume: 'resume',
-          timer: '{label}, {m} minutes {s} seconds left' },
+          timer: '{label}, {m} minutes {s} seconds left', book: 'book {n} of {total}' },
   days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'],
   months: ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'],
 };

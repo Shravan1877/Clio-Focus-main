@@ -129,7 +129,7 @@ Android: `targetSdkVersion` must be 36 or higher (Google Play rule since 31 Aug 
    │  ├─ registry.ts  segments.ts (pure)  ClioStage.tsx  ClioAnim.tsx  ClioStill.tsx  useReduceMotion.ts
    │  └─ __tests__/segments.test.ts
    └─ ui/
-      ├─ T.tsx  icons.tsx  useClock.ts  AppTopBar.tsx  ClioOnShelf.tsx (Phase 2 only)
+      ├─ T.tsx  icons.tsx  useClock.ts  AppTopBar.tsx  FadeIn.tsx
       ├─ Screen.tsx  TealScreen.tsx  Button.tsx  QuietLink.tsx  IconButton.tsx  RoundIconButton.tsx
       ├─ Card.tsx  ChoiceCard.tsx  CheckBadge.tsx  IconTile.tsx  InfoChip.tsx  SpeechChip.tsx  SpeechCard.tsx  SubjectChip.tsx
       ├─ ProgressBar.tsx  Segmented.tsx  Field.tsx  Stepper.tsx  SelectRow.tsx  Toggle.tsx  Sheet.tsx  BackHeader.tsx

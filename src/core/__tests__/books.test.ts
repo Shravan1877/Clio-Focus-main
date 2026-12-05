@@ -1,5 +1,5 @@
 import { BOOK_W } from '../../config';
-import { bookMetrics, stackAreaFor, stackLayout, toppleLayout } from '../books';
+import { bookMetrics, placeBooks, restRow, stackAreaFor, stackLayout, toppleLayout } from '../books';
 
 describe('books', () => {
   test('stackLayout: widths 142–176 step 2, neighbours ≥ 8 apart, offsets ±2…±8 with alternating signs', () => {
@@ -50,5 +50,21 @@ describe('books', () => {
     expect(stackAreaFor(667)).toBe(240);
     expect(stackAreaFor(844)).toBe(300);
     expect(stackAreaFor(932)).toBe(340);
+  });
+
+  test('placeBooks: stacked from the shelf with no gap; compressed above 6', () => {
+    const five = placeBooks(9, 5);
+    expect(five.books.map((b) => b.y)).toEqual([0, 26, 52, 78, 104]);
+    expect(five.height).toBe(130);
+    const eight = placeBooks(9, 8);
+    expect(eight.books[7].y).toBe(7 * 19);
+    expect(eight.height).toBe(8 * 19);
+    expect(placeBooks(9, 0)).toEqual({ books: [], height: 0 });
+  });
+
+  test('restRow: column and Clio side by side, overlapping 10, centred together (mockup T3)', () => {
+    const books = [{ w: 164, x: 2 }, { w: 148, x: -6 }, { w: 158, x: 6 }];
+    // row = 164 + 120 − 10 = 274 wide: column centre −137 + 82 = −55, Clio centre −137 + 154 + 60 = 77
+    expect(restRow(books, 120)).toEqual({ stackX: -55, clioX: 77 });
   });
 });
