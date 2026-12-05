@@ -6,7 +6,7 @@
     "@expo-google-fonts/nunito": "^0.4.2",
     "@expo/ui": "~58.0.23",
     "@react-native-community/datetimepicker": "9.2.1",
-    "clio-cosmetics": "file:../../../Clio-Cosmetics/Clio-Cosmetics-Codebase",
+    "clio-cosmetics": "file:./vendor/clio-cosmetics",
     "expo": "~58.0.19",
     "expo-audio": "~58.0.12",
     "expo-build-properties": "~58.0.11",
@@ -63,6 +63,13 @@
   },
   "private": true,
   "jest": {
-    "preset": "jest-expo"
+    "preset": "jest-expo",
+    "testPathIgnorePatterns": [
+      "/node_modules/",
+      "<rootDir>/vendor/"
+    ],
+    "modulePathIgnorePatterns": [
+      "<rootDir>/vendor/"
+    ]
   }
 }

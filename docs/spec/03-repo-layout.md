@@ -6,6 +6,7 @@
 /
 ├─ CLAUDE.md  PHASES.md  DESIGN.md
 ├─ app.json  eas.json  metro.config.js (swaps the cosmetics kit's catalog for ours)  package.json  tsconfig.json  .npmrc
+├─ vendor/clio-cosmetics/    the cosmetics kit, vendored (installed as file:./vendor/clio-cosmetics; edit here, then npm install)
 ├─ app/
 │  ├─ _layout.tsx            root: fonts, db, hydrate, AppState, notifications, pending-screen router
 │  ├─ index.tsx              T1/T2/T3 timer screen

@@ -1,0 +1,9 @@
+# Everything: LF in the repo.
+* text=auto eol=lf
+
+# Art is stored byte-for-byte. The catalog holds a SHA-256 of each file,
+# so git must never change line endings inside them.
+# (These come after the line above because the last matching line wins.)
+*.svg binary
+*.lottie binary
+*.png binary

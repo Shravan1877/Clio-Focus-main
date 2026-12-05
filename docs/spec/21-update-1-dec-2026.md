@@ -15,8 +15,8 @@
 - **Timer screens show the mood Clio without cosmetics.** Cosmetics never sit on the Lottie Clio.
 
 ### 21.3 Cosmetics (the clio-cosmetics kit)
-- Cosmetics come from the shared kit `clio-cosmetics` (repo: `CLIONA_MAIN/Clio-Cosmetics/Clio-Cosmetics-Codebase`). Read that repo's `CLAUDE.md` section 9 for its API. Don't copy its code; install it.
-- Install it from GitHub at its release tag if one exists; otherwise as a local path dependency to that folder. Log which.
+- Cosmetics come from the shared kit `clio-cosmetics`. **It is vendored in this repo at `vendor/clio-cosmetics/` (decision 6 Dec 2026)**: a copy of the kit repo's working tree (`CLIONA_MAIN/Clio-Cosmetics/Clio-Cosmetics-Codebase`), with no separate hosting and no GitHub tag. Read `vendor/clio-cosmetics/CLAUDE.md` section 9 for its API. App code only imports it from `clio-cosmetics`; never import from `vendor/` directly.
+- `package.json` installs it as `"clio-cosmetics": "file:./vendor/clio-cosmetics"`, and `.npmrc` keeps `install-links=true` (npm copies it into `node_modules` instead of a symlink). **A kit code change means editing `vendor/clio-cosmetics` and then running `npm install` again** so the copy in `node_modules` is refreshed. `tsconfig.json` and jest skip `vendor/` (the kit has its own tests and preview app).
 - Where the kit's Clio shows (the dressed-up Clio, a still body that floats with a hover): the **wardrobe**, the **unlock reveal**, and the share card if added later. Its hover should feel like ClioStage's float tier.
 - Wardrobe entry point: not in the mockup. Add it to the menu sheet (below stats / goals / settings), styled like the other rows, labelled `wardrobe`. Log it.
 - The kit's screens keep the kit's own brand theme unless it clashes badly with Cliocus's paper/night palettes; if it does, pass Cliocus colours through the kit's theme options if it has them, or log it for Sravan.

@@ -1,4 +1,4 @@
-Read: `docs/spec/02-stack-and-packages.md`, `docs/spec/20-donts.md`, `docs/spec/21-update-1-dec-2026.md`, the cosmetics kit's `CLAUDE.md` section 9 (`CLIONA_MAIN/Clio-Cosmetics/Clio-Cosmetics-Codebase/CLAUDE.md`)
+Read: `docs/spec/02-stack-and-packages.md`, `docs/spec/20-donts.md`, `docs/spec/21-update-1-dec-2026.md`, the cosmetics kit's `CLAUDE.md` section 9 (`vendor/clio-cosmetics/CLAUDE.md`, vendored 6 Dec 2026)
 
 ## Phase 8 — Cosmetics kit: wardrobe and unlock reveal
 
