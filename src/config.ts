@@ -1,5 +1,5 @@
 export const APP_NAME = 'cliocus';               // decided. Play listing title: "Cliocus: Focus Timer"
-export const CLIONA_URL = 'https://cliona.app';  // placeholder, Sravan sets this
+export const CLIONA_URL = 'https://www.thecliona.com'; // the official site (Sravan, 6 Dec 2026); terms live there
 export const BOOK_MINUTES = 5;                   // book 1 lands on start, then one every 5 focused minutes
 export const LOCK_WINDOW_MS = 1500;              // screen-off within this of backgrounding = lock
 export const LEAVE_CHECK_DELAY_MS = 1000;        // wait before classifying a background event

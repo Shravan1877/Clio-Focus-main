@@ -117,6 +117,7 @@ export default function SettingsPage() {
 
         <SettingsGroup label={s.about}>
           <SettingsRow first label={s.clioRow} onPress={() => { Linking.openURL(CLIONA_URL); }} />
+          {/* TODO(sravan): privacy policy URL not decided; this path on CLIONA_URL is a placeholder. */}
           <SettingsRow label={s.privacy} onPress={() => { Linking.openURL(`${CLIONA_URL}/timer-privacy`); }} />
           <SettingsRow label={s.version} value={Constants.expoConfig?.version ?? ''} />
         </SettingsGroup>
