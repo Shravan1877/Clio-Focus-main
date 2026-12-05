@@ -101,8 +101,8 @@ export default function Timer() {
   const [chipH, setChipH] = useState(REST_CHIP_H);
 
   const area = stackAreaFor(height);
-  const n = t.roundsDone + 1;
   const total = settings.roundsBeforeLong;
+  const n = Math.min(t.roundsDone + 1, total);   // "long rest after" lowered mid-session: never "round 4 of 3"
   const label =
     t.phase === 'rest' ? fill(copy.timer.restLabel, { n })
     : t.phase === 'long_rest' ? copy.timer.longRestLabel

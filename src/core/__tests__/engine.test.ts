@@ -107,3 +107,17 @@ describe('engine', () => {
     expect(e.excusePassUsed).toBe(false);
   });
 });
+
+// Editing the cycle mid-session (Sravan, 6 Dec 2026): lowering "long rest after" below the rounds already done
+// must not skip the long rest.
+test('long rest after lowered to 3 with 3 rounds done: this (4th) round ends in a long rest', () => {
+  const { state } = advance(focusAt0({ roundsDone: 3 }), 25 * MIN, { ...S, roundsBeforeLong: 3 });
+  expect(state.phase).toBe('long_rest');
+  expect(state.roundsDone).toBe(0);
+});
+
+test('long rest after raised: no early long rest', () => {
+  const { state } = advance(focusAt0({ roundsDone: 3 }), 25 * MIN, { ...S, roundsBeforeLong: 6 });
+  expect(state.phase).toBe('rest');
+  expect(state.roundsDone).toBe(4);
+});

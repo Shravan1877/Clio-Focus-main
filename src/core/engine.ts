@@ -14,7 +14,8 @@ export const remainingAt = (t: TimerState, at: number) => Math.max(0, t.phasePla
 export const isPaused = (t: TimerState) => t.phase !== 'idle' && t.phaseStartedAt === null;
 export const phaseEndAt = (t: TimerState) =>
   t.phaseStartedAt === null ? null : t.phaseStartedAt + (t.phasePlannedS - t.elapsedBeforeS) * 1000;
-export const nextRestIsLong = (t: TimerState, s: EngineSettings) => (t.roundsDone + 1) % s.roundsBeforeLong === 0;
+// `>=`, not `% === 0`: "long rest after" may be lowered mid-session below the rounds already done
+export const nextRestIsLong = (t: TimerState, s: EngineSettings) => t.roundsDone + 1 >= s.roundsBeforeLong;
 
 // books in a full round: ceil(focus ÷ 5)
 export const plannedBooks = (plannedS: number) => Math.ceil(plannedS / (BOOK_MINUTES * 60));
