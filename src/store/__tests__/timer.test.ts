@@ -47,8 +47,18 @@ jest.mock('../../db/settings', () => {
     onboarded: true, focusMin: 25, restMin: 5, longRestMin: 15, roundsBeforeLong: 4, graceS: 8, language: 'clean',
     theme: 'system', keepAwake: false, haptics: true, sounds: true, subjectId: 1, clionaLineDay: '',
   };
-  return { DEFAULT_SETTINGS, getSettings: async () => ({ ...DEFAULT_SETTINGS }), setSetting: async () => {} };
+  return {
+    DEFAULT_SETTINGS,
+    // stored as JSON text, as the real repo does
+    getSettings: async () => {
+      const s: Record<string, unknown> = { ...DEFAULT_SETTINGS };
+      for (const [k, v] of Object.entries(mockSavedSettings)) s[k] = JSON.parse(v);
+      return s;
+    },
+    setSetting: async (k: string, v: unknown) => { mockSavedSettings[k] = JSON.stringify(v); },
+  };
 });
+const mockSavedSettings: Record<string, string> = {};
 jest.mock('../../services/lineService', () => ({
   initLines: async () => {},
   line: (bank: string, ctx?: { pct?: number; doneToday?: number; slots?: Record<string, string> }) =>
@@ -60,6 +70,7 @@ const mockCheck = jest.fn(async (_now: number) => {});
 jest.mock('../progress', () => ({ useProgress: { getState: () => ({ check: mockCheck }) } }));
 
 import { useTimer } from '../timer';
+import { useSettings } from '../settings';
 import { ching } from '../../services/sound';
 
 const T0 = new Date(2026, 11, 5, 10, 0, 0).getTime();
@@ -260,4 +271,60 @@ test('a give-up confirm only fails the round it was opened for', async () => {
   expect(store().t.phase).toBe('focus');
   expect(store().t.pending).toBeNull();
   expect(db.sessions[1].outcome).toBe('running');
+});
+
+// Focus length (Sravan, 6 Dec 2026: "T1 always shows 25:00")
+describe('focus length', () => {
+  const settle = async () => { await store().tick(T0); };   // the timer's queue has run everything before it
+  beforeEach(async () => {
+    for (const k of Object.keys(mockSavedSettings)) delete mockSavedSettings[k];
+    await useSettings.getState().load();
+    db.timer = null;
+    await store().hydrate(T0);
+  });
+
+  test('changed while idle: T1 shows 45:00 at once, and after a restart', async () => {
+    await useSettings.getState().update('focusMin', 45);
+    await settle();
+    expect(store().t.phasePlannedS).toBe(45 * 60);
+    await useSettings.getState().load();       // restart: settings, then hydrate
+    await store().hydrate(T0 + 1000);
+    expect(useSettings.getState().settings.focusMin).toBe(45);
+    expect(store().t.phasePlannedS).toBe(45 * 60);
+    await store().start(T0 + 2000);
+    expect(store().t.phasePlannedS).toBe(45 * 60);
+  });
+
+  test('changed during focus: the round keeps its length; the next round uses the new one', async () => {
+    await store().start(T0);
+    await useSettings.getState().update('focusMin', 45);
+    await settle();
+    expect(store().t.phasePlannedS).toBe(25 * 60);
+    await store().tick(T0 + min(25), true);    // round ends → rest
+    await store().clearPending(T0 + min(25));
+    await store().tick(T0 + min(30), true);    // rest ends → T1
+    expect(store().t.phase).toBe('idle');
+    expect(store().t.phasePlannedS).toBe(45 * 60);
+  });
+
+  test('changed during rest: applies from the next focus round (also after skip rest)', async () => {
+    await store().start(T0);
+    await store().tick(T0 + min(25), true);
+    await store().clearPending(T0 + min(25));
+    expect(store().t.phase).toBe('rest');
+    await useSettings.getState().update('focusMin', 15);
+    await settle();
+    await store().skipRest(T0 + min(26));
+    expect(store().t.phasePlannedS).toBe(15 * 60);
+    await store().start(T0 + min(27));
+    expect(store().t.phasePlannedS).toBe(15 * 60);
+  });
+
+  test('changed while T5 is owed (idle with a pending record): T1 behind it shows the new length', async () => {
+    await store().start(T0);
+    await store().giveUp(T0 + 5000);
+    await useSettings.getState().update('focusMin', 50);
+    await settle();
+    expect(store().t.phasePlannedS).toBe(50 * 60);
+  });
 });

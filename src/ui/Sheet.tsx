@@ -8,6 +8,9 @@ import { useReduceMotion } from '../clio/useReduceMotion';
 import { border, motion, pad, radius, usePalette } from '../theme';
 
 const ease = (b: readonly number[]) => Easing.bezier(b[0], b[1], b[2], b[3]);
+// A drag starts past Android's touch slop (~8 dp), not before: at 4 dp a tap that drifted a little was taken from the
+// option row (its press cancelled), so picking e.g. a focus length silently did nothing.
+const DRAG_START = 12;
 
 export function Sheet({ visible, onClose, children, bottom = pad.ctaBottom, gap = 18, handleGap = 0, onClosed }: {
   visible: boolean; onClose: () => void; children: ReactNode; bottom?: number; gap?: number; handleGap?: number;
@@ -54,7 +57,7 @@ export function Sheet({ visible, onClose, children, bottom = pad.ctaBottom, gap 
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   const pan = useRef(PanResponder.create({
-    onMoveShouldSetPanResponder: (_, g) => g.dy > 4 && Math.abs(g.dy) > Math.abs(g.dx),
+    onMoveShouldSetPanResponder: (_, g) => g.dy > DRAG_START && Math.abs(g.dy) > Math.abs(g.dx),
     onPanResponderMove: (_, g) => y.setValue(Math.max(0, g.dy)),
     onPanResponderRelease: (_, g) => {
       if (g.dy > hRef.current * 0.3 || g.vy > 0.8) onCloseRef.current();
