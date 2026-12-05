@@ -4,6 +4,7 @@
 // Counting (decided for now, PHASES Decisions log): hours = focused time of every finished round (failed rounds'
 // minutes count, DESIGN §1.1); sessions = completed rounds; abandoned = a round that failed after grace (`left`)
 // or was given up (`cancelled`); speedrun = an abandoned round with under a minute focused.
+import { copy, fill } from '../copy';
 import type { StreakResult } from './streak';
 import type { SessionRow } from './types';
 
@@ -22,13 +23,20 @@ const HOURS = [1, 10, 50, 100, 500] as const;
 const SESSIONS = [10, 50, 250, 1000] as const;
 const ABANDONS = [[1, 'cliocus_abandon_first'], [10, 'cliocus_abandon_10'], [50, 'cliocus_abandon_50']] as const;
 
+// The counts every achievement is judged on (finished rounds only).
+export function achievementCounts(sessions: SessionRow[]) {
+  const done = sessions.filter((s) => s.outcome !== 'running');
+  return {
+    focusedS: done.reduce((a, s) => a + s.focusedS, 0),
+    completed: done.filter((s) => s.outcome === 'completed').length,
+    abandoned: done.filter((s) => s.outcome === 'left' || s.outcome === 'cancelled'),
+  };
+}
+
 // Every achievement the records earn right now (in ACHIEVEMENT_KEYS order).
 export function earnedAchievements(o: { sessions: SessionRow[]; hitDays: number; streak: StreakResult }): AchievementKey[] {
   const out = new Set<AchievementKey>();
-  const done = o.sessions.filter((s) => s.outcome !== 'running');
-  const focusedS = done.reduce((a, s) => a + s.focusedS, 0);
-  const completed = done.filter((s) => s.outcome === 'completed').length;
-  const abandoned = done.filter((s) => s.outcome === 'left' || s.outcome === 'cancelled');
+  const { focusedS, completed, abandoned } = achievementCounts(o.sessions);
 
   if (o.hitDays > 0) out.add('cliocus_first_daily_goal');
   if (o.streak.best >= STREAK_KEY_DAYS) out.add('cliocus_streak_7');
@@ -43,3 +51,29 @@ export function earnedAchievements(o: { sessions: SessionRow[]; hitDays: number;
 
 // Each key fires once ever: only the ones not on record yet.
 export const newAchievements = (earned: AchievementKey[], have: Set<string>) => earned.filter((k) => !have.has(k));
+
+// What the kit's reveal shows (PHASES 8.3): the clean description unless Clio's language is spicy.
+export function achievementText(key: AchievementKey, language: 'clean' | 'spicy') {
+  const a = copy.achievements[key];
+  return { title: a.title, description: language === 'spicy' && a.spicy ? a.spicy : a.description };
+}
+
+export interface WardrobeGoal { text: string; current?: number; target?: number }
+
+// Goal and progress under each locked wardrobe prize (PHASES 8.4), from the same counts as the achievements.
+// Fail prizes (abandons, speedrun, Rest in Pieces) get no goal: they're jokes, not targets (CLAUDE 21.4).
+export function wardrobeGoals(o: { sessions: SessionRow[]; streak: number }): Partial<Record<AchievementKey, WardrobeGoal>> {
+  const { focusedS, completed } = achievementCounts(o.sessions);
+  const w = copy.wardrobe;
+  const out: Partial<Record<AchievementKey, WardrobeGoal>> = {
+    cliocus_first_daily_goal: { text: w.firstDailyGoal },
+    cliocus_streak_7: { text: fill(w.streak, { n: STREAK_KEY_DAYS }), current: Math.min(o.streak, STREAK_KEY_DAYS), target: STREAK_KEY_DAYS },
+    cliocus_first_freeze: { text: w.freeze },
+  };
+  for (const h of HOURS) {
+    out[`cliocus_hours_${h}`] = { text: h === 1 ? w.hour : fill(w.hours, { n: h }),
+      current: Math.min(Math.floor(focusedS / 3600), h), target: h };
+  }
+  for (const n of SESSIONS) out[`cliocus_sessions_${n}`] = { text: fill(w.rounds, { n }), current: Math.min(completed, n), target: n };
+  return out;
+}

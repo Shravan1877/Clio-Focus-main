@@ -5,7 +5,7 @@
 ```
 /
 ├─ CLAUDE.md  PHASES.md  DESIGN.md
-├─ app.json  eas.json  metro.config.js  package.json  tsconfig.json
+├─ app.json  eas.json  metro.config.js (swaps the cosmetics kit's catalog for ours)  package.json  tsconfig.json  .npmrc
 ├─ app/
 │  ├─ _layout.tsx            root: fonts, db, hydrate, AppState, notifications, pending-screen router
 │  ├─ index.tsx              T1/T2/T3 timer screen
@@ -15,6 +15,7 @@
 │  ├─ goals.tsx              G1
 │  ├─ goal-won.tsx           G2
 │  ├─ settings.tsx           P1
+│  ├─ wardrobe.tsx           the cosmetics kit's <Wardrobe /> (menu sheet)
 │  └─ onboarding/
 │     ├─ hello.tsx           O1
 │     ├─ goals.tsx           O2 (also the goal editor's step 1)
@@ -24,8 +25,11 @@
 │  ├─ clio/clio_*.png          not used by the app (no PNGs, decision 5 Dec 2026)
 │  ├─ lottie/clio_<mood>.lottie        the six masters (Sravan)
 │  ├─ lottie/json/clio_<mood>.json     the same animations as plain Lottie JSON; this is what the app plays
-│  └─ sounds/pop.wav  ching.wav
+│  ├─ sounds/pop.wav  ching.wav
+│  └─ cosmetics/art/<slot>/<file>      art for the 24 Cliocus cosmetics (the only cosmetics art shipped)
 ├─ content/lines.en.json  leave-roasts.en.json
+├─ docs/cosmetics/catalog.cliocus.json  achievements.cliocus.json
+├─ scripts/build-cosmetics-art.mjs   assets/cosmetics/art → src/cosmetics/cosmeticArt.generated.ts
 ├─ modules/screen-state/     local Expo module (Kotlin)
 └─ src/
    ├─ config.ts  theme.ts  copy.ts
@@ -33,12 +37,14 @@
    │  ├─ engine.ts  books.ts  leave.ts  lines.ts  stats.ts  goals.ts  format.ts  types.ts  debugTime.ts  backup.ts
    │  ├─ streak.ts  achievements.ts  uuid.ts
    │  └─ __tests__/engine.test.ts  books.test.ts  lines.test.ts  roasts.test.ts  stats.test.ts  goals.test.ts  format.test.ts
-   │                backup.test.ts  streak.test.ts  achievements.test.ts  uuid.test.ts
+   │                backup.test.ts  streak.test.ts  achievements.test.ts  uuid.test.ts  cosmetics.test.ts
    ├─ db/
    │  ├─ db.ts  migrations.ts
    │  └─ sessions.ts  leaves.ts  goals.ts  subjects.ts  settings.ts  bags.ts  timerState.ts  backup.ts  progress.ts
    ├─ store/timer.ts  store/settings.ts  store/progress.ts  store/__tests__/timer.test.ts
    ├─ services/notifications.ts  services/appState.ts  services/haptics.ts  services/sound.ts  services/lineService.ts  services/achievements.ts
+   ├─ services/cosmetics.ts  (kit start-up, art, reveal hold during focus)  services/__tests__/achievements.test.ts
+   ├─ cosmetics/cosmeticArt.generated.ts   generated, never edited by hand
    ├─ clio/
    │  ├─ registry.ts  segments.ts (pure)  ClioStage.tsx  ClioAnim.tsx  ClioStill.tsx  useReduceMotion.ts
    │  └─ __tests__/segments.test.ts

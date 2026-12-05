@@ -35,6 +35,10 @@ export const SlidersIcon = (p: P) => (
 export const MessageIcon = (p: P) => (
   <Svg {...base(p)}><Path d="M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z" /></Svg>
 );
+// not in the mockup: the wardrobe menu row (PHASES 8.4), a coat hanger in the menu tiles' stroke style
+export const HangerIcon = (p: P) => (
+  <Svg {...base(p)}><Path d="M12 7.5a2 2 0 1 1 2-2" /><Path d="M12 7.5v1.5L3 15.5a1 1 0 0 0 .6 1.8h16.8a1 1 0 0 0 .6-1.8L12 9" /></Svg>
+);
 // O2 choice tiles (mockup): ace exams, better at studies, build a biz, work
 export const CapIcon = (p: P) => (
   <Svg {...base(p)}><Path d="M2.5 9.5L12 5l9.5 4.5L12 14z" /><Path d="M6.5 11.5v4c0 1.6 2.5 3 5.5 3s5.5-1.4 5.5-3v-4" /></Svg>

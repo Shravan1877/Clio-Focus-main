@@ -1,18 +1,19 @@
 // T7 menu sheet (mockup): padding 10/24/40, handle then 12; rows h68, gap 14: icon tile + row label + chevron 20
 // icon-muted, 2 line dividers between rows. stats / goals / settings (teal tiles) open their page after the sheet
-// has closed (DESIGN §12.7); talk to clio (orange tile) opens CLIONA_URL.
+// has closed (DESIGN §12.7); talk to clio (orange tile) opens CLIONA_URL. wardrobe (not in the mockup, PHASES 8.4)
+// sits under settings in the same row style and opens the kit's wardrobe page.
 import { useRef } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CLIONA_URL } from '../../config';
 import { copy } from '../../copy';
 import { border, usePalette } from '../../theme';
-import { ChevronRightIcon, IconComponent, MessageIcon, SlidersIcon, StatsIcon, TargetIcon } from '../icons';
+import { ChevronRightIcon, HangerIcon, IconComponent, MessageIcon, SlidersIcon, StatsIcon, TargetIcon } from '../icons';
 import { IconTile } from '../IconTile';
 import { Sheet } from '../Sheet';
 import { T } from '../T';
 
-type Page = '/stats' | '/goals' | '/settings';
+type Page = '/stats' | '/goals' | '/settings' | '/wardrobe';
 
 export function MenuSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
   const router = useRouter();
@@ -27,6 +28,7 @@ export function MenuSheet({ visible, onClose }: { visible: boolean; onClose: () 
     { label: copy.menu.stats, icon: StatsIcon, onPress: () => open('/stats') },
     { label: copy.menu.goals, icon: TargetIcon, onPress: () => open('/goals') },
     { label: copy.menu.settings, icon: SlidersIcon, onPress: () => open('/settings') },
+    { label: copy.menu.wardrobe, icon: HangerIcon, onPress: () => open('/wardrobe') },
     { label: copy.menu.clio, icon: MessageIcon, tone: 'orange', onPress: () => { onClose(); Linking.openURL(CLIONA_URL); } },
   ];
   return (

@@ -1,8 +1,11 @@
 // Root: fonts → migrate() → settings → timer.hydrate → notification setup → AppState listener → Stack.
 // Watches t.pending and shows that screen (CLAUDE.md 11). Not onboarded yet → O1 (PHASES 4.3).
 // Reduce motion is read once here and on its change event (PHASES 3.7).
+// The cosmetics kit starts first; its provider hosts the unlock reveal, held back during focus (PHASES 8.2, 8.5).
 import { useEffect, useState } from 'react';
+import { Appearance } from 'react-native';
 import { Stack, usePathname, useRouter } from 'expo-router';
+import { CosmeticsProvider } from 'clio-cosmetics';
 import * as SplashScreen from 'expo-splash-screen';
 import {
   useFonts,
@@ -16,12 +19,14 @@ import { now } from '../src/core/debugTime';
 import { initReduceMotion } from '../src/clio/useReduceMotion';
 import { migrate } from '../src/db/migrations';
 import { startAppStateListener } from '../src/services/appState';
+import { initCosmeticsKit, startRevealGate } from '../src/services/cosmetics';
 import { setupNotifications } from '../src/services/notifications';
 import { initSound } from '../src/services/sound';
 import { useSettings } from '../src/store/settings';
 import { useTimer } from '../src/store/timer';
 
 SplashScreen.preventAutoHideAsync();
+initCosmeticsKit();
 
 const ROUTES = { done: '/done', left: '/left', 'goal-won': '/goal-won' } as const;
 const PAGE = { animation: 'slide_from_right', animationDuration: 320 } as const;
@@ -34,6 +39,7 @@ export default function RootLayout() {
   const pathname = usePathname();
   const pending = useTimer((s) => s.t.pending);
   const onboarded = useSettings((s) => s.settings.onboarded);
+  const theme = useSettings((s) => s.settings.theme);
   const [routed, setRouted] = useState(false);   // the first-launch redirect has run
 
   useEffect(() => {
@@ -43,11 +49,15 @@ export default function RootLayout() {
       await useSettings.getState().load();
       await initSound();
       await useTimer.getState().hydrate(now());
+      await startRevealGate().catch(() => {});
       await setupNotifications();
       startAppStateListener();
       setReady(true);
     })();
   }, []);
+
+  // the cosmetics kit's wardrobe and reveal read the system scheme: hand them P1's theme ('auto' = follow the phone)
+  useEffect(() => { Appearance.setColorScheme(theme === 'system' ? 'auto' : theme); }, [theme]);
 
   // after hydrate: not onboarded → O1. The splash stays up until the redirect, so T1 never flashes.
   useEffect(() => {
@@ -67,14 +77,17 @@ export default function RootLayout() {
 
   if (!fonts || !ready) return null;
   return (
-    <Stack screenOptions={{ headerShown: false }}>
-      {/* pages slide in from the right (DESIGN §12.7) */}
-      <Stack.Screen name="stats" options={PAGE} />
-      <Stack.Screen name="goals" options={PAGE} />
-      <Stack.Screen name="settings" options={PAGE} />
-      {/* brand-teal screens: onboarding and the goal editor (one teal layer), G2 */}
-      <Stack.Screen name="onboarding" options={TEAL} />
-      <Stack.Screen name="goal-won" options={TEAL} />
-    </Stack>
+    <CosmeticsProvider>
+      <Stack screenOptions={{ headerShown: false }}>
+        {/* pages slide in from the right (DESIGN §12.7) */}
+        <Stack.Screen name="stats" options={PAGE} />
+        <Stack.Screen name="goals" options={PAGE} />
+        <Stack.Screen name="settings" options={PAGE} />
+        <Stack.Screen name="wardrobe" options={PAGE} />
+        {/* brand-teal screens: onboarding and the goal editor (one teal layer), G2 */}
+        <Stack.Screen name="onboarding" options={TEAL} />
+        <Stack.Screen name="goal-won" options={TEAL} />
+      </Stack>
+    </CosmeticsProvider>
   );
 }

@@ -34,7 +34,8 @@ export const copy = {
           gaveUpLine: 'you gave up. at least you were honest about it.' },
   subjects: { title: 'what are you on?', new: '+ new subject', placeholder: 'subject name', use: 'use {name}',
               rename: 'rename', delete: 'delete' },
-  menu: { stats: 'stats', goals: 'goals', settings: 'settings', clio: 'talk to clio' },
+  menu: { stats: 'stats', goals: 'goals', settings: 'settings', wardrobe: 'wardrobe', clio: 'talk to clio' },
+  // Phase 8: `achievements` (17 × title, clean description, spicy or null) and `wardrobe` (locked-prize goals): see src/copy.ts
   stats: { title: 'stats', week: 'week', month: 'month', all: 'all', when: 'when you actually focus',
            longest: 'longest stretch', totalWeek: 'this week', totalMonth: 'this month', totalAll: 'all time',
            bySubject: 'by subject', others: 'others', shelf: 'the shelf', stacksSoFar: '{n} stacks so far',

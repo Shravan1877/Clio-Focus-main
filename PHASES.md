@@ -52,7 +52,7 @@ Files Sravan puts in the repo before Phase 0: `CLAUDE.md`, `PHASES.md`, `DESIGN.
 - [x] Phase 5 — Stats
 - [x] Phase 6 — Settings and backup
 - [x] Phase 7 — Daily goal, streaks and achievements
-- [ ] Phase 8 — Cosmetics kit: wardrobe and unlock reveal
+- [x] Phase 8 — Cosmetics kit: wardrobe and unlock reveal
 - [ ] Phase 9 — Release prep
 
 ---
@@ -84,6 +84,8 @@ Moved to `docs/phases/starter-line-bank.md`.
 |---|---|---|
 | 2A | GitHub remote URL for this repo | Local git only (`baseline before phase 2` + phase commits); nothing pushed |
 | 2A | Lottie markers per DESIGN §13.3. Delivered files: **neutral** has no markers (needs `loop`, `loop_alt`); **focused** needs `loop_alt`, `hop_crouch`, `hop_air`, `hop_land`; **excited** needs `lean_in`, `lean_loop`, `lean_out`; **flustered** and **unimpressed** need `loop_alt`; **peek** has no markers (needs `in`, `loop`). Files say `intro` / `idle` instead of `in` / `loop`. Canvas is 350×328, not 640×600 (same 16:15 ratio, so fine). | `intro` → `in`, `idle` → `loop`; no loop marker → whole file loops; no hop markers → code-only hop arc (300 ms); no lean markers → T3 plays `loop` while code moves Clio. `segments.test.ts` lists what's missing and will fail (on purpose) when new files arrive, so the list gets updated. |
+| 8 | The kit change (`export { addArt }` in the kit's `src/index.ts`) sits uncommitted in the kit repo next to your own uncommitted changes there. Commit it, or replace it with the kit's `bundle-all` when that's built (kit Phase 8) | Cliocus installs the kit from the local folder with that line in it |
+| 8 | A GitHub remote and tag for clio-cosmetics, so Cliocus can pin `github:<owner>/clio-cosmetics#v1.x` instead of a local path | `file:../../../Clio-Cosmetics/Clio-Cosmetics-Codebase` (needs that folder next to this repo to install) |
 
 ---
 
@@ -131,6 +133,12 @@ Moved to `docs/phases/starter-line-bank.md`.
 | 7 | Dev time-travel (long-press G1's title = +1 day; the streak re-checks): hit the goal 7 days running → streak 7, freezes "1 of 2", `cliocus_streak_7` and `cliocus_first_daily_goal` in the Metro log (`[achievement] …`). Skip a day → the freeze is used (streak carries on, `cliocus_first_freeze`). Reach 8+, skip 2 days with no freeze left → break (`cliocus_streak_break_8` once). Give up a round under a minute → `cliocus_abandon_first` and `cliocus_speedrun_fail`. Each key logs once ever. |
 | 7 | No streak in notifications, no "you'll lose your streak" anywhere. |
 | 7 | Export then import: the streak and achievements come back (backup version 2). An older version 1 file still imports. |
+| 8 | **Make a new dev build** (expo-crypto and the cosmetics kit's Reanimated code are native). |
+| 8 | Fresh install, menu → wardrobe: 7 starter items owned, Sea Bed equipped; the 17 prizes locked, the non-joke ones with their goal and "x of y" bar. No chat items anywhere. Airplane mode from first launch changes nothing (no network at all). |
+| 8 | Hit the daily goal for the first time: the participation trophy reveal plays after the round (over T4), not during it. A reveal earned by leaving shows over T5. Pause mid-round and check no reveal appears. |
+| 8 | Equip / Later on the reveal; equip and unequip in the wardrobe; the look survives a restart. |
+| 8 | The wardrobe and reveal in light and dark (P1 theme set to light, dark and system): do they sit well next to Cliocus's paper/night screens? The kit uses its own fonts (Outfit) and capitalised labels. Say if they clash. |
+| 8 | Clio's language spicy, then earn a prize whose text swears (e.g. 10 hours via dev time): the reveal shows the doc's wording; clean shows the clean line. |
 
 ---
 
@@ -237,6 +245,15 @@ Moved to `docs/phases/starter-line-bank.md`.
 | 7 | Backup goes to version 2 with `streak_events` and `achievements` (hit days can't be rebuilt from sessions once past yesterday); version 1 files still import with those empty | Not listed in Phase 7, but import would otherwise lose the streak |
 | 7 | Streak placement (not in the mockup): T1 appends " · {n}-day streak" to the round label under the digits (T1 only, streak ≥ 1); S1 adds a second row of the existing compact info cards: "streak" ("{n} days") and "freezes held" ("{n} of 2"), the same for every range. G1's daily goal is an info card under the other goals with a chevron, opening P1's pull-down list (`OptionsSheet`, split out of `SelectRow`); P1's row sits at the end of the timer group | In the style of existing chips, rows and cards; on the Review list |
 | 7 | The achievement descriptions' clean/spicy versions are left to Phase 8 (they're only shown in the kit's reveal); `onAchievement` only logs in dev builds for now (`// PHASE 8`) | PHASES 7.4 |
+| 8 | Kit installed as a **local path** dependency (`file:../../../Clio-Cosmetics/Clio-Cosmetics-Codebase`): the kit repo has no remote and no tag. `.npmrc` sets `install-links=true`, so npm copies the kit (its `src` and `assets`) into `node_modules` instead of a symlink: a symlink would let Metro load the kit's own dev copy of React / React Native. A kit code change needs `npm install` again in Cliocus | CLAUDE 21.3; no GitHub tag exists |
+| 8 | Art delivery, option (2): the kit has no app-filtered bundle step (`bundle-all` isn't built). One-line kit change: `export { addArt } from './assets/art'` in the kit's `src/index.ts` (left uncommitted in the kit repo, which has Sravan's own uncommitted changes). `scripts/build-cosmetics-art.mjs` (plain Node, ports the kit's `unzip.ts` / `art.ts`) checks each file's SHA-256 against the catalog and writes `src/cosmetics/cosmeticArt.generated.ts` (21 SVGs as text, 3 backgrounds as Lottie JSON); `addArt(...)` runs right before `initCosmetics` | PHASES 8.1 |
+| 8 | Catalog: the kit reads only its own `assets/catalog.json` (46 items). `metro.config.js` resolves that import, when it comes from inside the kit, to `docs/cosmetics/catalog.cliocus.json` (24 items). The kit's validator accepts it as is. Checked in the exported Android bundle: all 24 ids, none of the 22 chat ids, no Supabase URL | CLAUDE 21.3 "build with that catalog … log how" |
+| 8 | `initCosmetics({ app: 'cliocus', storageBaseUrl: '' })`: the kit's type requires the field; an empty URL makes every online step (catalog fetch, art download, foreground retry) return before any request. No Supabase, no sign-in | Fully offline, decision 1 Dec 2026 (rule 6: closest equivalent) |
+| 8 | Reveals never interrupt focus: the kit plays a reveal as soon as it grants, so `src/services/cosmetics.ts` holds earned keys while `t.phase === 'focus'` (running or paused) and reports them when the phase leaves focus (T4 on a completed round, T5, rest, idle). On every app start all achievements on record are reported again (the kit ignores repeats), so a key earned before the app was killed, or restored by an import, still gets its prize | PHASES 8.5 |
+| 8 | Reveal text: title from the doc; description clean unless Clio's language is spicy at the moment it's reported (the kit stores it then). Clean versions of the four that swear: "…you're paying for it.", "…nobody paid you a cent for it.", "…which is a real medical concern.", "…and a deeply committed one." | Gamification doc note in §5 |
+| 8 | Wardrobe goals for locked prizes: daily goal once, 7 days in a row (current streak / 7), streak freeze, hours (whole focused hours / target), rounds (completed / target). Fail prizes (abandons, speedrun, Rest in Pieces) get no goal, so the kit shows its own "Earn it in Cliocus": they're one-time jokes, not targets | CLAUDE 21.4 tone |
+| 8 | Wardrobe page `app/wardrobe.tsx`: the kit's `<Wardrobe />` inside `Screen` (safe area, status bar), slide-in like the other pages. No BackHeader: the kit has its own title and close. Menu row `wardrobe` under settings, teal tile, new `HangerIcon` in the menu icons' stroke style | Not in the mockup (CLAUDE 21.3) |
+| 8 | The kit's screens keep the kit's own look (Outfit display font, its paper/midnight palette, capitalised labels such as "Wardrobe", "Headwear"). The kit picks light/dark from `useColorScheme()`, so the root layout passes P1's theme on with `Appearance.setColorScheme` ('auto' for system); this also makes Android's own dialogs follow P1's theme | 21.3: no theme options in the kit; a wrong-mode wardrobe would clash |
 
 ---
 
@@ -279,3 +296,7 @@ One line per finished phase or per deviation (format: `YYYY-MM-DD · phase N · 
 - 2026-12-05 · phase 6 · expo-file-system's `File.write` is async in SDK 58 (`await file.write(text)`), and the picked file is read with `new File(uri).text()` (rule 6).
 - 2026-12-05 · phase 5 · RN 0.88's ScrollView ref type is `ScrollViewInstance` (not `ScrollView`); used it for the shelf's `scrollToEnd` (rule 6).
 - 2026-12-05 · phase 7 · done. tsc passes; jest 13 suites, 133 tests green (new: streak, achievements (all 17 + catalog keys), uuid (RFC vectors), backup v2, the timer store's progress hook). `npx expo export --platform android` bundles. Migration 2, `core/streak.ts`, `core/achievements.ts`, `store/progress.ts`, `onAchievement` stub; daily goal on G1 and P1, streak on T1 and S1. On-phone checks are on the Review list.
+- 2026-12-05 · phase 8 · done. tsc passes; jest 15 suites, 141 tests green (new: reveal text clean/spicy, wardrobe goals, the 24 bundled art files, the Metro catalog swap, the achievement sink). `npx expo export --platform android` bundles with the kit. Kit installed from the local folder, `addArt` exported, art script, `initCosmetics` + `CosmeticsProvider`, `reportAchievement` with the copy text, wardrobe page and menu row, reveals held during focus.
+- 2026-12-05 · phase 8 · **A new dev build is needed**: `npx expo install expo-crypto` (the kit's only native peer Cliocus lacked); Reanimated, worklets, svg, sqlite, file-system, font and lottie were already installed. The kit's own deps (fflate, uuid, @expo-google-fonts/outfit) came in with it. Reanimated is imported by the kit only, never by Cliocus code.
+- 2026-12-05 · phase 8 · the kit's own bundled art (5 starter SVGs, 2 background JSONs) is still in the bundle next to ours; the same file names, so ours replace them in `addArt`. Small duplicate, left as is.
+- 2026-12-05 · phase 8 · the kit keeps its own database (`clio_cosmetics.db`: owned items, equipped look, reveals). Cliocus's backup doesn't include it: after an import, prizes come back on the next start (achievements are re-reported) but the equipped look resets to Sea Bed.

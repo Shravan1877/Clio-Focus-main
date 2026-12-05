@@ -66,7 +66,7 @@ Fixed rules:
 
 ## Spec map
 
-Built status follows the ticked phases in `PHASES.md` (Phase 0, Phase 1, Phase 2A, Phase 2, Phase 3, Phase 4, Phase 5, Phase 6, Phase 7).
+Built status follows the ticked phases in `PHASES.md` (Phase 0, Phase 1, Phase 2A, Phase 2, Phase 3, Phase 4, Phase 5, Phase 6, Phase 7, Phase 8).
 
 | § | Topic | File | Built already? |
 |---|---|---|---|
@@ -89,4 +89,4 @@ Built status follows the ticked phases in `PHASES.md` (Phase 0, Phase 1, Phase 2
 | 18 | `src/copy.ts` (write exactly this) | `docs/spec/18-copy.md` | yes |
 | 19 | App config | `docs/spec/19-app-config.md` | yes |
 | 20 | Don'ts | `docs/spec/20-donts.md` | yes (rules, always apply) |
-| 21 | Update · 1 Dec 2026 (read first) | `docs/spec/21-update-1-dec-2026.md` | no (21.1, 21.2, 21.4, 21.5 yes; 21.3 cosmetics is Phase 8) |
+| 21 | Update · 1 Dec 2026 (read first) | `docs/spec/21-update-1-dec-2026.md` | yes |
