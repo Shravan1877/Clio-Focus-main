@@ -15,5 +15,5 @@
 - Never redraw, tint or crop Clio (except the S1 peek window). No mouth. Never mount a Lottie Clio outside `ClioStage`.
 - Don't animate bubbles or deco lines in Lottie, and don't let decoration touch text, cards, buttons or Clio.
 - No network calls except `Linking.openURL` to `CLIONA_URL`.
-- Never mention Cliona anywhere except the two places in `CLAUDE.md` §1.
+- Never mention Cliona anywhere except the three places in `CLAUDE.md` §1.
 - No ads, account prompts, paywalls or streak guilt.

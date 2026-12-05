@@ -83,8 +83,7 @@ Moved to `docs/phases/starter-line-bank.md`.
 
 | Phase | What's needed | Placeholder used |
 |---|---|---|
-| 2A | GitHub remote URL for this repo | Local git only (`baseline before phase 2` + phase commits); nothing pushed |
-| 2A | Lottie markers per DESIGN §13.3. Delivered files: **neutral** has no markers (needs `loop`, `loop_alt`); **focused** needs `loop_alt`, `hop_crouch`, `hop_air`, `hop_land`; **excited** needs `lean_in`, `lean_loop`, `lean_out`; **flustered** and **unimpressed** need `loop_alt`; **peek** has no markers (needs `in`, `loop`). Files say `intro` / `idle` instead of `in` / `loop`. Canvas is 350×328, not 640×600 (same 16:15 ratio, so fine). | `intro` → `in`, `idle` → `loop`; no loop marker → whole file loops; no hop markers → code-only hop arc (300 ms); no lean markers → T3 plays `loop` while code moves Clio. `segments.test.ts` lists what's missing and will fail (on purpose) when new files arrive, so the list gets updated. |
+| 2A | **Later, not blocking release (Sravan, 6 Dec 2026).** Lottie markers per DESIGN §13.3. Delivered files: **neutral** has no markers (needs `loop`, `loop_alt`); **focused** needs `loop_alt`, `hop_crouch`, `hop_air`, `hop_land`; **excited** needs `lean_in`, `lean_loop`, `lean_out`; **flustered** and **unimpressed** need `loop_alt`; **peek** has no markers (needs `in`, `loop`). Files say `intro` / `idle` instead of `in` / `loop`. Canvas is 350×328, not 640×600 (same 16:15 ratio, so fine). | `intro` → `in`, `idle` → `loop`; no loop marker → whole file loops; no hop markers → code-only hop arc (300 ms); no lean markers → T3 plays `loop` while code moves Clio. `segments.test.ts` lists what's missing and will fail (on purpose) when new files arrive, so the list gets updated. |
 | 9 | Privacy policy URL (terms and conditions already live on `https://www.thecliona.com`) | P1's privacy row opens `CLIONA_URL + "/timer-privacy"` (`TODO(sravan)` in `app/settings.tsx`) |
 
 ---
@@ -254,6 +253,15 @@ Moved to `docs/phases/starter-line-bank.md`.
 | 8 | Wardrobe goals for locked prizes: daily goal once, 7 days in a row (current streak / 7), streak freeze, hours (whole focused hours / target), rounds (completed / target). Fail prizes (abandons, speedrun, Rest in Pieces) get no goal, so the kit shows its own "Earn it in Cliocus": they're one-time jokes, not targets | CLAUDE 21.4 tone |
 | 8 | Wardrobe page `app/wardrobe.tsx`: the kit's `<Wardrobe />` inside `Screen` (safe area, status bar), slide-in like the other pages. No BackHeader: the kit has its own title and close. Menu row `wardrobe` under settings, teal tile, new `HangerIcon` in the menu icons' stroke style | Not in the mockup (CLAUDE 21.3) |
 | 8 | The kit's screens keep the kit's own look (Outfit display font, its paper/midnight palette, capitalised labels such as "Wardrobe", "Headwear"). The kit picks light/dark from `useColorScheme()`, so the root layout passes P1's theme on with `Appearance.setColorScheme` ('auto' for system); this also makes Android's own dialogs follow P1's theme | 21.3: no theme options in the kit; a wrong-mode wardrobe would clash |
+| pre-9 | Gamification numbers kept: daily goal default 50 (25/50/75/100/150), a freeze for every 7 hit days (max 2), Rest in Pieces on a break after 8+ days, giving up counts as abandoning, speedrun under 60 s | Sravan, 6 Dec 2026 |
+| pre-9 | Streak placement kept (T1 round-label suffix, S1 info cards), and the vibration and sounds toggles stay in P1 | Sravan, 6 Dec 2026 |
+| pre-9 | "talk to clio" stays in P1's about group; CLAUDE.md §1 and spec 20 now list three Cliona mentions (menu row, T4 note, P1 about row) | Sravan, 6 Dec 2026 |
+| pre-9 | The equipped look resetting to Sea Bed after a backup import is accepted for v1 | Sravan, 6 Dec 2026 |
+| pre-9 | Lottie markers come later; the Waiting on Sravan row stays, marked "later, not blocking release" | Sravan, 6 Dec 2026 |
+| pre-9 | Deferred past v1: the bubble exclusion check, Clio riding the O4 wipe, G2's celebration bubbles, and the T2 → T4 / T4 → T3 / T3 → T1 morphs | Sravan, 6 Dec 2026 |
+| pre-9 | "GitHub remote URL" removed from Waiting on Sravan: the repo is pushed | Sravan, 6 Dec 2026 |
+| pre-9 | `CLIONA_URL` is `https://www.thecliona.com` (the official site, where the terms and conditions live); the privacy policy URL isn't decided (Waiting on Sravan) | Sravan, 6 Dec 2026 |
+| pre-9 | The cosmetics kit is vendored at `vendor/clio-cosmetics` (no separate hosting, no GitHub tag); a kit code change means editing it there and running `npm install` again | Sravan, 6 Dec 2026 |
 
 ---
 

@@ -41,7 +41,7 @@ Fixed rules:
 - Free. No ads, no premium, no in-app purchases, no billing code.
 - No account, no server, no analytics, no crash reporting that sends data. Everything stays on the phone.
 - No AI calls. Every Clio line is pre-written in `content/lines.en.json`, `content/leave-roasts.en.json` or `src/copy.ts`.
-- Cliona is mentioned in exactly two places: the "talk to clio" menu row, and T4's note (first round-done screen of the day only).
+- Cliona is mentioned in exactly three places: the "talk to clio" menu row, T4's note (first round-done screen of the day only), and the "talk to clio" row in P1's about group (Sravan, 6 Dec 2026).
 - Android first. iOS must not be blocked, but iOS-specific work is not in scope.
 
 ### 1.1 Session rules (DESIGN.md §1.1)
