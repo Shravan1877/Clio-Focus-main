@@ -21,7 +21,7 @@
       "expo-router",
       "expo-sqlite",
       "expo-notifications",
-      ["expo-build-properties", { "android": { "targetSdkVersion": 36, "compileSdkVersion": 36 } }],
+      ["expo-build-properties", { "android": { "targetSdkVersion": 36, "compileSdkVersion": 37 } }],
       ["@react-native-community/datetimepicker"]
     ]
   }
