@@ -17,34 +17,48 @@ export function SelectRow<K extends string | number>({ label, options, value, on
   onChange: (k: K) => void;
   first?: boolean;
 }) {
-  const palette = usePalette();
   const [open, setOpen] = useState(false);
   const current = options.find((o) => o.key === value)?.label ?? '';
   return (
     <>
       <SettingsRow label={label} value={current} onPress={() => setOpen(true)} first={first} />
-      <Sheet visible={open} onClose={() => setOpen(false)}>
-        <View style={{ gap: 6, marginTop: 4 }}>
-          <T v="sheetTitle">{label}</T>
-          <View>
-            {options.map((o, i) => {
-              const on = o.key === value;
-              return (
-                <Pressable key={String(o.key)} accessibilityRole="radio" accessibilityState={{ selected: on }}
-                  onPress={() => { if (!on) { selection(); onChange(o.key); } setOpen(false); }}
-                  style={({ pressed }) => ({
-                    height: 50, flexDirection: 'row', alignItems: 'center', gap: 6,
-                    borderTopWidth: i === 0 ? 0 : border, borderTopColor: palette.line,
-                    backgroundColor: pressed ? palette.line : undefined,
-                  })}>
-                  <T v="link" style={{ flex: 1 }}>{o.label}</T>
-                  {on ? <CheckIcon size={18} color={palette.teal500} stroke={2.6} /> : null}
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-      </Sheet>
+      <OptionsSheet visible={open} onClose={() => setOpen(false)} title={label} options={options} value={value} onChange={onChange} />
     </>
+  );
+}
+
+// The pull-down list on its own (also opened from G1's daily goal card).
+export function OptionsSheet<K extends string | number>({ visible, onClose, title, options, value, onChange }: {
+  visible: boolean;
+  onClose: () => void;
+  title: string;
+  options: { key: K; label: string }[];
+  value: K;
+  onChange: (k: K) => void;
+}) {
+  const palette = usePalette();
+  return (
+    <Sheet visible={visible} onClose={onClose}>
+      <View style={{ gap: 6, marginTop: 4 }}>
+        <T v="sheetTitle">{title}</T>
+        <View>
+          {options.map((o, i) => {
+            const on = o.key === value;
+            return (
+              <Pressable key={String(o.key)} accessibilityRole="radio" accessibilityState={{ selected: on }}
+                onPress={() => { if (!on) { selection(); onChange(o.key); } onClose(); }}
+                style={({ pressed }) => ({
+                  height: 50, flexDirection: 'row', alignItems: 'center', gap: 6,
+                  borderTopWidth: i === 0 ? 0 : border, borderTopColor: palette.line,
+                  backgroundColor: pressed ? palette.line : undefined,
+                })}>
+                <T v="link" style={{ flex: 1 }}>{o.label}</T>
+                {on ? <CheckIcon size={18} color={palette.teal500} stroke={2.6} /> : null}
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+    </Sheet>
   );
 }

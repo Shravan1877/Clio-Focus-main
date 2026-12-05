@@ -35,6 +35,27 @@ export const migrations: string[] = [
    CREATE TABLE bags (filter_key TEXT PRIMARY KEY, remaining TEXT NOT NULL, last_shown TEXT);
    CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
    CREATE TABLE timer_state (id INTEGER PRIMARY KEY CHECK (id = 1), json TEXT NOT NULL);`,
+
+  // 2 · Phase 7: streak days, freezes and achievements, one record per event (never totals). Columns follow the
+  // cosmetics kit's record rules (id, app, kind, times, deleted_at, device_id, dirty, local day) so sync can come later.
+  `CREATE TABLE streak_events (
+     id TEXT PRIMARY KEY,
+     app TEXT NOT NULL,
+     kind TEXT NOT NULL CHECK (kind IN ('day_hit','freeze_earned','freeze_used')),
+     local_day TEXT NOT NULL,
+     goal_min INTEGER,
+     created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, deleted_at INTEGER,
+     device_id TEXT NOT NULL, dirty INTEGER NOT NULL DEFAULT 1,
+     UNIQUE (kind, local_day));
+
+   CREATE TABLE achievements (
+     id TEXT PRIMARY KEY,
+     app TEXT NOT NULL,
+     kind TEXT NOT NULL DEFAULT 'achievement',
+     key TEXT NOT NULL UNIQUE,
+     local_day TEXT NOT NULL,
+     created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, deleted_at INTEGER,
+     device_id TEXT NOT NULL, dirty INTEGER NOT NULL DEFAULT 1);`,
 ];
 
 // Runs every migration after PRAGMA user_version, each in a transaction, then bumps the version.

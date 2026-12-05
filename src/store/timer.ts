@@ -21,6 +21,7 @@ import { initLines, line } from '../services/lineService';
 import { notificationsGranted, syncNotifications } from '../services/notifications';
 import { ching } from '../services/sound';
 import { DEFAULT_SETTINGS } from '../db/settings';
+import { useProgress } from './progress';
 import { useSettings } from './settings';
 
 type FocusCompleted = Extract<EngineEvent, { type: 'focusCompleted' }>;
@@ -65,6 +66,11 @@ export const useTimer = create<TimerStore>((set, get) => {
     await saveTimerState(t);
     syncNotifications(t, now);
     set({ t });
+  }
+
+  // Streak days, freezes and achievements (PHASES 7.4). Never lets a failure there break the timer.
+  async function checkProgress(now: number) {
+    await useProgress.getState().check(now).catch(() => {});
   }
 
   async function refreshToday(now: number) {
@@ -115,12 +121,15 @@ export const useTimer = create<TimerStore>((set, get) => {
     const before = get().t;
     const { state, events } = advance(before, now, settings());
     let t = state;
+    let ended = false;
     for (const e of events) {
       if (e.type !== 'focusCompleted') continue;
       t = await onFocusCompleted(t, e, now);
+      ended = true;
       if (live) ching();
     }
     if (t !== before) await commit(t, now);
+    if (ended) await checkProgress(now);
   }
 
   async function handleReturn(now: number) {
@@ -151,6 +160,7 @@ export const useTimer = create<TimerStore>((set, get) => {
     };
     await refreshToday(now);
     await commit({ ...failRound(t, leftAt, s), pending }, now);
+    await checkProgress(now);
   }
 
   return {
@@ -177,6 +187,7 @@ export const useTimer = create<TimerStore>((set, get) => {
       }
       set({ chipLine: chipLine || null, notifGranted: await notificationsGranted() });
       await commit(get().t, now); // opening the app cancels whatever was pending
+      await checkProgress(now);   // a day may have passed: freezes, breaks
       set({ hydrated: true });
     }),
 
@@ -221,6 +232,7 @@ export const useTimer = create<TimerStore>((set, get) => {
       };
       await refreshToday(now);
       await commit({ ...failRound(t, now, settings()), pending }, now);
+      await checkProgress(now);
     }),
 
     skipRest: (now) => run(async () => {

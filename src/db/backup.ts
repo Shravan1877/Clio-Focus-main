@@ -46,17 +46,17 @@ export async function readImportFile(): Promise<ImportPick> {
   }
 }
 
-// Deletes the 5 tables' rows and inserts the file's rows (ids kept) in one transaction, resets the timer and
+// Deletes the 7 tables' rows and inserts the file's rows (ids kept) in one transaction, resets the timer and
 // reloads the stores. On any failure nothing changes and the error line comes back; null = done.
 export async function importAll(data: BackupRows): Promise<string | null> {
   try {
     const db = await getDb();
     await db.withTransactionAsync(async () => {
       // children first, parents last (foreign keys are on)
-      for (const table of ['leaves', 'sessions', 'goals', 'subjects', 'settings'] as const) {
+      for (const table of ['leaves', 'sessions', 'goals', 'subjects', 'settings', 'streak_events', 'achievements'] as const) {
         await db.runAsync(`DELETE FROM ${table}`);
       }
-      for (const table of ['subjects', 'sessions', 'leaves', 'goals', 'settings'] as const) {
+      for (const table of ['subjects', 'sessions', 'leaves', 'goals', 'settings', 'streak_events', 'achievements'] as const) {
         for (const row of data[table]) {
           const cols = BACKUP_TABLES[table].filter((c) => c in row);
           await db.runAsync(

@@ -14,6 +14,7 @@ export const REST_OPTIONS = [3, 5, 10, 15];
 export const LONG_REST_OPTIONS = [10, 15, 20, 30];
 export const LONG_AFTER_OPTIONS = [2, 3, 4, 5, 6];
 export const GRACE_OPTIONS = [5, 8, 15, 30];
+export const DAILY_GOAL_OPTIONS = [25, 50, 75, 100, 150]; // minutes a day (CLAUDE.md 21.4), default 50
 
 export const SUBJECT_MAX = 12;                   // subjects, including "general"
 export const SUBJECT_NAME_MAX = 20;
@@ -35,3 +36,8 @@ export const MAX_FALLEN = 6;
 export const MINI_BOOK = { h: 10, minW: 34, step: 2, kinds: 6, offset: 2 };
 export const SHELF_COL_W = 48;
 export const HOP_AIR_FALLBACK_MS = 300;          // only when a file has no hop_air marker
+
+// Progress records (streak days, freezes, achievements) follow the cosmetics kit's record rules: deterministic
+// UUIDv5 ids under the kit's namespace (its src/constants.ts). NEVER CHANGE IT: it would change every record id.
+export const ID_NAMESPACE = 'd46e442b-3acd-4314-99c6-6dd48ae54f1b';
+export const RECORD_APP = 'cliocus';

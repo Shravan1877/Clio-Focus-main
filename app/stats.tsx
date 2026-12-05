@@ -1,6 +1,6 @@
 // S1 stats (CLAUDE.md 17, DESIGN §11.2 S1, mockup S1). BackHeader → ScrollView (padding 14/20/0, gap 12) that scrolls
 // under the pinned peek: Segmented week | month | all (h36, `chip` text) → heatmap card (padding 14/14, gap 10) →
-// 2 compact info cards (longest stretch · total for the range; gap 2) → by subject (padding 14/16, gap 12; hidden when
+// 2 compact info cards (longest stretch · total for the range; gap 2) → 2 more (streak · freezes held, Phase 7) → by subject (padding 14/16, gap 12; hidden when
 // empty) → the shelf (bleeds off the right edge; title + "{n} stacks so far" on a baseline row).
 // Peek (pinned): a 40 fade to `bg`, then on `bg` (padding 0/20/34) an 84×40 window holding clio_peek 84 (canvas
 // top −6), 2 over a one-line surface card (2 line, radius 18, padding 12/16, `sub` 15/600 centred).
@@ -14,12 +14,14 @@ import { useReduceMotion } from '../src/clio/useReduceMotion';
 import { copy, fill } from '../src/copy';
 import { now } from '../src/core/debugTime';
 import { dur } from '../src/core/format';
+import { FREEZE_MAX } from '../src/core/streak';
 import {
   averageHeatmap, bySubject, heatLevels, heatmap, longest, Range, rangeFrom, shelfDays, total, weakHour,
 } from '../src/core/stats';
 import type { SessionRow } from '../src/core/types';
 import { listSessions } from '../src/db/sessions';
 import { allSubjects } from '../src/db/subjects';
+import { useProgress } from '../src/store/progress';
 import { border, clioSize, motion, radius, usePalette } from '../src/theme';
 import { BackHeader } from '../src/ui/BackHeader';
 import { Card } from '../src/ui/Card';
@@ -86,6 +88,8 @@ export default function Stats() {
   const [range, setRange] = useState<Range>('week');
   const [data, setData] = useState<Data | null>(null);
   const [peekH, setPeekH] = useState(0);
+  const streak = useProgress((s) => s.streak);
+  const freezes = useProgress((s) => s.freezes);
 
   const load = useCallback(async () => {
     const t = now();
@@ -145,6 +149,17 @@ export default function Stats() {
                 <Card compact gap={2} style={{ flex: 1 }}>
                   <T v="label" color="inkMuted">{totalLabel}</T>
                   <T v="stat">{view.total}</T>
+                </Card>
+              </View>
+              {/* streak (Phase 7): two more compact info cards, the same for every range */}
+              <View style={{ flexDirection: 'row', gap: 12 }}>
+                <Card compact gap={2} style={{ flex: 1 }}>
+                  <T v="label" color="inkMuted">{copy.stats.streak}</T>
+                  <T v="stat">{fill(streak === 1 ? copy.units.day : copy.units.days, { n: streak })}</T>
+                </Card>
+                <Card compact gap={2} style={{ flex: 1 }}>
+                  <T v="label" color="inkMuted">{copy.stats.freezes}</T>
+                  <T v="stat">{fill(copy.stats.freezesFmt, { n: freezes, max: FREEZE_MAX })}</T>
                 </Card>
               </View>
               {view.bars.length ? (

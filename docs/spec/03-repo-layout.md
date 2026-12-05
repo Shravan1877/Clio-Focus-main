@@ -30,13 +30,15 @@
 └─ src/
    ├─ config.ts  theme.ts  copy.ts
    ├─ core/                  pure logic, no React Native imports, fully unit-tested
-   │  ├─ engine.ts  books.ts  leave.ts  lines.ts  stats.ts  goals.ts  format.ts  types.ts  debugTime.ts
+   │  ├─ engine.ts  books.ts  leave.ts  lines.ts  stats.ts  goals.ts  format.ts  types.ts  debugTime.ts  backup.ts
+   │  ├─ streak.ts  achievements.ts  uuid.ts
    │  └─ __tests__/engine.test.ts  books.test.ts  lines.test.ts  roasts.test.ts  stats.test.ts  goals.test.ts  format.test.ts
+   │                backup.test.ts  streak.test.ts  achievements.test.ts  uuid.test.ts
    ├─ db/
    │  ├─ db.ts  migrations.ts
-   │  └─ sessions.ts  leaves.ts  goals.ts  subjects.ts  settings.ts  bags.ts  timerState.ts  backup.ts
-   ├─ store/timer.ts  store/settings.ts  store/__tests__/timer.test.ts
-   ├─ services/notifications.ts  services/appState.ts  services/haptics.ts  services/sound.ts  services/lineService.ts
+   │  └─ sessions.ts  leaves.ts  goals.ts  subjects.ts  settings.ts  bags.ts  timerState.ts  backup.ts  progress.ts
+   ├─ store/timer.ts  store/settings.ts  store/progress.ts  store/__tests__/timer.test.ts
+   ├─ services/notifications.ts  services/appState.ts  services/haptics.ts  services/sound.ts  services/lineService.ts  services/achievements.ts
    ├─ clio/
    │  ├─ registry.ts  segments.ts (pure)  ClioStage.tsx  ClioAnim.tsx  ClioStill.tsx  useReduceMotion.ts
    │  └─ __tests__/segments.test.ts

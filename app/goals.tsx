@@ -1,13 +1,14 @@
 // G1 goals (CLAUDE.md 17, mockup G1). BackHeader → padding 20/20/0, gap 22: win goal card (tint, 2 tintBorder,
 // 5 tintEdge, radius 18, padding 18/16, gap 6; bar 10 more above, progress label 2 more) → Clio reply (still 24 +
-// "clio", then a line picked once per open) → other goals as info cards. Primary "change goals" → goal editor.
+// "clio", then a line picked once per open) → other goals as info cards → daily goal card (Phase 7: opens P1's pull-down list). Primary "change goals" → goal editor.
 // Missed (exam date passed, not won): the goal_missed line and "set the next one"; opening it sets missed_seen.
 // Won: "done. you won this one." under the bar and "set the next one".
 // Dev builds: long-press the title → addDays(1) (PHASES 4.6).
 import { useCallback, useState } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { ClioStill } from '../src/clio/ClioStill';
+import { DAILY_GOAL_OPTIONS } from '../src/config';
 import { copy, fill } from '../src/copy';
 import { addDays, now } from '../src/core/debugTime';
 import { dmmm, localDay } from '../src/core/format';
@@ -16,12 +17,16 @@ import type { GoalRow } from '../src/core/types';
 import { activeGoals, setMissedSeen } from '../src/db/goals';
 import { listSessions } from '../src/db/sessions';
 import { line } from '../src/services/lineService';
+import { useProgress } from '../src/store/progress';
+import { useSettings } from '../src/store/settings';
 import { border, clioSize, edge, pad, radius, usePalette } from '../src/theme';
 import { BackHeader } from '../src/ui/BackHeader';
 import { Button } from '../src/ui/Button';
 import { Card } from '../src/ui/Card';
+import { ChevronRightIcon } from '../src/ui/icons';
 import { ProgressBar } from '../src/ui/ProgressBar';
 import { Screen } from '../src/ui/Screen';
+import { OptionsSheet } from '../src/ui/SelectRow';
 import { T } from '../src/ui/T';
 
 const fmtH = (h: number) => String(Math.round(h * 10) / 10);
@@ -32,6 +37,8 @@ export default function Goals() {
   const router = useRouter();
   const palette = usePalette();
   const [v, setV] = useState<View_ | null>(null);
+  const dailyGoalMin = useSettings((s) => s.settings.dailyGoalMin);
+  const [dailyOpen, setDailyOpen] = useState(false);
 
   const load = useCallback(async () => {
     const t = now();
@@ -62,7 +69,7 @@ export default function Goals() {
 
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
-  const devSkip = __DEV__ ? () => { addDays(1); load(); } : undefined;
+  const devSkip = __DEV__ ? () => { addDays(1); load(); useProgress.getState().check(now()); } : undefined;
   const win = v?.win ?? null;
 
   return (
@@ -111,6 +118,20 @@ export default function Goals() {
                 <T v="noteLg" color="inkMuted">{copy.goals.tracking}</T>
               </Card>
             ))}
+
+            {/* daily goal (Phase 7): an info card like the goals above; tap → the pull-down list, as on P1 */}
+            <Pressable accessibilityRole="button" onPress={() => setDailyOpen(true)}
+              accessibilityLabel={`${copy.goals.daily}, ${fill(copy.goals.dailyValue, { v: dailyGoalMin })}`}>
+              {({ pressed }) => (
+                <Card style={[{ flexDirection: 'row', alignItems: 'center', gap: 6 }, pressed && { backgroundColor: palette.line }]}>
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <T v="row">{copy.goals.daily}</T>
+                    <T v="noteLg" color="inkMuted">{fill(copy.goals.dailyValue, { v: dailyGoalMin })}</T>
+                  </View>
+                  <ChevronRightIcon size={18} color={palette.iconMuted} stroke={2.4} />
+                </Card>
+              )}
+            </Pressable>
           </View>
         ) : null}
         <View style={{ flex: 1 }} />
@@ -119,6 +140,9 @@ export default function Goals() {
             onPress={() => router.push('/onboarding/goals?edit=1')} />
         </View>
       </ScrollView>
+      <OptionsSheet visible={dailyOpen} onClose={() => setDailyOpen(false)} title={copy.goals.daily}
+        options={DAILY_GOAL_OPTIONS.map((m) => ({ key: m, label: fill(copy.settings.minFmt, { v: m }) }))}
+        value={dailyGoalMin} onChange={(m) => { useSettings.getState().update('dailyGoalMin', m); }} />
     </Screen>
   );
 }

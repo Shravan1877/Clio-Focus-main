@@ -99,4 +99,6 @@ export interface Settings {
   sounds: boolean;
   subjectId: number;
   clionaLineDay: string;  // YYYY-MM-DD or ''
+  dailyGoalMin: number;   // minutes a day that count a streak day (CLAUDE.md 21.4)
+  deviceId: string;       // made once on first run (progress records' device_id); '' until then
 }

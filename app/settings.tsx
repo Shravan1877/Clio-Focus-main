@@ -1,12 +1,12 @@
 // P1 settings (CLAUDE.md 17, DESIGN §11.2 P1, mockup P1). BackHeader → ScrollView (padding 14/20, gap 14).
-// Groups: timer · clio · screen · your data · about. Changes apply to the next phase (the settings store; a focus
+// Groups: timer (with the daily goal, Phase 7) · clio · screen · your data · about. Changes apply to the next phase (the settings store; a focus
 // length change while idle also resets the ready screen's digits). The notifications row shows only while
 // notifications are off and opens the app's Android settings; it is re-checked on focus and on return to the app.
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Linking, ScrollView } from 'react-native';
 import Constants from 'expo-constants';
 import { useFocusEffect } from 'expo-router';
-import { CLIONA_URL, FOCUS_OPTIONS, GRACE_OPTIONS, LONG_AFTER_OPTIONS, LONG_REST_OPTIONS, REST_OPTIONS } from '../src/config';
+import { CLIONA_URL, DAILY_GOAL_OPTIONS, FOCUS_OPTIONS, GRACE_OPTIONS, LONG_AFTER_OPTIONS, LONG_REST_OPTIONS, REST_OPTIONS } from '../src/config';
 import { copy, fill } from '../src/copy';
 import type { Settings } from '../src/core/types';
 import { exportAll, importAll, readImportFile } from '../src/db/backup';
@@ -84,6 +84,8 @@ export default function SettingsPage() {
           <SelectRow label={s.longRest} options={opts(LONG_REST_OPTIONS, s.minFmt)} value={settings.longRestMin} onChange={set('longRestMin')} />
           <SelectRow label={s.longAfter} options={opts(LONG_AFTER_OPTIONS, s.roundsFmt)} value={settings.roundsBeforeLong}
             onChange={set('roundsBeforeLong')} />
+          <SelectRow label={s.dailyGoal} options={opts(DAILY_GOAL_OPTIONS, s.minFmt)} value={settings.dailyGoalMin}
+            onChange={set('dailyGoalMin')} />
         </SettingsGroup>
 
         <SettingsGroup label={s.clio}>

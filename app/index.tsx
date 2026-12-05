@@ -15,6 +15,7 @@ import { mmss } from '../src/core/format';
 import { useReduceMotion } from '../src/clio/useReduceMotion';
 import { line } from '../src/services/lineService';
 import { pop } from '../src/services/sound';
+import { useProgress } from '../src/store/progress';
 import { useSettings } from '../src/store/settings';
 import { useTimer } from '../src/store/timer';
 import { AppTopBar } from '../src/ui/AppTopBar';
@@ -59,6 +60,7 @@ export default function Timer() {
   const chipLine = useTimer((s) => s.chipLine);
   const excuseLine = useTimer((s) => s.excuseLine);
   const settings = useSettings((s) => s.settings);
+  const streak = useProgress((s) => s.streak);
   const [giveUpOpen, setGiveUpOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const firstRender = useRef(true);
@@ -101,7 +103,9 @@ export default function Timer() {
   const label =
     t.phase === 'rest' ? fill(copy.timer.restLabel, { n })
     : t.phase === 'long_rest' ? copy.timer.longRestLabel
-    : fill(paused ? copy.timer.pausedLabel : copy.timer.focusLabel, { n, total });
+    : fill(paused ? copy.timer.pausedLabel : copy.timer.focusLabel, { n, total })
+      // T1 only: the quiet streak count (Phase 7; not in the mockup, see the Decisions log)
+      + (t.phase === 'idle' && streak > 0 ? fill(copy.timer.streak, { n: streak }) : '');
   const remaining = t.phase === 'idle' ? t.phasePlannedS : remainingAt(t, clock);
   const progress = t.phase === 'idle' ? 0 : Math.min(1, elapsedAt(t, clock) / t.phasePlannedS);
   const timerA11y = fill(copy.a11y.timer, { label, m: Math.floor(remaining / 60), s: remaining % 60 });

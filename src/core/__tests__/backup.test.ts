@@ -12,12 +12,20 @@ const rows = {
     won_at: null, closed_at: null, last_milestone: 25, missed_seen: 0,
   }],
   settings: [{ key: 'focusMin', value: '30' }, { key: 'onboarded', value: 'true' }],
+  streak_events: [{
+    id: 'a', app: 'cliocus', kind: 'day_hit', local_day: '2026-12-05', goal_min: 50, created_at: 1, updated_at: 1,
+    deleted_at: null, device_id: 'd', dirty: 1,
+  }],
+  achievements: [{
+    id: 'b', app: 'cliocus', kind: 'achievement', key: 'cliocus_hours_1', local_day: '2026-12-05', created_at: 1,
+    updated_at: 1, deleted_at: null, device_id: 'd', dirty: 1,
+  }],
 };
 
 describe('backup', () => {
   it('round-trips through JSON', () => {
     const file = buildBackup('cliocus', 123, rows);
-    expect(file).toMatchObject({ app: 'cliocus', version: 1, exportedAt: 123 });
+    expect(file).toMatchObject({ app: 'cliocus', version: 2, exportedAt: 123 });
     expect(parseBackup(JSON.stringify(file))).toEqual(rows);
   });
 
@@ -26,11 +34,17 @@ describe('backup', () => {
     expect(parseBackup(JSON.stringify(file))?.subjects).toEqual([{ id: 1, name: 'general', created_at: 0, archived: 0 }]);
   });
 
+  it('reads a version 1 file (no streak or achievement tables)', () => {
+    const { streak_events: _s, achievements: _a, ...v1 } = buildBackup('cliocus', 1, rows);
+    expect(parseBackup(JSON.stringify({ ...v1, version: 1 }))).toEqual({ ...rows, streak_events: [], achievements: [] });
+  });
+
   it('rejects bad files', () => {
     const ok = buildBackup('cliocus', 1, rows);
     expect(parseBackup('not json')).toBeNull();
     expect(parseBackup('null')).toBeNull();
-    expect(parseBackup(JSON.stringify({ ...ok, version: 2 }))).toBeNull();
+    expect(parseBackup(JSON.stringify({ ...ok, version: 3 }))).toBeNull();
+    expect(parseBackup(JSON.stringify({ ...ok, achievements: undefined }))).toBeNull();
     const { goals: _goals, ...noGoals } = ok;
     expect(parseBackup(JSON.stringify(noGoals))).toBeNull();
     expect(parseBackup(JSON.stringify({ ...ok, sessions: [1] }))).toBeNull();

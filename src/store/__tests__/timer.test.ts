@@ -56,6 +56,8 @@ jest.mock('../../services/lineService', () => ({
 }));
 jest.mock('../../services/notifications', () => ({ syncNotifications: async () => {}, notificationsGranted: async () => true }));
 jest.mock('../../services/sound', () => ({ ching: jest.fn(), pop: jest.fn() }));
+const mockCheck = jest.fn(async (_now: number) => {});
+jest.mock('../progress', () => ({ useProgress: { getState: () => ({ check: mockCheck }) } }));
 
 import { useTimer } from '../timer';
 import { ching } from '../../services/sound';
@@ -70,6 +72,7 @@ beforeEach(async () => {
   db.sessions = []; db.leaves = []; db.timer = null; db.goal = null;
   (ching as jest.Mock).mockClear();
   await store().hydrate(T0);
+  mockCheck.mockClear();
 });
 
 test('start → focus ends live: done screen, ching, rest starts', async () => {
@@ -190,4 +193,28 @@ test('goal check: no win goal → no numbers', async () => {
   await store().tick(T0 + min(25), true);
   const p = store().t.pending;
   expect(p?.screen === 'done' && p.goal).toBeNull();
+});
+
+test('progress check (PHASES 7.4): after a round ends, fails or is given up, and on app open', async () => {
+  await store().start(T0);
+  expect(mockCheck).not.toHaveBeenCalled();
+  await store().tick(T0 + min(10), true);
+  expect(mockCheck).not.toHaveBeenCalled();          // a tick with nothing ending
+  await store().tick(T0 + min(25), true);
+  expect(mockCheck).toHaveBeenLastCalledWith(T0 + min(25));
+  await store().clearPending(T0 + min(26));
+  await store().skipRest(T0 + min(26));
+  mockCheck.mockClear();
+  await store().start(T0 + min(30));
+  await store().markLeft(T0 + min(31));
+  await store().handleReturn(T0 + min(32));
+  expect(mockCheck).toHaveBeenCalledTimes(1);
+  await store().clearPending(T0 + min(33));
+  mockCheck.mockClear();
+  await store().start(T0 + min(40));
+  await store().giveUp(T0 + min(40) + 30_000);
+  expect(mockCheck).toHaveBeenCalledTimes(1);
+  mockCheck.mockClear();
+  await store().hydrate(T0 + min(60));
+  expect(mockCheck).toHaveBeenCalledWith(T0 + min(60));
 });

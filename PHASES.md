@@ -51,7 +51,7 @@ Files Sravan puts in the repo before Phase 0: `CLAUDE.md`, `PHASES.md`, `DESIGN.
 - [x] Phase 4 — Onboarding and goals
 - [x] Phase 5 — Stats
 - [x] Phase 6 — Settings and backup
-- [ ] Phase 7 — Daily goal, streaks and achievements
+- [x] Phase 7 — Daily goal, streaks and achievements
 - [ ] Phase 8 — Cosmetics kit: wardrobe and unlock reveal
 - [ ] Phase 9 — Release prep
 
@@ -126,6 +126,11 @@ Moved to `docs/phases/starter-line-bank.md`.
 | 6 | Turn notifications off in Android settings: back in the app, P1's screen group shows "notifications · off", and tapping it opens the app's Android settings. (The note is on P1, not the timer screen: 2A decision.) Turning them back on hides the row. |
 | 6 | P1 looks like the mockup: group labels, card shells, h42 rows, the inline clean/spicy segmented (pill slides and resizes), the toggle (track and knob 200 ms; vibration and sounds rows aren't in the mockup and copy the keep-awake row). Keep screen awake now works on T2 (Phase 3 item). Theme switch recolours the app. |
 | 6 | The pull-down sheets (focus length, rest, long rest, long rest after, grace, theme): the current option has a teal check; picking one closes the sheet. |
+| 7 | Streak count's look and placement: T1's label under the digits reads "focus · round 1 of 4 · 3-day streak" (only on T1, only with a streak of 1+); S1 has a second row of compact info cards, "streak" (e.g. "3 days") and "freezes held" ("1 of 2"). Neither is in the mockup: say if you want them elsewhere. |
+| 7 | Daily goal on G1 (an info card under the other goals, "daily goal · 50 min a day", tap → pull-down list) and P1 (timer group, "daily goal" row). Changing it on one shows on the other; lowering it below today's minutes counts today at once. |
+| 7 | Dev time-travel (long-press G1's title = +1 day; the streak re-checks): hit the goal 7 days running → streak 7, freezes "1 of 2", `cliocus_streak_7` and `cliocus_first_daily_goal` in the Metro log (`[achievement] …`). Skip a day → the freeze is used (streak carries on, `cliocus_first_freeze`). Reach 8+, skip 2 days with no freeze left → break (`cliocus_streak_break_8` once). Give up a round under a minute → `cliocus_abandon_first` and `cliocus_speedrun_fail`. Each key logs once ever. |
+| 7 | No streak in notifications, no "you'll lose your streak" anywhere. |
+| 7 | Export then import: the streak and achievements come back (backup version 2). An older version 1 file still imports. |
 
 ---
 
@@ -222,6 +227,16 @@ Moved to `docs/phases/starter-line-bank.md`.
 | 6 | A failed import shows `settings.importFailed` in place of the data note (ink) until the next export/import tap; a failed export (no share sheet) does nothing | No design for errors; keeps it inside the existing card |
 | 6 | The about group keeps "talk to clio" (opens `CLIONA_URL`) as in the mockup, DESIGN and spec 17, although CLAUDE.md §1 lists only two Cliona mentions (menu row, T4 note) | Mockup and DESIGN agree; same label and target as the menu row |
 | 6 | P1 re-reads the notification permission on focus and on return to the app and writes it to the timer store's `notifGranted` | So the row appears after turning notifications off in Android settings |
+| 7 | Open numbers as 21.4 decided: daily goal default 50 (25/50/75/100/150); a freeze per 7 hit days in a streak (the 7th, 14th… day), hold max 2, auto-used on a missed day (the streak carries on without counting that day); Rest in Pieces when a streak of 8+ breaks, once; abandoned = `left` or `cancelled` (so give up also earns Caught Red-Handed); hours = focused time of every finished round, failed ones too; sessions = completed rounds; speedrun = an abandoned round with under 60 s focused | CLAUDE 21.4, Gamification doc §6; Sravan can change |
+| 7 | A day counts when its focused minutes (every finished round, failed ones too, as the today chip counts them) reach the daily goal. A round belongs to the local day it started on, in the offset it was recorded with (`tz_offset_min`). Only today and yesterday are recorded (a round that crosses midnight), so changing the goal never rewrites old days; each hit-day record keeps the goal it was hit with | DESIGN §1.1 "minutes still count toward today and goals"; events, not totals |
+| 7 | Today is never a miss (it isn't over); with today not yet hit the streak shown is the one through yesterday | No loss warnings: the count doesn't drop mid-day |
+| 7 | Freezes held are kept after a break (they're only lost by use, and a break can only happen with none held) | Gamification doc: "never bought", nothing about losing them |
+| 7 | Records follow the kit's rules (`id`, `app`, `kind`, times, `deleted_at`, `device_id`, `dirty`, local day): tables `streak_events` (day_hit / freeze_earned / freeze_used) and `achievements`. Ids are UUIDv5 under the kit's `PROJECT_NAMESPACE` (copied to `ID_NAMESPACE` in `src/config.ts`); achievement ids equal the kit's. UUIDv5 / SHA-1 written in `src/core/uuid.ts` (tested against RFC vectors) since `uuid` isn't in the package list; `deviceId` is a Math.random UUIDv4 kept in settings | Rule 3 (no new packages); kit CLAUDE.md §7 |
+| 7 | Streak and achievement checks live in a small zustand store (`src/store/progress.ts`, its own queue); the timer store calls it after its own commit and swallows its errors, so a progress failure never breaks the timer. Also run after a daily goal change and on G1's dev +1 day | One place; the timer stays safe |
+| 7 | Achievements fire on the leave itself; "it was a call" afterwards doesn't take Caught Red-Handed back | Once ever; Clio saw |
+| 7 | Backup goes to version 2 with `streak_events` and `achievements` (hit days can't be rebuilt from sessions once past yesterday); version 1 files still import with those empty | Not listed in Phase 7, but import would otherwise lose the streak |
+| 7 | Streak placement (not in the mockup): T1 appends " · {n}-day streak" to the round label under the digits (T1 only, streak ≥ 1); S1 adds a second row of the existing compact info cards: "streak" ("{n} days") and "freezes held" ("{n} of 2"), the same for every range. G1's daily goal is an info card under the other goals with a chevron, opening P1's pull-down list (`OptionsSheet`, split out of `SelectRow`); P1's row sits at the end of the timer group | In the style of existing chips, rows and cards; on the Review list |
+| 7 | The achievement descriptions' clean/spicy versions are left to Phase 8 (they're only shown in the kit's reveal); `onAchievement` only logs in dev builds for now (`// PHASE 8`) | PHASES 7.4 |
 
 ---
 
@@ -263,3 +278,4 @@ One line per finished phase or per deviation (format: `YYYY-MM-DD · phase N · 
 - 2026-12-05 · phase 6 · done. tsc passes; jest 10 suites, 92 tests green (new: backup file round-trip and checks). `npx expo export --platform android` bundles. Toggle, SettingsGroup/SettingsRow, SelectRow (pull-down sheet), inline Segmented, ReplaceSheet; P1 with all five groups and the notifications-off row; `src/core/backup.ts` + `src/db/backup.ts` (export via share sheet, import via picker → confirm → one transaction → timer reset → stores reloaded). No package added (expo-file-system, expo-sharing, expo-document-picker, expo-constants were already installed). On-phone checks are on the Review list.
 - 2026-12-05 · phase 6 · expo-file-system's `File.write` is async in SDK 58 (`await file.write(text)`), and the picked file is read with `new File(uri).text()` (rule 6).
 - 2026-12-05 · phase 5 · RN 0.88's ScrollView ref type is `ScrollViewInstance` (not `ScrollView`); used it for the shelf's `scrollToEnd` (rule 6).
+- 2026-12-05 · phase 7 · done. tsc passes; jest 13 suites, 133 tests green (new: streak, achievements (all 17 + catalog keys), uuid (RFC vectors), backup v2, the timer store's progress hook). `npx expo export --platform android` bundles. Migration 2, `core/streak.ts`, `core/achievements.ts`, `store/progress.ts`, `onAchievement` stub; daily goal on G1 and P1, streak on T1 and S1. On-phone checks are on the Review list.
