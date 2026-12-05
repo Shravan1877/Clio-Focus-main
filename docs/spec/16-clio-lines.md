@@ -43,3 +43,10 @@ pickLine(all: Line[], bank: Bank, ctx: LineCtx, bag: BagIO, rng = Math.random): 
 - `lineService` loads `lines.en.json` and `leave-roasts.en.json`, **drops every `bank: "leave"` line from `lines.en.json`** (the starter ones) and joins the rest. So leave lines come only from the roasts file, and `tier` no longer picks them (the leaves-today count still shows in T5's chip).
 - Tone rules for new roasts: lowercase, ≤ 140 chars, roast the effort and never the person, no name-calling, no looks. Swearing only in `spicy`, used inside the sentence as seasoning, never as an insult aimed at the user.
 - Tests (Phase 2A.4a): bucket edges (24 early, 25 mid, 74 mid, 75 late; 0 none, 2 few, 3 many); a roast comes back only for its own group; lines without `pct`/`today` still match any context; bag keys differ per group; and a file check that the roasts file has 50 unique ids, 5+ lines in each of the 9 groups, lowercase text ≤ 140 chars, only the `{minutes}` slot, no slot in early lines, and matching slots between `text` and `spicy`.
+
+## 16.T Lines for tasks (v1.1)
+
+> **v1.1 · Phase 10 (tasks).** Not built until Phase 10 (`docs/phases/phase-10.md`). Until then everything above is what ships. Decisions: Sravan, 6 Dec 2026 (PHASES.md Decisions log).
+
+- **No new bank is required for v1.1.** T4's strike is a fixed copy line (`done.taskStruck`), and TS1's empty state is a fixed copy line (`tasks.emptyLine`); T4's Clio line stays the `complete` / `goal_progress` line.
+- Optional later: a `task_done` bank (1 line on a strike, in place of `complete`) and a `task_added` bank (a chip on TS1 after adding). If Sravan wants them, add the bank names to `Bank` and to 16.1's table, with lines written by Sravan. Not in Phase 10 unless the lines are in the repo.

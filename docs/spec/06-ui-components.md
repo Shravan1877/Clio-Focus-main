@@ -38,3 +38,19 @@ All sizes are dp. Every border is 2 (`border`). "Edge" = a darker `borderBottomW
 | `ShelfRow` | Horizontal ScrollView that bleeds off the right edge. One column per day (48 wide, gap 16): MiniStack → 48×2 `line` shelf → day `T v="shelfDay"` inkMuted (12/800, mockup), gap 6, bottoms aligned. Oldest left; opens scrolled so today is at the right edge. Columns fade up, 30 ms stagger (the last 8 columns; older ones are just there). |
 
 Press feedback everywhere is the edge collapse (or scale .94 on icon buttons). Rows flash `line` for 120 ms. No ripple, no opacity flash. Numbers that change crossfade 200 ms; no rolling counters. Text that enters fades and rises 12, 240 ms `easeOut`.
+
+## 6.T Task components (v1.1)
+
+> **v1.1 · Phase 10 (tasks).** Not built until Phase 10 (`docs/phases/phase-10.md`). Until then everything above is what ships. Decisions: Sravan, 6 Dec 2026 (PHASES.md Decisions log).
+
+Sizes, colours and type come from the TS1 / T6 / T4 mockup once it exists (`docs/tasks-design-brief.md`; CLAUDE.md rule 10). Reuse before adding:
+
+| Component | Use |
+|---|---|
+| `RoundDots` | `●●○○`: `rounds_planned` dots, the first `rounds_done` filled (`teal500` + `teal700` inset, like the progress bar), the rest outlined (`line-strong`). Nothing for a task with no round count. a11y `copy.a11y.dots`. |
+| `TaskRow` | One task on TS1: title (`T v="row"`), RoundDots, goal label under it if the list isn't grouped. Tap selects (open tasks only); long press → delete confirm; a chevron or an edit affordance per the mockup opens `TaskSheet` in edit mode. Struck tasks: title struck through, `inkMuted`. |
+| `TaskSheet` | Add and edit. A `Sheet` with: `Field` (title, max 40), `Segmented` (the user's 1 or 2 goals, kind labels from `goalKinds`; hidden with one goal), `Stepper` (rounds, limits from `plannedRange`, `docs/spec/13-goals.md` 13.T2; hidden when it's null), primary `Button` save, `QuietLink` delete (edit only). |
+| `TaskPicker` | T6, the old `SubjectSheet` renamed (it is "the task sheet" in copy). Chips: "just focus" first, open tasks (with RoundDots inside multi-round chips if the mockup shows them), "+ new task" (opens `TaskSheet` add), quiet link `tasks.manage` → `/tasks`. `SubjectChip` becomes `TaskChip` (same two looks). |
+| `TaskBars` | `SubjectBars` renamed, same look (S1 "by task"). |
+
+Reused as they are: `Sheet`, `Field`, `Stepper`, `Segmented`, `SelectRow`/`OptionsSheet` (if the mockup uses a pull-down for the goal), `Button`, `QuietLink`, `Card`, `BackHeader`, `Screen`, `ClioStill`/`ClioStage` (empty state).

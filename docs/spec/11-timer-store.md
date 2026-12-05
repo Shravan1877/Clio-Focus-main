@@ -40,3 +40,16 @@ Actions (exact behaviour):
 - **`setSubject(id)`**: `setSetting('subjectId', id)`. Allowed in every phase; during focus it also moves the running round to the new subject (`setSessionSubject(sessionId, id)`).
 
 `settings` store (`src/store/settings.ts`): `{ settings, load(), update(key, value) }`. `update` writes the DB and, if the key is `focusMin`, calls the timer store's `applyFocusLength()` (idle only: `t.phasePlannedS = focusMin*60`). Changes apply to the next phase.
+
+## 11.T Tasks in the timer store (v1.1)
+
+> **v1.1 · Phase 10 (tasks).** Not built until Phase 10 (`docs/phases/phase-10.md`). Until then everything above is what ships. Decisions: Sravan, 6 Dec 2026 (PHASES.md Decisions log).
+
+- State: `subjects` → `tasks` (open and done-today, from `listTasks()`); `refreshSubjects` → `refreshTasks`. The current task is the settings key `taskId` (1 = "just focus").
+- `start(now)`: if the current task is struck, deleted or archived, set `taskId = 1` first. `createSession({ startedAt, plannedS, taskId })`: the round carries `task_id`.
+- `setSubject(id)` → `setTask(id)`: `setSetting('taskId', id)`; allowed in every phase; during focus it moves the running round (`setSessionTask`). Only open tasks or 1.
+- `onFocusCompleted(e)` (live, or while the app was closed): `finishSession(…, 'completed', …)` and, when the session's task ≠ 1, `countRound(taskId, e.endedAt)` in the same transaction. The goal check runs after it (13.T). The pending T4 record gets `task: { title, done, planned, struck } | null` (null for "just focus"; `planned` null for a task with no round count). After a strike, leaving T4 sets `taskId = 1` ("next round" and "done for now").
+- Failed rounds (`handleReturn` past grace, `giveUp`): nothing changes for tasks (no round counted, no strike). Their minutes still count toward the goal (13.T). T5 shows no task line.
+- `excuse`: the reopened round keeps its `task_id`; it counts only if it later completes.
+- `hydrate`: `archiveStruckBefore(today)`, then load tasks.
+- Store tests (fake DB): a completed round on a 2-round task → done 1 of 2, no strike; the second → struck, `pending.task.struck`; a left and a given-up round → no change; "just focus" → `pending.task` null; a round moved mid-focus counts for the new task; restart (hydrate) after a strike → the task is struck, and archived the next day.

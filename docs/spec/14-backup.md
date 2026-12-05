@@ -7,3 +7,11 @@
 - Import is two steps (DESIGN §11.2 P1: file picker, then the confirm step): `readImportFile()` picks and checks the file (pure checks in `src/core/backup.ts`), P1 shows the confirm sheet, then `importAll(data)` replaces.
 - `importAll()`: `DocumentPicker.getDocumentAsync({ type: 'application/json', copyToCacheDirectory: true })` → read the file text → parse → check `version` is 1 or 2 and the arrays exist (a version 1 file has no `streak_events` / `achievements`; they import empty) → in one transaction delete those tables' rows and insert the imported rows (keep ids) → reset `timer_state` to `initialState` → reload stores. On any failure, change nothing and return an error string from `copy.ts`.
 - The confirm step is a `Sheet` with title "replace everything?", body "this wipes what's on this phone and loads the file.", primary "replace", quiet link "cancel".
+
+## 14.T Backup version 3 (v1.1)
+
+> **v1.1 · Phase 10 (tasks).** Not built until Phase 10 (`docs/phases/phase-10.md`). Until then everything above is what ships. Decisions: Sravan, 6 Dec 2026 (PHASES.md Decisions log).
+
+- Export `version: 3` with `tasks` (every row, deleted included) in place of `subjects`; sessions carry `task_id`.
+- Import accepts 1, 2 and 3. Versions 1 and 2: `subjects` become `tasks` (`name` → `title`, `goal_kind` NULL, `rounds_planned` NULL, `rounds_done` 0, `done_at` NULL, `updated_at` = `created_at`, `deleted_at` NULL, `device_id` '', `dirty` 1), sessions' `subject_id` → `task_id`, settings `subjectId` → `taskId`. Version 1 still has no streaks or achievements.
+- Pure checks in `src/core/backup.ts` learn the v3 columns; tests: a v3 round-trip, a v2 file and a v1 file both import with their subjects as tasks.

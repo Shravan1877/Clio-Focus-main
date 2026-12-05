@@ -90,3 +90,5 @@ Built status follows the ticked phases in `PHASES.md` (Phase 0, Phase 1, Phase 2
 | 19 | App config | `docs/spec/19-app-config.md` | yes |
 | 20 | Don'ts | `docs/spec/20-donts.md` | yes (rules, always apply) |
 | 21 | Update · 1 Dec 2026 (read first) | `docs/spec/21-update-1-dec-2026.md` | yes |
+
+**v1.1 (Phase 10, tasks):** sections 6, 8, 11, 13, 14, 16, 17 and 18 end with a `.T` subsection (tasks replace subjects). Those subsections are **not built** until Phase 10; ignore them in earlier phases. The design brief for the TS1 mockup is `docs/tasks-design-brief.md`.

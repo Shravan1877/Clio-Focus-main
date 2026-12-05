@@ -71,3 +71,25 @@ export const fill = (s: string, v: Record<string, string | number>) =>
 `src/core/format.ts`: `mmss(s)` → "25:00" (60 min shows "60:00"); `dur(s)` → "52 min" under 1 hour ("0 min" for 0), "1h 05m" otherwise; `mins(n)` → "1 minute", "11 minutes" (digits always, singular at 1); `hour12(h)` → "9 pm", "12 am"; `clock(ms)` → "11:42" (12-hour, no am/pm); `ordinal(n)` → "1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st"; `dmmm(dateStr)` → "12 dec"; `localDay(ms)` → "YYYY-MM-DD".
 
 Copy rules (DESIGN §2.1): all lowercase in source (never lowercased by code; the O1 headline is the signed-off exception). Headlines ≤ 40 characters. Digits for all numbers. No exclamation marks by default, max one per screen. No emoji, hearts or pet names.
+
+## 18.T Tasks copy (v1.1)
+
+> **v1.1 · Phase 10 (tasks).** Not built until Phase 10 (`docs/phases/phase-10.md`). Until then everything above is what ships. Decisions: Sravan, 6 Dec 2026 (PHASES.md Decisions log).
+New and changed keys (drafts in the app's voice: lowercase, dry, Clio is "it"; Sravan can change any). `subjects` is removed; every user-facing "subject" becomes "task".
+
+```ts
+tasks: {
+  title: 'tasks', none: 'just focus', pickTitle: 'what are you on?', use: 'use {name}', add: '+ new task',
+  manage: 'manage tasks', placeholder: 'what are you doing?', newTitle: 'new task', editTitle: 'edit task',
+  goal: 'counts toward', rounds: 'rounds', save: 'save', delete: 'delete task',
+  deleteTitle: 'delete this task?', deleteBody: 'its rounds stay in your stats and goals. the task goes.',
+  deleteConfirm: 'delete', keep: 'keep it',
+  groupDone: 'done', today: 'today', earlier: 'earlier', full: '12 open tasks. finish one first.',
+  emptyTitle: 'no tasks yet.', emptyLine: '"just focus" works too. vague, but it works.',
+},
+menu: { …, tasks: 'tasks' },
+done: { …, taskLine: 'task: {done} of {planned} rounds', taskOne: 'task: {title}', taskStruck: 'struck off: {title}' },
+stats: { …, byTask: 'by task' },           // replaces bySubject
+goals: { …, trackedHours: '{h} hours so far' },
+a11y: { …, task: 'task: {name}', dots: '{done} of {planned} rounds done' },  // replaces a11y.subject
+```

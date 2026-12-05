@@ -86,3 +86,20 @@ BackHeader `settings.title` → ScrollView padding 14/20 (44 at the bottom), gap
 
 ### Haptics (DESIGN §14)
 Primary button release: impact light. Choice card / chip select: selection. Refusal shake: warning. **Book lands: none; never buzz during focus.** Round done (T4): success. Topple (T5): impact light per book, then warning when Clio pops in. Goal won: success when the wipe ends. All off when `settings.haptics` is false.
+
+## 17.T Tasks screens (v1.1)
+
+> **v1.1 · Phase 10 (tasks).** Not built until Phase 10 (`docs/phases/phase-10.md`). Until then everything above is what ships. Decisions: Sravan, 6 Dec 2026 (PHASES.md Decisions log).
+Every size and spacing comes from the TS1 mockup (`design/`; CLAUDE.md rule 10). What's below is behaviour.
+
+- **TS1 `/tasks`** (sub-page, slides in from the right like stats/goals/settings): BackHeader `tasks.title` + an add (+) button. Reached from a new menu row `tasks` (T7, between goals and settings) and from T6's `tasks.manage`.
+  - **Open tasks grouped by goal**: one group per active goal (win goal first, labelled with the goal kind), tasks with `goal_kind` NULL or an inactive kind sit in the win goal's group. Each row: `TaskRow` with RoundDots. Tap → that task becomes the current task (`setTask`), back to the timer (`dismissTo('/')`). Long press → delete confirm (`tasks.deleteTitle` / `deleteBody`, primary `tasks.deleteConfirm`, quiet `tasks.keep`). Edit → `TaskSheet`.
+  - **Done**: "today" (struck today), then "earlier" (archived: struck before today, and archived old subjects). Not selectable; edit can reopen one by raising its rounds.
+  - **Add (+)** → `TaskSheet` add: title, goal (default the win goal), rounds (default 1). At `TASK_OPEN_MAX` open tasks the + shows `tasks.full` instead.
+  - **Empty** (no tasks at all): ClioStill neutral + `tasks.emptyTitle` + `tasks.emptyLine` (a fixed Clio line in copy, not a bank) + primary `tasks.add`.
+- **T1 / T2 / T3**: the top bar chip shows the current task's title (or `tasks.none`), truncated to the chip; tap → T6 `TaskPicker`.
+- **T6 task sheet**: title `tasks.pickTitle` ("what are you on?"), chips, "+ new task", `tasks.manage`. "use {name}" stays.
+- **T4**: when `pending.task` is set, one more line under the Clio line: `done.taskLine` ("task: {done} of {planned} rounds", or `done.taskOne` for a task with no round count) with RoundDots; on a strike, `done.taskStruck` ("struck off: {title}") and the dots all fill. No new screen, no extra button.
+- **T5**: nothing about tasks (no strike, no line).
+- **S1**: "by subject" → `stats.byTask` ("by task"): `byTask()` groups minutes by task, archived and deleted tasks included under their titles; "just focus" is a row like any other.
+- **G1**: the second goal's card line (13.T).
