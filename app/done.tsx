@@ -6,9 +6,6 @@ import { CLIONA_URL, SHELF_W, STACK_AREA_DONE } from '../src/config';
 import { copy, fill } from '../src/copy';
 import { now } from '../src/core/debugTime';
 import { dur, mins } from '../src/core/format';
-import { progressHours } from '../src/core/goals';
-import { winGoal } from '../src/db/goals';
-import { listSessions } from '../src/db/sessions';
 import { success } from '../src/services/haptics';
 import { useTimer } from '../src/store/timer';
 import { clioSize, pad } from '../src/theme';
@@ -32,24 +29,23 @@ export default function Done() {
   const clock = useClock(false);
   const p = pending?.screen === 'done' ? pending : null;
   const [kept, setKept] = useState(p); // keep showing the round while the screen leaves
-  const [goal, setGoal] = useState<{ done: number; target: number } | null>(null);
 
   useEffect(() => { if (p) setKept(p); }, [p]);
-  useEffect(() => {
-    success(); // round done (DESIGN §14)
-    (async () => {
-      const g = await winGoal();
-      if (!g?.targetHours) return;
-      // PHASE 4: the goal check gives the numbers; until then, focused hours since the goal was set
-      setGoal({ done: progressHours(g, await listSessions(g.createdAt, now() + 1)), target: g.targetHours });
-    })();
-  }, []);
+  useEffect(() => { success(); }, []); // round done (DESIGN §14)
 
   const r = p ?? kept;
   if (!r) return <Screen><AppTopBar now={clock} /></Screen>;
 
+  const goal = r.goal ?? null;   // the goal check's numbers (CLAUDE.md 13); none with no win goal
+
   const next = async () => {
-    await useTimer.getState().clearPending(now(), r.goalJustWon ? 'goal-won' : undefined);
+    if (r.goalJustWon) {
+      // the root layout leaves goal-won to this screen while it is open
+      await useTimer.getState().clearPending(now(), 'goal-won');
+      router.replace('/goal-won');
+      return;
+    }
+    await useTimer.getState().clearPending(now());
     router.dismissTo('/');
   };
   const doneForNow = async () => {
@@ -80,8 +76,8 @@ export default function Done() {
           <FadeIn delay={380} style={{ flex: 1 }}>
             <Card style={{ flex: 1 }} gap={8}>
               <T v="label" color="inkMuted">{copy.done.winGoal}</T>
-              <ProgressBar value={goal.done / goal.target} animate />
-              <T v="label">{fill(copy.done.goalProgress, { done: fmtH(goal.done), target: fmtH(goal.target) })}</T>
+              <ProgressBar value={goal.afterH / goal.targetH} from={goal.beforeH / goal.targetH} animate />
+              <T v="label">{fill(copy.done.goalProgress, { done: fmtH(goal.afterH), target: fmtH(goal.targetH) })}</T>
             </Card>
           </FadeIn>
         ) : null}

@@ -7,11 +7,13 @@ import {
   advance, booksAt, booksFor, elapsedAt, endSession, EngineEvent, failRound, initialState, isPaused, plannedBooks,
 } from '../core/engine';
 import { localDay } from '../core/format';
+import { checkGoal, daysLeft, progressHours } from '../core/goals';
 import type { Pending, Settings, TimerState } from '../core/types';
+import { setMilestone, setWon, winGoal } from '../db/goals';
 import { addLeave, countLeavesToday, uncountLastLeave } from '../db/leaves';
 import {
   countCompletedToday, countSessions, createSession, finishSession, focusedToday, getSession, lastFinishedSession,
-  reopenSession, setSessionSubject,
+  listSessions, reopenSession, setSessionSubject,
 } from '../db/sessions';
 import { listSubjects, Subject } from '../db/subjects';
 import { loadTimerState, saveTimerState } from '../db/timerState';
@@ -69,9 +71,32 @@ export const useTimer = create<TimerStore>((set, get) => {
     set({ todayS: await focusedToday(now) });
   }
 
+  // The win goal after a completed round (CLAUDE.md 13): a win, or the next 25/50/75 milestone and its line.
+  async function goalCheck(sessionId: number, now: number) {
+    const none = { numbers: null, milestoneLine: null as string | null, justWon: false };
+    const g = await winGoal();
+    if (!g?.targetHours) return none;
+    const sessions = await listSessions(g.createdAt, now + 1);
+    const afterH = progressHours(g, sessions);
+    const beforeH = progressHours(g, sessions.filter((x) => x.id !== sessionId));
+    const r = checkGoal({ goal: g, doneHBefore: beforeH, doneHAfter: afterH, now });
+    let milestoneLine: string | null = null;
+    if (r.justWon) await setWon(g.id, now);
+    else if (r.milestone) {
+      await setMilestone(g.id, r.milestone as 25 | 50 | 75);
+      const slots: Record<string, string> = {
+        percent: String(r.milestone), hours_left: String(Math.max(0, Math.ceil(g.targetHours - afterH))),
+      };
+      // days_left only for exam goals: lines that use it are skipped for hours goals
+      if (g.targetKind === 'exam_date' && g.targetDate) slots.days_left = String(Math.max(0, daysLeft(g.targetDate, now)));
+      milestoneLine = line('goal_progress', { slots }) || null;
+    }
+    return { numbers: { beforeH, afterH, targetH: g.targetHours }, milestoneLine, justWon: r.justWon };
+  }
+
   async function onFocusCompleted(t: TimerState, e: FocusCompleted, now: number): Promise<TimerState> {
     await finishSession(e.sessionId, 'completed', e.focusedS, e.endedAt);
-    const goal = { milestoneLine: null as string | null, justWon: false }; // PHASE 4: real goal check (CLAUDE.md 13)
+    const goal = await goalCheck(e.sessionId, now);
     const minutes = Math.round(e.focusedS / 60);
     const text = goal.milestoneLine ?? line('complete', { focusMin: e.focusedS / 60, slots: { minutes: String(minutes) } });
     const today = localDay(now);
@@ -80,7 +105,7 @@ export const useTimer = create<TimerStore>((set, get) => {
     await refreshToday(now);
     const pending: Pending = {
       screen: 'done', sessionId: e.sessionId, minutes, books: plannedBooks(e.focusedS),
-      seed: t.roundStartedAt ?? e.endedAt, line: text, goalJustWon: goal.justWon, showClionaLine,
+      seed: t.roundStartedAt ?? e.endedAt, line: text, goalJustWon: goal.justWon, showClionaLine, goal: goal.numbers,
     };
     return { ...t, pending };
   }

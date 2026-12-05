@@ -44,7 +44,7 @@
       ├─ T.tsx  icons.tsx  useClock.ts  AppTopBar.tsx  FadeIn.tsx
       ├─ Screen.tsx  TealScreen.tsx  Button.tsx  QuietLink.tsx  IconButton.tsx  RoundIconButton.tsx
       ├─ Card.tsx  ChoiceCard.tsx  CheckBadge.tsx  IconTile.tsx  InfoChip.tsx  SpeechChip.tsx  SpeechCard.tsx  SubjectChip.tsx
-      ├─ ProgressBar.tsx  Segmented.tsx  Field.tsx  Stepper.tsx  SelectRow.tsx  Toggle.tsx  Sheet.tsx  BackHeader.tsx
+      ├─ ProgressBar.tsx  Segmented.tsx  Field.tsx  Stepper.tsx  SelectRow.tsx  Toggle.tsx  Sheet.tsx  BackHeader.tsx  Onboarding.tsx (OnbTopBar, StepIn)
       ├─ TimerDigits.tsx  TopBar.tsx  BookStack.tsx  MiniStack.tsx  Heatmap.tsx  SubjectBars.tsx  ShelfRow.tsx
       └─ sheets/SubjectSheet.tsx  sheets/MenuSheet.tsx  sheets/GiveUpSheet.tsx
 ```

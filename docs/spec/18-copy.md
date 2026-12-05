@@ -4,7 +4,7 @@
 
 ```ts
 export const copy = {
-  common: { next: 'next', back: 'back', save: 'save' },
+  common: { next: 'next', back: 'back', save: 'save', close: 'close' },
   units: { minute: '{n} minute', minutes: '{n} minutes' },
   goalKinds: { exams: 'ace exams', studies: 'better at studies', biz: 'build a biz', work: 'work' },
   hello: { title: 'Ohh so you wanna focus fr...', sub: "fine. i'll watch. quietly. mostly.", cta: 'ok' },
@@ -12,7 +12,7 @@ export const copy = {
     chip: 'what are we doing this for? pick 1 or 2.', refusal: '1 or 2. i said 1 or 2.',
     title: 'goals', winLabel: 'win goal', hoursTarget: '{h} hours', examTarget: '{h} hours before {date}',
     progress: '{done} of {target}', daysLeft: ' · {d} days left', tracking: 'tracking, no target',
-    change: 'change goals', setNext: 'set the next one', wonNote: 'done. you won this one.',
+    change: 'change goals', setNext: 'set the next one', wonNote: 'done. you won this one.', clio: 'clio',
   },
   win: { title: 'what counts as winning?', sub: 'pick one. you can change it later.', hours: 'hours', exam: 'exam date',
          hoursFmt: '{v} hours', examHoursFmt: '{v} hours before then' },
@@ -55,7 +55,8 @@ export const copy = {
     replace: 'replace', cancel: 'cancel', importFailed: "that file didn't work. nothing changed.",
   },
   a11y: { menu: 'menu', subject: 'subject: {name}', pause: 'pause', resume: 'resume',
-          timer: '{label}, {m} minutes {s} seconds left' },
+          timer: '{label}, {m} minutes {s} seconds left', book: 'book {n} of {total}',
+          less: 'less', more: 'more' },
   days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'],
   months: ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'],
 };

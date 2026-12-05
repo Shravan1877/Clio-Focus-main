@@ -1,5 +1,5 @@
 // Root: fonts → migrate() → settings → timer.hydrate → notification setup → AppState listener → Stack.
-// Watches t.pending and shows that screen (CLAUDE.md 11). Onboarding redirect comes in Phase 4.
+// Watches t.pending and shows that screen (CLAUDE.md 11). Not onboarded yet → O1 (PHASES 4.3).
 // Reduce motion is read once here and on its change event (PHASES 3.7).
 import { useEffect, useState } from 'react';
 import { Stack, usePathname, useRouter } from 'expo-router';
@@ -23,9 +23,9 @@ import { useTimer } from '../src/store/timer';
 
 SplashScreen.preventAutoHideAsync();
 
-// PHASE 4: add '/goal-won' when G2 exists
-const ROUTES = { done: '/done', left: '/left' } as const;
+const ROUTES = { done: '/done', left: '/left', 'goal-won': '/goal-won' } as const;
 const PAGE = { animation: 'slide_from_right', animationDuration: 320 } as const;
+const TEAL = { animation: 'fade', animationDuration: 240 } as const;
 
 export default function RootLayout() {
   const [fonts] = useFonts({ Nunito_500Medium, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black });
@@ -33,6 +33,8 @@ export default function RootLayout() {
   const router = useRouter();
   const pathname = usePathname();
   const pending = useTimer((s) => s.t.pending);
+  const onboarded = useSettings((s) => s.settings.onboarded);
+  const [routed, setRouted] = useState(false);   // the first-launch redirect has run
 
   useEffect(() => {
     initReduceMotion();
@@ -47,15 +49,21 @@ export default function RootLayout() {
     })();
   }, []);
 
+  // after hydrate: not onboarded → O1. The splash stays up until the redirect, so T1 never flashes.
   useEffect(() => {
-    if (fonts && ready) SplashScreen.hideAsync();
-  }, [fonts, ready]);
+    if (!fonts || !ready || routed) return;
+    if (!onboarded && !pathname.startsWith('/onboarding')) router.replace('/onboarding/hello');
+    setRouted(true);
+    requestAnimationFrame(() => { SplashScreen.hideAsync(); });
+  }, [fonts, ready]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (!ready || !pending || pending.screen === 'goal-won') return;
+    if (!ready || !routed || !onboarded || !pending) return;
+    // T4 opens G2 itself when "next round" is tapped
+    if (pending.screen === 'goal-won' && pathname === '/done') return;
     const route = ROUTES[pending.screen];
     if (pathname !== route) router.push(route);
-  }, [ready, pending, pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [ready, routed, onboarded, pending, pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!fonts || !ready) return null;
   return (
@@ -64,6 +72,9 @@ export default function RootLayout() {
       <Stack.Screen name="stats" options={PAGE} />
       <Stack.Screen name="goals" options={PAGE} />
       <Stack.Screen name="settings" options={PAGE} />
+      {/* brand-teal screens: onboarding and the goal editor (one teal layer), G2 */}
+      <Stack.Screen name="onboarding" options={TEAL} />
+      <Stack.Screen name="goal-won" options={TEAL} />
     </Stack>
   );
 }

@@ -2,7 +2,8 @@ export type Phase = 'idle' | 'focus' | 'rest' | 'long_rest';
 
 export type Pending =
   | { screen: 'done'; sessionId: number; minutes: number; books: number; seed: number; line: string;
-      goalJustWon: boolean; showClionaLine: boolean }
+      goalJustWon: boolean; showClionaLine: boolean;
+      goal?: { beforeH: number; afterH: number; targetH: number } | null }   // win goal hours around this round
   | { screen: 'left'; sessionId: number; minutes: number; books: number; seed: number; leftAt: number;
       leavesToday: number; line: string; excuseAvailable: boolean; gaveUp: boolean }
   | { screen: 'goal-won' };
@@ -85,6 +86,7 @@ export interface GoalRow {
 
 export interface Settings {
   onboarded: boolean;
+  helloSeen: boolean;      // O1's pop played (once ever)
   focusMin: number;
   restMin: number;
   longRestMin: number;

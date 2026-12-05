@@ -1,5 +1,5 @@
 // Icons drawn exactly as in the mockup's inline SVGs (24 viewBox, round caps). Colours come from the caller.
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 type P = { size: number; color: string; stroke: number };
 export type IconComponent = (p: P) => React.JSX.Element;
@@ -35,3 +35,31 @@ export const SlidersIcon = (p: P) => (
 export const MessageIcon = (p: P) => (
   <Svg {...base(p)}><Path d="M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z" /></Svg>
 );
+// O2 choice tiles (mockup): ace exams, better at studies, build a biz, work
+export const CapIcon = (p: P) => (
+  <Svg {...base(p)}><Path d="M2.5 9.5L12 5l9.5 4.5L12 14z" /><Path d="M6.5 11.5v4c0 1.6 2.5 3 5.5 3s5.5-1.4 5.5-3v-4" /></Svg>
+);
+export const BookIcon = (p: P) => (
+  <Svg {...base(p)}>
+    <Path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15H7.5A2.5 2.5 0 0 0 5 20.5z" /><Path d="M5 20.5A2.5 2.5 0 0 1 7.5 18H19v3H7.5" />
+  </Svg>
+);
+export const TrendIcon = (p: P) => (
+  <Svg {...base(p)}><Path d="M4 20h16" /><Path d="M5 16l4.5-4.5 3.5 3.5 6-6.5" /><Path d="M15 8.5h4v4" /></Svg>
+);
+export const BriefcaseIcon = (p: P) => (
+  <Svg {...base(p)}>
+    <Rect x={3} y={7} width={18} height={13} rx={3} /><Path d="M9 7V5.5A2.5 2.5 0 0 1 11.5 3h1A2.5 2.5 0 0 1 15 5.5V7" />
+    <Path d="M3 13h18" />
+  </Svg>
+);
+// O3 field and stepper (mockup)
+export const CalendarIcon = (p: P) => (
+  <Svg {...base(p)}>
+    <Rect x={3.5} y={5} width={17} height={15.5} rx={3} /><Path d="M3.5 10h17" /><Path d="M8.5 3v4" /><Path d="M15.5 3v4" />
+  </Svg>
+);
+export const MinusIcon = (p: P) => <Svg {...base(p)}><Path d="M5 12h14" /></Svg>;
+export const PlusIcon = (p: P) => <Svg {...base(p)}><Path d="M12 5v14" /><Path d="M5 12h14" /></Svg>;
+// goal editor close (not in the mockup): an x in the same stroke style
+export const CloseIcon = (p: P) => <Svg {...base(p)}><Path d="M6 6l12 12" /><Path d="M18 6L6 18" /></Svg>;

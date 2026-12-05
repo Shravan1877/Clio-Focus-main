@@ -76,13 +76,17 @@ export const type = {
   clioLine:   [font.w600, 18, 26.1, 0],    // 18 / 1.45
   clioReply:  [font.w500, 16.5, 26.4, 0],  // 16.5 / 1.6
   speech:     [font.w700, 16, null, 0],
+  speechWrap: [font.w700, 16, 21.6, 0],   // 16 / 1.35, O2's speech chip (mockup)
   body:       [font.w600, 16, 23.2, 0],    // 16 / 1.45
   value:      [font.w800, 20, null, 0],    // input and stepper values (tabular)
   row:        [font.w800, 16, null, 0],
   rowValue:   [font.w700, 15, null, 0],    // settings values
   link:       [font.w800, 15, null, 0],
+  cardSub:    [font.w600, 15, 21.75, 0],  // 15 / 1.45, O3/O4 speech card sub (mockup)
+  sub:        [font.w600, 15, null, 0],    // G1 target line, stepper unit (mockup)
   chip:       [font.w800, 14, null, 0],    // subject chip, T5 "left at" chip
   label:      [font.w800, 13, null, 0],
+  noteLg:     [font.w600, 14, null, 0],    // G1 "tracking, no target" (mockup)
   note:       [font.w600, 12, null, 0],
   micro:      [font.w800, 11, null, 0],
 } as const;

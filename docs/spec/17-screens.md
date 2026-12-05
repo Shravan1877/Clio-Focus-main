@@ -20,7 +20,7 @@ G1 → change goals → goal editor (O2 → O3 as a teal modal)
 Status 54 → top bar 56 (back + progress, none on O1) → content centred vertically → CTA pinned. Step change: outgoing content x −24 and fades (200 `easeIn`); incoming from x +24 (240 `easeOut`) at 120; progress → new width (420); bubbles glide to new homes (700). Back mirrors it.
 - **O1 `/onboarding/hello`**: bubbles `o1`. ClioStage neutral 220, float, glow 440, motion lines .40. Clio → 52 → SpeechCard with tail: `hello.title` (`h1card`) / `hello.sub` (`onbSub`). Primary `hello.cta` → `/onboarding/goals`. Entry timeline §12.8 (bubbles in at 200, Clio rises with `springLand` at 240, lines 600, card 840, button 1000). `sound.pop()` the first time O1 ever appears.
 - **O2 `/onboarding/goals`**: bubbles `o2`. No Clio. Top bar: back → O1, ProgressBar `onboarding` 1/3. SpeechChip `goals.chip` → 26 → 2×2 grid of ChoiceCards, gap 12: exams (GraduationCap), studies (BookOpen), biz (TrendingUp), work (Briefcase). Tap toggles; pick 1–2. A 3rd pick shakes that card (warning haptic) and swaps the chip to `goals.refusal` for 2 s; nothing changes. The first pick is the win goal. Primary `common.next`, disabled until one is picked → `/onboarding/win`.
-- **O3 `/onboarding/win`**: bubbles `o3`. Top bar back + progress 2/3. ClioStage neutral 120, float, glow 280. SpeechCard with tail `win.title` / `win.sub` → Segmented `win.hours` | `win.exam` (default hours). Hours: Stepper (`win.hoursFmt`, default 50). Exam: Field with the date (`d mmm`, default today + `EXAM_DEFAULT_DAYS`, min tomorrow) + Stepper (`win.examHoursFmt`, default 60). Primary `common.next`: `replaceGoals` → `/onboarding/notify`.
+- **O3 `/onboarding/win`**: bubbles `o3`. Top bar back + progress 2/3. ClioStage neutral 120, float, glow 280. SpeechCard with tail (padding 20/18/18, gap 14) `win.title` / `win.sub` (`cardSub`, 15) → Segmented (`textV` `link`) `win.hours` | `win.exam` (default hours). Hours: Stepper (`win.hoursFmt`, default 50). Exam: Field with the date (`d mmm`, default today + `EXAM_DEFAULT_DAYS`, min tomorrow) + Stepper (`win.examHoursFmt`, default 60). Primary `common.next`: `replaceGoals` → `/onboarding/notify`.
 - **O4 `/onboarding/notify`**: bubbles `o4`. Top bar back + progress 3/3. ClioStage flustered 240, float, `intro`, glow 480, motion lines .36. SpeechCard `notify.title` / `notify.sub`. Primary `notify.allow` → Android permission prompt → set `onboarded` → wipe to T1 whatever the answer. QuietLink `notify.notNow` → same without asking. Wipe: a paper/night circle grows from the tap point (600 `easeInOut`, leading edge `shadow.wipe`); `clio_neutral` at 100 rides its top edge and drops onto T1's shelf, growing to 130 (`springLand`).
 - **Goal editor** (`/onboarding/goals?edit=1` → `/onboarding/win?edit=1`): a brand-teal modal, the same two screens. Step 1 shows a close IconButton instead of back; no O4; the last button is `common.save` → `/goals`.
 
@@ -66,10 +66,10 @@ Sub-page skeleton: BackHeader `stats.title` → ScrollView (padding 20, gap 14, 
 - `bestHour(map)` = hour with the most minutes summed over days ("9 pm"). `weakHour(map)` = least-focus hour between the first and last hours with focus (needs a span of 3+ hours). `longest(sessions)` = max `focused_s`. `total(sessions)` = sum. `bySubject(sessions)` = top 3 + others.
 
 ### G1 `/goals`
-BackHeader `goals.title` → padding 20, gap 14:
+BackHeader `goals.title` → padding 20/20/0, gap 22 (mockup):
 - Win goal card: `tint`, 2 `tintBorder`, 5 `tintEdge`, radius 18, padding 18/16. `T v="label" inkSoft` `goals.winLabel` → `cardTitle` kind label → `T v="body" inkSoft` target (`goals.hoursTarget` or `goals.examTarget`) → ProgressBar orange (10 above) → `T v="label"` `goals.progress` + (exam) `goals.daysLeft`.
 - Clio reply: ClioStill neutral 24 + `T v="label" inkMuted` "clio", then `T v="clioReply"` a `goal_progress` line (picked once per screen open).
-- Other goals: Cards with `item` kind label + `T v="note" inkMuted` `goals.tracking`.
+- Other goals: Cards with `row` kind label + `T v="noteLg" inkMuted` `goals.tracking` (14, mockup). Win goal target line `T v="sub" inkSoft` (15, mockup).
 - Missed state: the `goal_missed` line replaces the reply; primary becomes `goals.setNext`. Won state (`won_at` set): `goals.wonNote` under the bar; primary `goals.setNext`.
 - Primary `goals.change` → goal editor.
 

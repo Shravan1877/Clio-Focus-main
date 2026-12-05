@@ -46,6 +46,7 @@ Settings keys and defaults (`src/db/settings.ts` returns a typed `Settings` obje
 | Key | Type | Default |
 |---|---|---|
 | `onboarded` | bool | false |
+| `helloSeen` | bool | false |
 | `focusMin` | int | 25 |
 | `restMin` | int | 5 |
 | `longRestMin` | int | 15 |

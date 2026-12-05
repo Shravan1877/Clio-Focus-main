@@ -48,7 +48,7 @@ Files Sravan puts in the repo before Phase 0: `CLAUDE.md`, `PHASES.md`, `DESIGN.
 - [x] Phase 2A — Catch up with design v2.1 and the new assets
 - [x] Phase 2 — Data, stores, notifications, timer flow
 - [x] Phase 3 — Book stack, animation, sheets, dark mode
-- [ ] Phase 4 — Onboarding and goals
+- [x] Phase 4 — Onboarding and goals
 - [ ] Phase 5 — Stats
 - [ ] Phase 6 — Settings and backup
 - [ ] Phase 7 — Daily goal, streaks and achievements
@@ -107,6 +107,14 @@ Moved to `docs/phases/starter-line-bank.md`.
 | 3 | Subject sheet: type a new subject (the keyboard must not cover the field), long-press a subject → rename / delete; "general" offers only rename. Deleting the current subject switches to "general". |
 | 3 | Android "remove animations": new books fade in, the topple is instant, sheets fade instead of sliding. |
 | 3 | Keep screen awake: needs the P1 toggle (Phase 6); until then check the code path once P1 exists. |
+| 4 | Phase 4 checks 1–4 (fresh install shows the four teal onboarding screens and "allow" asks for permission; a 5-hour goal changes the round-done line at 25/50/75 %; reaching it, "next round" opens "you did it."; an exam-date goal past its date via the G1 title long-press shows the missed line and "set the next one"). |
+| 4 | O1: the pop plays the very first time only (not when coming back from O2, not after a restart). Bubbles scale in at 200 with a stagger, Clio rises, card then "ok" fade in. |
+| 4 | Onboarding steps: bubbles glide to each step's homes and keep drifting; content comes in from the right (from the left going back); the progress bar grows. Check no bubble sits on text, cards or Clio on a small phone (the exclusion check isn't built). Check the screens below never show through the transparent steps. |
+| 4 | O2: tap a 3rd card: it shakes, the phone buzzes, the chip says "1 or 2. i said 1 or 2." for 2 s. Badge pops in; card colours fade. |
+| 4 | O3: segmented pill slides; stepper long press repeats; the date picker opens with tomorrow as the earliest day and the field border turns teal while it's open. |
+| 4 | O4: "allow" / "not now": a paper (or night) circle grows from where you tapped, then T1. Clio does not ride the wipe edge (not built). |
+| 4 | G1: win card, Clio reply with the still Clio, other goals; "change goals" opens the teal editor (close button, 2 steps, "save" back to goals with the new goal). Won state shows "done. you won this one." and "set the next one". |
+| 4 | T4 goal bar fills from before this round to after it. G2: excited Clio, title, line, 3 rows; "set the next one" → editor → save → timer. Back from G2 doesn't bring G2 back. |
 
 ---
 
@@ -175,6 +183,17 @@ Moved to `docs/phases/starter-line-bank.md`.
 | 3 | Reduce motion is one app-wide value (a small zustand store, `initReduceMotion()` in `_layout.tsx`), read by `useReduceMotion()` in every animated component | PHASES 3.7 |
 | 3 | Pages (stats, goals, settings) use the native stack's `slide_from_right`, 320 ms; the menu sheet closes first, then the page opens | DESIGN §12.7 |
 | 3 | New `src/ui/FadeIn.tsx` (fade + rise 12, 240 ms) for entering text, listed in `docs/spec/03-repo-layout.md` instead of the removed `ClioOnShelf.tsx` | DESIGN §12.7 "Text entering" |
+| 4 | Mockup values over the spec (CLAUDE.md rule 10): O3/O4 card sub 15/600/1.45 (new `cardSub`), G1 target 15/600 (`sub`), G1 "tracking" 14/600 (`noteLg`), O2 chip line height 1.35 (`speechWrap`), stepper unit 15 and its buttons surface-faced with an 18 icon and no shadow, O3 segment text 15 (`Segmented` gets `textV`), G1 gap 22. `docs/spec/06` and `17` corrected | Mockup |
+| 4 | O4 Clio 240 / glow 480 and G2 Clio 260 / glow 520 kept (mockup 200 / 236): DESIGN §3.4 bumps them so the Lottie body matches the tighter PNGs in the mockup | DESIGN §3.4 |
+| 4 | Onboarding is one route group (`app/onboarding/_layout.tsx`) on one TealScreen: steps are transparent native-stack screens with no native animation; each step's content comes in itself (`StepIn`: x +24 → 0 and fade, 240 at 120; −24 when coming back). The outgoing step doesn't fade out (it is hidden at once) | Bubbles must persist across steps (§12.4.4); a native stack can't run DESIGN's two-sided step animation |
+| 4 | Bubble drift values are seeded per slot (not per screen and slot), so a bubble keeps its loop while gliding between steps. The exclusion check (§12.4.5) and G2's celebration bubbles aren't built | A per-screen seed would make bubbles jump on every step; exclusion needs every content box measured |
+| 4 | O4 → T1 wipe: the paper/night circle and the content fade are built; Clio riding the edge onto T1's shelf isn't (T1 is a separate screen). T4 → G2 opens G2 on "next round" (no paper → teal wipe, no auto-open when the bar fills) | Cross-screen Clio needs a shared overlay; PHASES review item 3 says "ok … opens" G2 |
+| 4 | New setting `helloSeen` (O1's pop plays once ever, `docs/spec/08-data.md`); new copy `common.close`, `a11y.less`, `a11y.more`, `goals.clio` | 21.5 "once ever"; rule 4 |
+| 4 | Pending `done` carries `goal: { beforeH, afterH, targetH }`; T4's bar fills before → after. Milestone line slots: `percent` = the milestone (25/50/75), `hours_left` rounded up, `days_left` only for exam goals | CLAUDE.md 13 leaves the numbers open |
+| 4 | G1: "missed" shows whenever the exam date has passed and the goal isn't won (opening it still sets `missed_seen`); the won state shows a `goal_win` line as Clio's reply; G1 picks its reply on each focus | A one-time missed state would drop back to a negative "days left" |
+| 4 | Goal editor: opens with the current goals picked and, when the win goal keeps its kind, its target; progress shows 1/2 and 2/2; close = back. From G2 it replaces G2 and "save" goes to the timer; from G1 "save" goes back to G1. The group fades in (root stack `fade`, 240) | DESIGN §18 gives the editor's chrome only |
+| 4 | G2 clears the pending screen when it opens, so back or a restart never shows it twice; T4 keeps `goal-won` to itself while open (the root layout skips it there) | Avoids a race between T4's navigation and the root's pending watcher |
+| 4 | The first-launch redirect runs in the root layout after hydrate and the splash hides one frame later, so T1 doesn't flash | PHASES 4.3 |
 
 ---
 
@@ -209,4 +228,6 @@ One line per finished phase or per deviation (format: `YYYY-MM-DD · phase N · 
 - 2026-12-05 · phase 2 · removed every PNG use (registry, ClioAnim fallback, ClioStill) per Sravan; `assets/clio/*.png` stay in the repo but nothing loads them.
 - 2026-12-05 · phase 3 · done. tsc passes; jest 9 suites, 85 tests green (new: `placeBooks`, `restRow`). `npx expo export --platform android` bundles. BookStack (stack, rest, toppled; hop, filing, topple, restore), T3 rest panel fade, T5 fades after the topple, subject and menu sheets, BackHeader, stub pages, keep-awake, app-wide reduce motion. On-phone checks are on the Review list.
 - 2026-12-05 · phase 3 · dark mode needed no screen changes: every paper screen already reads `usePalette()`; a grep finds no hex or rgba outside `theme.ts`.
+- 2026-12-05 · phase 4 · done. tsc passes; jest 9 suites, 88 tests green (new: goal check milestone line, win, no goal). `npx expo export --platform android` bundles. TealScreen + bubbles, SpeechCard, ChoiceCard, CheckBadge, Segmented, Stepper, Field; O1–O4 and the goal editor; G1 (missed / won states, dev long-press +1 day); G2; real goal check in the timer store; onboarding redirect. On-phone checks are on the Review list.
+- 2026-12-05 · phase 4 · the Android date picker is `DateTimePickerAndroid.open` from `@react-native-community/datetimepicker` (already installed); no package added.
 - 2026-12-05 · phase 3 · menu row icons are copied from the mockup's inline SVGs (as the other icons) rather than lucide's BarChart3 / Target / SlidersHorizontal / MessageCircle, which draw differently.

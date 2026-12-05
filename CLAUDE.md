@@ -66,7 +66,7 @@ Fixed rules:
 
 ## Spec map
 
-Built status follows the ticked phases in `PHASES.md` (Phase 0, Phase 1, Phase 2A, Phase 2, Phase 3).
+Built status follows the ticked phases in `PHASES.md` (Phase 0, Phase 1, Phase 2A, Phase 2, Phase 3, Phase 4).
 
 | § | Topic | File | Built already? |
 |---|---|---|---|
@@ -74,18 +74,18 @@ Built status follows the ticked phases in `PHASES.md` (Phase 0, Phase 1, Phase 2
 | 3 | Repo layout | `docs/spec/03-repo-layout.md` | yes |
 | 4 | `src/config.ts` (write exactly this) | `docs/spec/04-config.md` | yes |
 | 5 | `src/theme.ts` (write exactly this) | `docs/spec/05-theme.md` | yes |
-| 6 | UI components (`src/ui/`) | `docs/spec/06-ui-components.md` | no (TealScreen, ChoiceCard, Segmented, Stepper, Heatmap, Toggle… come in Phases 4–6) |
+| 6 | UI components (`src/ui/`) | `docs/spec/06-ui-components.md` | no (TealScreen, SpeechCard, ChoiceCard, Segmented, Stepper, Field yes; Heatmap, Toggle, SelectRow… come in Phases 5–6) |
 | 7 | Clio (`src/clio/`) | `docs/spec/07-clio.md` | yes |
 | 8 | Data (`src/db/`) | `docs/spec/08-data.md` | yes |
 | 9 | Book stack (`src/ui/BookStack.tsx`, layout in `src/core/books.ts`) | `docs/spec/09-book-stack.md` | yes |
 | 10 | Timer engine (`src/core/engine.ts`, pure) | `docs/spec/10-timer-engine.md` | yes |
 | 11 | Timer store (`src/store/timer.ts`, zustand) | `docs/spec/11-timer-store.md` | yes |
 | 12 | Leave detection | `docs/spec/12-leave-detection.md` | yes |
-| 13 | Goals (`src/core/goals.ts`, pure + `src/db/goals.ts`) | `docs/spec/13-goals.md` | no (pure logic yes; goal check wiring is Phase 4) |
+| 13 | Goals (`src/core/goals.ts`, pure + `src/db/goals.ts`) | `docs/spec/13-goals.md` | yes |
 | 14 | Backup (`src/db/backup.ts`) | `docs/spec/14-backup.md` | no (Phase 6) |
 | 15 | Notifications (`src/services/notifications.ts`) | `docs/spec/15-notifications.md` | yes |
 | 16 | Clio's lines | `docs/spec/16-clio-lines.md` | yes |
-| 17 | Screens | `docs/spec/17-screens.md` | no (T1–T7 yes; onboarding, S1, G1, G2, P1 are Phases 4–6) |
+| 17 | Screens | `docs/spec/17-screens.md` | no (T1–T7, onboarding, G1, G2 yes; S1, P1 are Phases 5–6) |
 | 18 | `src/copy.ts` (write exactly this) | `docs/spec/18-copy.md` | yes |
 | 19 | App config | `docs/spec/19-app-config.md` | yes |
 | 20 | Don'ts | `docs/spec/20-donts.md` | yes (rules, always apply) |
