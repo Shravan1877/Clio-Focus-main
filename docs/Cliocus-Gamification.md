@@ -1,7 +1,7 @@
 # Cliocus-Gamification.md — Achievements, streaks and prizes for Cliocus
 
 Applies to: Cliocus (the focus timer app) only. Chat has its own file: `clio-chat-gamification.md`.
-Status: v1 draft, updated 2026-11-29 (expression prize replaced with a prop). Names, lines and prizes below were chosen by the founder. Items marked **OPEN** are not decided yet; the defaults Claude builds with are in the repo's `CLAUDE.md` section 21.4.
+Status: v1 draft, updated 2026-11-29 (expression prize replaced with a prop). Names, lines and prizes below were chosen by the founder. Items marked **OPEN** are not decided yet; the defaults Claude builds with are in the repo's `docs/spec/21-update-1-dec-2026.md` (21.4).
 
 ---
 
