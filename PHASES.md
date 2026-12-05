@@ -50,7 +50,7 @@ Files Sravan puts in the repo before Phase 0: `CLAUDE.md`, `PHASES.md`, `DESIGN.
 - [x] Phase 3 — Book stack, animation, sheets, dark mode
 - [x] Phase 4 — Onboarding and goals
 - [x] Phase 5 — Stats
-- [ ] Phase 6 — Settings and backup
+- [x] Phase 6 — Settings and backup
 - [ ] Phase 7 — Daily goal, streaks and achievements
 - [ ] Phase 8 — Cosmetics kit: wardrobe and unlock reveal
 - [ ] Phase 9 — Release prep
@@ -120,6 +120,12 @@ Moved to `docs/phases/starter-line-bank.md`.
 | 5 | Heatmap day labels (11 on a line height of 10, as in the mockup) aren't clipped on Android. If they are, tell Claude; it gets logged (CLAUDE.md rule 10). |
 | 5 | Motion: heatmap columns fade in left → right on open; switching week / month / all crossfades the heatmap (300) and slides the segment; subject bars grow on open (600, stagger) and resize on a range change (420); the shelf opens scrolled to today and its last columns fade up; the peek rises ~0.7 s after opening and plays `in` → `loop`. With "remove animations": all of it is just there. |
 | 5 | Empty state (fresh install): every heatmap cell is step 0, no "by subject" card, "0 stacks so far", peek line "nothing here yet. that's where you come in." |
+| 6 | Changing focus length to 30 min changes the next round, not the current one (while idle, T1's digits change at once). Rest / long rest / long rest after / grace apply from the next phase. |
+| 6 | Spicy language uses spicy lines where they exist (notifications stay clean). |
+| 6 | Export, clear app data, finish onboarding, import: all sessions, goals and subjects are back (and the settings). The share sheet offers `cliocus-export-YYYY-MM-DD.json`. Importing a non-backup file shows "that file didn't work. nothing changed." under the data card and changes nothing. |
+| 6 | Turn notifications off in Android settings: back in the app, P1's screen group shows "notifications · off", and tapping it opens the app's Android settings. (The note is on P1, not the timer screen: 2A decision.) Turning them back on hides the row. |
+| 6 | P1 looks like the mockup: group labels, card shells, h42 rows, the inline clean/spicy segmented (pill slides and resizes), the toggle (track and knob 200 ms; vibration and sounds rows aren't in the mockup and copy the keep-awake row). Keep screen awake now works on T2 (Phase 3 item). Theme switch recolours the app. |
+| 6 | The pull-down sheets (focus length, rest, long rest, long rest after, grace, theme): the current option has a teal check; picking one closes the sheet. |
 
 ---
 
@@ -208,6 +214,14 @@ Moved to `docs/phases/starter-line-bank.md`.
 | 5 | All stats use every finished round (completed, left, given up) for the heatmap, longest, totals and subjects; the shelf and "stacks so far" count completed rounds only. Running rounds are left out. Week/month/all filter by start time | DESIGN §1.1: focused minutes of a failed round still count |
 | 5 | The peek's `{time}` is `weakHour` of the summed map (not the averaged one); subject names come from all subjects, archived too (`allSubjects()`), so old sessions keep their names | The weak hour is about the user's usual span, not weekday counts |
 | 5 | Heatmap is hidden from screen readers (no copy key describes it); each subject row reads "name, value" | Rule 4: no inline text |
+| 6 | Mockup values over the spec (CLAUDE.md rule 10): P1 padding 14/20 (not 20); value rows use ChevronRight (not ChevronDown); export / import are plain chevron rows (no Download / Upload icons); the clean/spicy segmented is the mockup's inline look (content-sized, gap 2, padding 3, radius 12, `bg` fill, pill radius 9; new `inline` prop, `radius.segmentRow`); toggle has no side border; keep-awake label 15/1.25 (new `linkWrap`), data note 12/1.4 (new `noteWrap`). `docs/spec/06`, `14`, `17` corrected | Mockup |
+| 6 | Inline segments pad 12 + 2 on every segment (the pill's 2 border sits inside), so the control is 4 wider than the mockup's, where only the selected segment has a border | A sliding pill needs fixed segment sizes |
+| 6 | Vibration and sounds rows aren't in the mockup: h50 toggle rows like keep-awake, in the order keep awake · vibration · sounds · theme · notifications (off only). ScrollView bottom padding 44 so the about card clears the nav bar | Spec 17 lists the rows; style copied from keep-awake |
+| 6 | Pull-down list: a Sheet with the row's label as title and one h50 row per option, the current one with a teal check; picking closes it | Not in the mockup; DESIGN §10.19 says "pull-down menu", spec 06 says a Sheet |
+| 6 | Import order: picker first, then the confirm sheet (DESIGN §11.2 and spec 14), not confirm then picker (spec 17). Split into `readImportFile()` + `importAll(data)`; pure checks in `src/core/backup.ts` (version 1, the 5 arrays, rows are objects of plain values, only known columns inserted). Subject 1 "general" is re-added if the file lacks it | DESIGN wins; no confirm when the picker is cancelled or the file is bad |
+| 6 | A failed import shows `settings.importFailed` in place of the data note (ink) until the next export/import tap; a failed export (no share sheet) does nothing | No design for errors; keeps it inside the existing card |
+| 6 | The about group keeps "talk to clio" (opens `CLIONA_URL`) as in the mockup, DESIGN and spec 17, although CLAUDE.md §1 lists only two Cliona mentions (menu row, T4 note) | Mockup and DESIGN agree; same label and target as the menu row |
+| 6 | P1 re-reads the notification permission on focus and on return to the app and writes it to the timer store's `notifGranted` | So the row appears after turning notifications off in Android settings |
 
 ---
 
@@ -246,4 +260,6 @@ One line per finished phase or per deviation (format: `YYYY-MM-DD · phase N · 
 - 2026-12-05 · phase 4 · the Android date picker is `DateTimePickerAndroid.open` from `@react-native-community/datetimepicker` (already installed); no package added.
 - 2026-12-05 · phase 3 · menu row icons are copied from the mockup's inline SVGs (as the other icons) rather than lucide's BarChart3 / Target / SlidersHorizontal / MessageCircle, which draw differently.
 - 2026-12-05 · phase 5 · done. tsc passes; jest 9 suites, 89 tests green (new: `miniBook`). `npx expo export --platform android` bundles. Heatmap, SubjectBars, MiniStack, ShelfRow; S1 with the range switch, empty state and the pinned peek. On-phone checks are on the Review list.
+- 2026-12-05 · phase 6 · done. tsc passes; jest 10 suites, 92 tests green (new: backup file round-trip and checks). `npx expo export --platform android` bundles. Toggle, SettingsGroup/SettingsRow, SelectRow (pull-down sheet), inline Segmented, ReplaceSheet; P1 with all five groups and the notifications-off row; `src/core/backup.ts` + `src/db/backup.ts` (export via share sheet, import via picker → confirm → one transaction → timer reset → stores reloaded). No package added (expo-file-system, expo-sharing, expo-document-picker, expo-constants were already installed). On-phone checks are on the Review list.
+- 2026-12-05 · phase 6 · expo-file-system's `File.write` is async in SDK 58 (`await file.write(text)`), and the picked file is read with `new File(uri).text()` (rule 6).
 - 2026-12-05 · phase 5 · RN 0.88's ScrollView ref type is `ScrollViewInstance` (not `ScrollView`); used it for the shelf's `scrollToEnd` (rule 6).

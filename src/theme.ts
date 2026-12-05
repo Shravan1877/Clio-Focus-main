@@ -41,7 +41,7 @@ export const shadow = {
   clioDrop: 'drop-shadow(0px 14px 28px rgba(0,50,60,0.30))', // Clio canvas on teal (float tier)
 };
 
-export const radius = { mini: 3, book: 6, segment: 10, chip: 12, tile: 14, speech: 16, lg: 18, notif: 22, full: 9999 };
+export const radius = { mini: 3, book: 6, segmentRow: 9, segment: 10, chip: 12, tile: 14, speech: 16, lg: 18, notif: 22, full: 9999 };
 export const border = 2;                                  // every border is 2
 export const edge = { card: 5, button: 4, small: 3 };     // darker bottom edges (§7.6)
 // 4-pt base plus half steps (§7.3). Use as space[12].
@@ -77,12 +77,14 @@ export const type = {
   row:        [font.w800, 16, null, 0],
   rowValue:   [font.w700, 15, null, 0],    // settings values
   link:       [font.w800, 15, null, 0],
+  linkWrap:   [font.w800, 15, 18.75, 0],  // 15 / 1.25, P1 "keep screen awake while focusing" (mockup)
   cardSub:    [font.w600, 15, 21.75, 0],  // 15 / 1.45, O3/O4 speech card sub (mockup)
   sub:        [font.w600, 15, null, 0],    // G1 target line, stepper unit (mockup)
   chip:       [font.w800, 14, null, 0],    // subject chip, T5 "left at" chip
   label:      [font.w800, 13, null, 0],
   noteLg:     [font.w600, 14, null, 0],    // G1 "tracking, no target" (mockup)
   note:       [font.w600, 12, null, 0],
+  noteWrap:   [font.w600, 12, 16.8, 0],   // 12 / 1.4, P1 data note (mockup)
   micro:      [font.w800, 11, null, 0],
   heatDay:    [font.w800, 11, 10, 0],      // S1 heatmap day labels, 11 / 10px (mockup)
   shelfDay:   [font.w800, 12, null, 0],    // S1 shelf day labels (mockup)

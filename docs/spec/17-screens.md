@@ -77,11 +77,11 @@ BackHeader `goals.title` → padding 20/20/0, gap 22 (mockup):
 Bubbles `g2` + the celebration bubbles (first appearance only). ClioStage excited 260, `intro`, float, glow 520. `T v="display"` white with `textShadow` `0 2px 0 brand.textShadow`: `won.title` (scales .96 → 1). SpeechChip with a `goal_win` line (slot `goal_target`). SpeechCard (no tail) with 3 rows h44 (`T v="row"`): `won.hours`, `won.stacks`, `won.bestDay`. Primary `won.cta` (onTeal) → `clearPending()`, goal editor. Success haptic when the wipe ends.
 
 ### P1 `/settings`
-BackHeader `settings.title` → ScrollView padding 20, gap 14. Each group: `T v="label" inkMuted` group label (4 inset) above a Card shell (padding 0/14/0/16). Rows h42 (h50 with a control), label `T v="link"`, 2 `line` dividers. Value rows are `SelectRow`s.
+BackHeader `settings.title` → ScrollView padding 14/20 (44 at the bottom), gap 14 (mockup). Each group: `T v="label" inkMuted` group label (4 inset, gap 6) above a Card shell (padding 0/14/0/16). Rows h42 (h50 with a control, gap 10 next to a toggle), label `T v="link"` (`linkWrap` 15/1.25 for keep screen awake), 2 `line` dividers, ChevronRight 18. Value rows are `SelectRow`s.
 - timer: focus length (`FOCUS_OPTIONS`, `settings.minFmt`) · rest (`REST_OPTIONS`) · long rest (`LONG_REST_OPTIONS`) · long rest after (`LONG_AFTER_OPTIONS`, `settings.roundsFmt`). Changes apply to the next phase.
 - clio: clio's language Segmented clean | spicy · grace before it counts (`GRACE_OPTIONS`, `settings.secFmt`).
 - screen: keep screen awake Toggle · vibration Toggle · sounds Toggle · theme (system / light / dark) · and, when notifications are off, `settings.notifications` with value `settings.notifOff` → `Linking.openSettings()`.
-- your data: export (Download) → `exportAll()`; import (Upload) → confirm Sheet → `importAll()`; `T v="note" inkMuted` `settings.dataNote`.
+- your data (card padding bottom 10): export → `exportAll()`; import → file picker (`readImportFile()`) → confirm Sheet → `importAll()`; plain rows with a chevron, as the mockup (no Download/Upload icons). `T v="noteWrap" inkMuted` `settings.dataNote` (padding top 2); a failed import shows `settings.importFailed` there in `ink` until the next tap.
 - about: talk to clio → `CLIONA_URL`; privacy → `Linking.openURL(CLIONA_URL + '/timer-privacy')`; version shows `Constants.expoConfig?.version` (expo-constants).
 
 ### Haptics (DESIGN §14)
