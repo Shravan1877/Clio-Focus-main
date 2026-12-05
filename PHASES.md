@@ -49,7 +49,7 @@ Files Sravan puts in the repo before Phase 0: `CLAUDE.md`, `PHASES.md`, `DESIGN.
 - [x] Phase 2 — Data, stores, notifications, timer flow
 - [x] Phase 3 — Book stack, animation, sheets, dark mode
 - [x] Phase 4 — Onboarding and goals
-- [ ] Phase 5 — Stats
+- [x] Phase 5 — Stats
 - [ ] Phase 6 — Settings and backup
 - [ ] Phase 7 — Daily goal, streaks and achievements
 - [ ] Phase 8 — Cosmetics kit: wardrobe and unlock reveal
@@ -115,6 +115,11 @@ Moved to `docs/phases/starter-line-bank.md`.
 | 4 | O4: "allow" / "not now": a paper (or night) circle grows from where you tapped, then T1. Clio does not ride the wipe edge (not built). |
 | 4 | G1: win card, Clio reply with the still Clio, other goals; "change goals" opens the teal editor (close button, 2 steps, "save" back to goals with the new goal). Won state shows "done. you won this one." and "set the next one". |
 | 4 | T4 goal bar fills from before this round to after it. G2: excited Clio, title, line, 3 rows; "set the next one" → editor → save → timer. Back from G2 doesn't bring G2 back. |
+| 5 | After a few days of use, the heatmap matches when you actually studied, subjects add up, and the shelf shows one small stack per finished round. |
+| 5 | S1 looks like the mockup: segmented (h36), heatmap card, the two info cards, by subject, the shelf card bleeding off the right edge, the peek card pinned at the bottom with Clio's top peeking out of its 84×40 window. The content scrolls under the peek's fade. |
+| 5 | Heatmap day labels (11 on a line height of 10, as in the mockup) aren't clipped on Android. If they are, tell Claude; it gets logged (CLAUDE.md rule 10). |
+| 5 | Motion: heatmap columns fade in left → right on open; switching week / month / all crossfades the heatmap (300) and slides the segment; subject bars grow on open (600, stagger) and resize on a range change (420); the shelf opens scrolled to today and its last columns fade up; the peek rises ~0.7 s after opening and plays `in` → `loop`. With "remove animations": all of it is just there. |
+| 5 | Empty state (fresh install): every heatmap cell is step 0, no "by subject" card, "0 stacks so far", peek line "nothing here yet. that's where you come in." |
 
 ---
 
@@ -194,6 +199,15 @@ Moved to `docs/phases/starter-line-bank.md`.
 | 4 | Goal editor: opens with the current goals picked and, when the win goal keeps its kind, its target; progress shows 1/2 and 2/2; close = back. From G2 it replaces G2 and "save" goes to the timer; from G1 "save" goes back to G1. The group fades in (root stack `fade`, 240) | DESIGN §18 gives the editor's chrome only |
 | 4 | G2 clears the pending screen when it opens, so back or a restart never shows it twice; T4 keeps `goal-won` to itself while open (the root layout skips it there) | Avoids a race between T4's navigation and the root's pending watcher |
 | 4 | The first-launch redirect runs in the root layout after hydrate and the splash hides one frame later, so T1 doesn't flash | PHASES 4.3 |
+| 5 | Mockup values over the spec (CLAUDE.md rule 10): ScrollView padding 14/20/0, gap 12; card titles 16/800 (`row`, not `sheetTitle`); heatmap card padding 14/14, gap 10; info cards compact, gap 2; subject name/value 14/800 (`chip`), bars h12 radius 6 with the 3 teal700 inner edge; shelf card bleeds off the right edge; shelf day labels 12/800 (new `shelfDay`); heatmap day labels 11 with line height 10 (new `heatDay`); peek line 15/600 (`sub`), card padding 12/16, block padding 0/20/34. `docs/spec/06` and `17` corrected | Mockup |
+| 5 | Heatmap first appear: 10 ms stagger (DESIGN §12.8 and `docs/spec/17`) with 160 ms per column, so the whole sweep is ~400 ms; the phase file's "20 ms stagger" isn't used | DESIGN v2.1 wins; 160 + 23 × 10 ≈ the phase file's 400 total |
+| 5 | Range change: the new heatmap fades in over the old one (300); subject bars animate to their new widths (420); totals just change (no 200 ms number crossfade) | Numbers crossfade needs two stacked texts per value; left simple |
+| 5 | Mini books use the mockup's own formula (`k = (day·7 + j·5) mod 6`, width 34 + 2k, offset ((k mod 3) − 1)·2) with `day` = days since 1970, so a day's stack never changes (`miniBook` in `core/books.ts`; `MINI_BOOK`, `SHELF_COL_W` in config) | Mockup |
+| 5 | Shelf columns: only the last 8 (one screenful) fade up with the 30 ms stagger; older columns are there at once | "all" can hold hundreds of days; a full stagger would take seconds and is offscreen anyway |
+| 5 | Peek rises 720 ms after the page opens (320 slide + 400); Clio mounts as it starts rising so `in` plays during the rise | No "page landed" event used; the slide is a fixed 320 |
+| 5 | All stats use every finished round (completed, left, given up) for the heatmap, longest, totals and subjects; the shelf and "stacks so far" count completed rounds only. Running rounds are left out. Week/month/all filter by start time | DESIGN §1.1: focused minutes of a failed round still count |
+| 5 | The peek's `{time}` is `weakHour` of the summed map (not the averaged one); subject names come from all subjects, archived too (`allSubjects()`), so old sessions keep their names | The weak hour is about the user's usual span, not weekday counts |
+| 5 | Heatmap is hidden from screen readers (no copy key describes it); each subject row reads "name, value" | Rule 4: no inline text |
 
 ---
 
@@ -231,3 +245,5 @@ One line per finished phase or per deviation (format: `YYYY-MM-DD · phase N · 
 - 2026-12-05 · phase 4 · done. tsc passes; jest 9 suites, 88 tests green (new: goal check milestone line, win, no goal). `npx expo export --platform android` bundles. TealScreen + bubbles, SpeechCard, ChoiceCard, CheckBadge, Segmented, Stepper, Field; O1–O4 and the goal editor; G1 (missed / won states, dev long-press +1 day); G2; real goal check in the timer store; onboarding redirect. On-phone checks are on the Review list.
 - 2026-12-05 · phase 4 · the Android date picker is `DateTimePickerAndroid.open` from `@react-native-community/datetimepicker` (already installed); no package added.
 - 2026-12-05 · phase 3 · menu row icons are copied from the mockup's inline SVGs (as the other icons) rather than lucide's BarChart3 / Target / SlidersHorizontal / MessageCircle, which draw differently.
+- 2026-12-05 · phase 5 · done. tsc passes; jest 9 suites, 89 tests green (new: `miniBook`). `npx expo export --platform android` bundles. Heatmap, SubjectBars, MiniStack, ShelfRow; S1 with the range switch, empty state and the pinned peek. On-phone checks are on the Review list.
+- 2026-12-05 · phase 5 · RN 0.88's ScrollView ref type is `ScrollViewInstance` (not `ScrollView`); used it for the shelf's `scrollToEnd` (rule 6).

@@ -31,4 +31,7 @@ export const STACK_BUDGET_H = 156;               // FULL_BOOKS × BOOK_H
 export const BOOK_W = { min: 142, max: 176, step: 2, minDiff: 8 };
 export const BOOK_OFFSET_MAX = 8;
 export const MAX_FALLEN = 6;
+// S1 shelf (DESIGN §10.22, §10.25, mockup): mini books h10, widths 34–44 step 2, offsets −2/0/+2; columns 48 wide
+export const MINI_BOOK = { h: 10, minW: 34, step: 2, kinds: 6, offset: 2 };
+export const SHELF_COL_W = 48;
 export const HOP_AIR_FALLBACK_MS = 300;          // only when a file has no hop_air marker

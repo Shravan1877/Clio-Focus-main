@@ -84,6 +84,8 @@ export const type = {
   noteLg:     [font.w600, 14, null, 0],    // G1 "tracking, no target" (mockup)
   note:       [font.w600, 12, null, 0],
   micro:      [font.w800, 11, null, 0],
+  heatDay:    [font.w800, 11, 10, 0],      // S1 heatmap day labels, 11 / 10px (mockup)
+  shelfDay:   [font.w800, 12, null, 0],    // S1 shelf day labels (mockup)
 } as const;
 export type TypeVariant = keyof typeof type;
 

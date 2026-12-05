@@ -49,20 +49,20 @@ TopBar, then stack area 262, shelf 330 (mockup: 30 in from each side, 10 up): Bo
 - **T7 MenuSheet**: rows h68, IconTile + `T v="row"` + ChevronRight 20 `iconMuted`, 2 `line` dividers: stats (BarChart3) → `/stats`, goals (Target) → `/goals`, settings (SlidersHorizontal) → `/settings` (teal tiles); talk to clio (MessageCircle, **orange** tile) → `Linking.openURL(CLIONA_URL)`. Pages: the sheet closes (220), then the page slides in from the right (320 `easeOut`).
 
 ### S1 `/stats`
-Sub-page skeleton: BackHeader `stats.title` → ScrollView (padding 20, gap 14, 14 top) that scrolls under the pinned peek.
-- Segmented (h36) `stats.week` | `stats.month` | `stats.all`. Ranges: `rangeFrom(range, now, firstStartedAt)` → now; week = this week from Monday, month = this calendar month, all = everything.
-- Card: `T v="sheetTitle"` `stats.when` + Heatmap.
-- Row of 2 Cards: `stats.longest` + `longest()`; `stats.totalWeek` / `totalMonth` / `totalAll` (by range) + `total()`; values with `dur()`.
-- Card: `stats.bySubject` + SubjectBars (`bySubject()`: top 3 + others). Hidden when empty.
-- Card: `stats.shelf` + `stats.stacksSoFar` (all-time completed rounds) + ShelfRow (`shelfDays(sessions, from, now)`).
-- **Peek** (pinned to the bottom): an 84×40 `overflow: hidden` window holding ClioStage peek 84 (`intro`, ambient, canvas top −6), sitting on the top edge of a one-line `surface` card (2 `line`, radius 18) with `T v="body"` `stats.peek` (`{time}` = `weakHour(map)`); a 40-tall fade from transparent to `bg` above it. The peek rises from +40 (420 `easeOut`) 400 ms after the page lands. With no weak hour (or no data) the line is `stats.empty`.
+Sub-page skeleton: BackHeader `stats.title` → ScrollView (padding 14/20/0, gap 12, mockup) that scrolls under the pinned peek (bottom padding = the peek's height).
+- Segmented (h36, `textV` `chip`) `stats.week` | `stats.month` | `stats.all`. Ranges: `rangeFrom(range, now, firstStartedAt)` → now; week = this week from Monday, month = this calendar month, all = everything.
+- Card (padding 14/14, gap 10): `T v="row"` (16/800, mockup) `stats.when` + Heatmap.
+- Row of 2 compact Cards (padding 12/16, gap 2), gap 12: `T v="label" inkMuted` `stats.longest` + `T v="stat"` `longest()`; `stats.totalWeek` / `totalMonth` / `totalAll` (by range) + `total()`; values with `dur()`.
+- Card (gap 12): `T v="row"` `stats.bySubject` + SubjectBars (`bySubject()`: top 3 + others). Hidden when empty.
+- Card (gap 12) that bleeds off the right edge (no right border, right radii 0, padding 14/0/14/16): baseline row (padding-right 20) `T v="row"` `stats.shelf` + `T v="label" inkMuted` `stats.stacksSoFar` (all-time completed rounds) → ShelfRow (`shelfDays(sessions, from, now)`).
+- **Peek** (pinned to the bottom): an 84×40 `overflow: hidden` window holding ClioStage peek 84 (`intro`, ambient, canvas top −6), 2 over the top edge of a one-line `surface` card (2 `line`, radius 18, padding 12/16) with `T v="sub"` (15/600, mockup) centred `stats.peek` (`{time}` = `weakHour(map)`); a 40-tall fade from transparent to `bg` above it; the peek block is `bg` with padding 0/20/34. The peek rises from +40 (420 `easeOut`) 400 ms after the page lands. With no weak hour (or no data) the line is `stats.empty`.
 - Empty range: the heatmap shows every cell at step 0, no subject card, `stacksSoFar` with 0, peek line `stats.empty`.
 
 **Heatmap** (`src/core/stats.ts` + `src/ui/Heatmap.tsx`):
 - `heatmap(sessions, fromMs, toMs): number[7][24]` minutes. For each session, its focus span is `[started_at, started_at + focused_s*1000]` (pauses ignored). Shift to local time with `tz_offset_min`, split across hour boundaries, add minutes to `[weekday][hour]`, weekday Mon = 0 (`(getUTCDay() + 6) % 7` on the shifted ms). Week shows the sums; month and all show `averageHeatmap(map, from, to)` (per weekday-hour average).
 - Colour: `heatLevels(map)` → step 0 (no focus) or 1–4 by quarters of the user's own non-zero cells; palette `heat0`…`heat4`.
-- Cells 10×10, radius 3, gap 2. Day labels `T v="micro" inkMuted` mon…sun, 24 wide. Hour labels every 6 h (`stats.hours`: 12a 6a 12p 6p).
-- First appear: columns fade in left → right, 10 ms stagger. Range change: 300 ms crossfade.
+- Cells 10×10, radius 3, gap 2. Day labels `T v="heatDay" inkMuted` (11/800, line height 10, mockup) mon…sun, 24 wide, 6 from the cells. Hour labels `micro` every 6 h (`stats.hours`: 12a 6a 12p 6p), a 14-tall row 4 below, 30 in.
+- First appear: columns fade in left → right, 10 ms stagger, 160 each (~400 total). Range change: 300 ms crossfade.
 - `bestHour(map)` = hour with the most minutes summed over days ("9 pm"). `weakHour(map)` = least-focus hour between the first and last hours with focus (needs a span of 3+ hours). `longest(sessions)` = max `focused_s`. `total(sessions)` = sum. `bySubject(sessions)` = top 3 + others.
 
 ### G1 `/goals`

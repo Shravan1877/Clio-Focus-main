@@ -66,7 +66,7 @@ Fixed rules:
 
 ## Spec map
 
-Built status follows the ticked phases in `PHASES.md` (Phase 0, Phase 1, Phase 2A, Phase 2, Phase 3, Phase 4).
+Built status follows the ticked phases in `PHASES.md` (Phase 0, Phase 1, Phase 2A, Phase 2, Phase 3, Phase 4, Phase 5).
 
 | § | Topic | File | Built already? |
 |---|---|---|---|
@@ -74,7 +74,7 @@ Built status follows the ticked phases in `PHASES.md` (Phase 0, Phase 1, Phase 2
 | 3 | Repo layout | `docs/spec/03-repo-layout.md` | yes |
 | 4 | `src/config.ts` (write exactly this) | `docs/spec/04-config.md` | yes |
 | 5 | `src/theme.ts` (write exactly this) | `docs/spec/05-theme.md` | yes |
-| 6 | UI components (`src/ui/`) | `docs/spec/06-ui-components.md` | no (TealScreen, SpeechCard, ChoiceCard, Segmented, Stepper, Field yes; Heatmap, Toggle, SelectRow… come in Phases 5–6) |
+| 6 | UI components (`src/ui/`) | `docs/spec/06-ui-components.md` | no (TealScreen, SpeechCard, ChoiceCard, Segmented, Stepper, Field, Heatmap, SubjectBars, MiniStack, ShelfRow yes; Toggle, SelectRow… come in Phase 6) |
 | 7 | Clio (`src/clio/`) | `docs/spec/07-clio.md` | yes |
 | 8 | Data (`src/db/`) | `docs/spec/08-data.md` | yes |
 | 9 | Book stack (`src/ui/BookStack.tsx`, layout in `src/core/books.ts`) | `docs/spec/09-book-stack.md` | yes |
@@ -85,7 +85,7 @@ Built status follows the ticked phases in `PHASES.md` (Phase 0, Phase 1, Phase 2
 | 14 | Backup (`src/db/backup.ts`) | `docs/spec/14-backup.md` | no (Phase 6) |
 | 15 | Notifications (`src/services/notifications.ts`) | `docs/spec/15-notifications.md` | yes |
 | 16 | Clio's lines | `docs/spec/16-clio-lines.md` | yes |
-| 17 | Screens | `docs/spec/17-screens.md` | no (T1–T7, onboarding, G1, G2 yes; S1, P1 are Phases 5–6) |
+| 17 | Screens | `docs/spec/17-screens.md` | no (T1–T7, onboarding, G1, G2, S1 yes; P1 is Phase 6) |
 | 18 | `src/copy.ts` (write exactly this) | `docs/spec/18-copy.md` | yes |
 | 19 | App config | `docs/spec/19-app-config.md` | yes |
 | 20 | Don'ts | `docs/spec/20-donts.md` | yes (rules, always apply) |

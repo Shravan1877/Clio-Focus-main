@@ -1,5 +1,5 @@
 import {
-  BOOK_H, BOOK_OFFSET_MAX, BOOK_W, FULL_BOOKS, MAX_FALLEN, MIN_BOOK_H, STACK_AREA, STACK_BUDGET_H,
+  MINI_BOOK, BOOK_H, BOOK_OFFSET_MAX, BOOK_W, FULL_BOOKS, MAX_FALLEN, MIN_BOOK_H, STACK_AREA, STACK_BUDGET_H,
 } from '../config';
 
 // mulberry32: a small seeded random, so a round always draws the same books
@@ -99,4 +99,11 @@ export const LEAN_OVERLAP = 10;
 export function restRow(books: BookSpec[], clioW: number) {
   const colW = books.reduce((a, b) => Math.max(a, b.w), 0);
   return { stackX: -(clioW - LEAN_OVERLAP) / 2, clioX: (colW - LEAN_OVERLAP) / 2 };
+}
+
+// S1 mini book j (0 = top) in the shelf column for `day` (any stable integer, e.g. days since 1970), as the
+// mockup draws them: k = (day·7 + j·5) mod 6 → width 34 + 2k, offset ((k mod 3) − 1)·2.
+export function miniBook(day: number, j: number): BookSpec {
+  const k = (((day * 7 + j * 5) % MINI_BOOK.kinds) + MINI_BOOK.kinds) % MINI_BOOK.kinds;
+  return { w: MINI_BOOK.minW + k * MINI_BOOK.step, x: ((k % 3) - 1) * MINI_BOOK.offset };
 }

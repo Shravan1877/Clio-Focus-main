@@ -7,6 +7,12 @@ export async function listSubjects() {
   return db.getAllAsync<Subject>('SELECT id, name FROM subjects WHERE archived = 0 ORDER BY id');
 }
 
+// every subject, archived ones too (S1 names old sessions)
+export async function allSubjects() {
+  const db = await getDb();
+  return db.getAllAsync<Subject>('SELECT id, name FROM subjects ORDER BY id');
+}
+
 export async function addSubject(name: string, now: number) {
   const db = await getDb();
   const r = await db.runAsync('INSERT INTO subjects (name, created_at) VALUES (?, ?)', name, now);

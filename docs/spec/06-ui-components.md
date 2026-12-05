@@ -32,9 +32,9 @@ All sizes are dp. Every border is 2 (`border`). "Edge" = a darker `borderBottomW
 | `TimerDigits` | `mm:ss` with `T v="timer"`. Every digit sits in a fixed cell the width of "0" (measured once), the colon in a fixed cell, so digits never shift. Digits never animate. |
 | `TopBar` | h56, padding 0/20, three columns (`1fr auto 1fr`). Left: IconButton with the mockup's menu icon (two long lines and a short one; `ui/icons.tsx`) → MenuSheet. Centre: SubjectChip → SubjectSheet (in every phase). Right: InfoChip with an 8 `teal500` dot + `timer.today`; at zero `timer.todayZero` with a `lineStrong` dot; tap → `/stats`. |
 | `BookStack` | `docs/spec/09-book-stack.md`. |
-| `MiniStack` | S1 shelf column: mini books h10, radius 3, widths 34–44, same colours as books, 1 per completed round. |
+| `MiniStack` | S1 shelf column: mini books h10, radius 3, widths 34–44, offsets −2/0/+2 (`miniBook(day, j)`, the mockup's formula), `bookFace` / 2 `bookBorder` / 3 `bookEdge`, 1 per completed round. |
 | `Heatmap` | `docs/spec/17-screens.md` (S1). |
-| `SubjectBars` | Row: name and value (`T v="link"`), bar 6 below (h10, radius 5, track `line`, fill `teal500`, width relative to the top subject). Top 3 subjects + an `stats.others` row if there are more. Grow from 0 on first appear (600 ms `easeOut`, 60 ms stagger); range change 420 ms. |
-| `ShelfRow` | Horizontal ScrollView that bleeds off the right edge. One column per day (48 wide, gap 16): MiniStack → 48×2 `line` shelf → day `T v="micro"`. Oldest left; opens scrolled so today is at the right edge. Columns fade up, 30 ms stagger. |
+| `SubjectBars` | Row: name and value (`T v="chip"`, 14/800, mockup), bar 6 below (h12, radius 6, track `line`, fill `teal500` + 3 inner bottom `teal700`, mockup; width relative to the top subject). Rows 12 apart. Top 3 subjects + an `stats.others` row if there are more. Grow from 0 on first appear (600 ms `easeOut`, 60 ms stagger); range change 420 ms. |
+| `ShelfRow` | Horizontal ScrollView that bleeds off the right edge. One column per day (48 wide, gap 16): MiniStack → 48×2 `line` shelf → day `T v="shelfDay"` inkMuted (12/800, mockup), gap 6, bottoms aligned. Oldest left; opens scrolled so today is at the right edge. Columns fade up, 30 ms stagger (the last 8 columns; older ones are just there). |
 
 Press feedback everywhere is the edge collapse (or scale .94 on icon buttons). Rows flash `line` for 120 ms. No ripple, no opacity flash. Numbers that change crossfade 200 ms; no rolling counters. Text that enters fades and rises 12, 240 ms `easeOut`.

@@ -1,5 +1,5 @@
 import { BOOK_W } from '../../config';
-import { bookMetrics, placeBooks, restRow, stackAreaFor, stackLayout, toppleLayout } from '../books';
+import { bookMetrics, miniBook, placeBooks, restRow, stackAreaFor, stackLayout, toppleLayout } from '../books';
 
 describe('books', () => {
   test('stackLayout: widths 142–176 step 2, neighbours ≥ 8 apart, offsets ±2…±8 with alternating signs', () => {
@@ -66,5 +66,19 @@ describe('books', () => {
     const books = [{ w: 164, x: 2 }, { w: 148, x: -6 }, { w: 158, x: 6 }];
     // row = 164 + 120 − 10 = 274 wide: column centre −137 + 82 = −55, Clio centre −137 + 154 + 60 = 77
     expect(restRow(books, 120)).toEqual({ stackX: -55, clioX: 77 });
+  });
+
+  test('miniBook matches the mockup: widths 34–44 step 2, offsets −2/0/+2, stable per day', () => {
+    // mockup S1: k = (i·7 + j·5) % 6 → w 34 + 2k, x ((k % 3) − 1)·2
+    expect(miniBook(0, 0)).toEqual({ w: 34, x: -2 });
+    expect(miniBook(0, 1)).toEqual({ w: 44, x: 2 });
+    expect(miniBook(1, 0)).toEqual({ w: 36, x: 0 });
+    for (let d = -3; d < 40; d++) for (let j = 0; j < 12; j++) {
+      const b = miniBook(d, j);
+      expect(b.w).toBeGreaterThanOrEqual(34);
+      expect(b.w).toBeLessThanOrEqual(44);
+      expect([-2, 0, 2]).toContain(b.x);
+      expect(miniBook(d, j)).toEqual(b);
+    }
   });
 });
