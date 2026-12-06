@@ -1,5 +1,7 @@
-// Subject chip, two looks (mockup).
-// Top bar: h34, radius 12, book face, 2 book border, padding 0/8/0/12, gap 4, 14/800 name + chevron 16 at stroke 2.6.
+// Task chip, two looks.
+// Top bar (Tasks mockup T1a–c): h34, radius 12, book face, 2 book border, padding 0/8/0/12, gap 6: the title 14/800
+// (truncates), the task's dots (8, gap 3; never truncate), chevron 16 at stroke 2.6. 44 tap area.
+// Sheet chips (the task sheet's goal chips):
 // Sheet (T6, DESIGN §10.12): h44, radius 12, padding 0/14, 15/800. Default book face / 2 book border / 3 book edge;
 // selected teal-500 / 2 teal-700 / 3 teal-700 with a check 16 (stroke 3, gap 6), on-accent; new: transparent,
 // 2 dashed line-strong, ink-soft.
@@ -7,24 +9,29 @@ import { Pressable, View } from 'react-native';
 import { copy, fill } from '../copy';
 import { border, edge, radius, usePalette } from '../theme';
 import { CheckIcon, ChevronDownIcon, type IconComponent } from './icons';
+import { RoundDots } from './RoundDots';
 import { T } from './T';
 
-export function SubjectChip({ name, onPress }: { name: string; onPress?: () => void }) {
+export function TaskChip({ name, done = 0, planned = null, onPress }: {
+  name: string; done?: number; planned?: number | null; onPress?: () => void;
+}) {
   const palette = usePalette();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={fill(copy.a11y.task, { name })}>
+    <Pressable onPress={onPress} hitSlop={{ top: 5, bottom: 5 }} style={{ flexShrink: 1, minWidth: 0 }}
+      accessibilityRole="button" accessibilityLabel={fill(copy.a11y.task, { name })}>
       <View style={{
-        height: 34, flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 12, paddingRight: 8,
+        height: 34, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 12, paddingRight: 8,
         borderRadius: radius.chip, backgroundColor: palette.bookFace, borderWidth: border, borderColor: palette.bookBorder,
       }}>
-        <T v="chip" numberOfLines={1}>{name}</T>
+        <T v="chip" numberOfLines={1} style={{ flexShrink: 1, minWidth: 0 }}>{name}</T>
+        <RoundDots done={done} planned={planned} size={8} />
         <ChevronDownIcon size={16} color={palette.ink} stroke={2.6} />
       </View>
     </Pressable>
   );
 }
 
-export function SheetSubjectChip({ name, kind = 'default', onPress, onLongPress, icon: I }: {
+export function SheetChip({ name, kind = 'default', onPress, onLongPress, icon: I }: {
   name: string; kind?: 'default' | 'selected' | 'new'; onPress: () => void; onLongPress?: () => void;
   icon?: IconComponent;  // task sheet goal chips: the goal's icon (16, stroke 2.4) when not selected
 }) {

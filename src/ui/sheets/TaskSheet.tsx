@@ -17,7 +17,7 @@ import { GOAL_ICONS, MinusIcon, PlusIcon } from '../icons';
 import { QuietLink } from '../QuietLink';
 import { RoundDots } from '../RoundDots';
 import { Sheet } from '../Sheet';
-import { SheetSubjectChip } from '../SubjectChip';
+import { SheetChip } from '../TaskChip';
 import { T } from '../T';
 
 export type TaskSheetMode = { kind: 'add' } | { kind: 'edit'; task: TaskRow } | null;
@@ -103,7 +103,7 @@ export function TaskSheet({ mode, goals, focusMin, onClose, onSave }: {
           <Group label={copy.tasks.fieldGoal}>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
               {goals.map((k) => (
-                <SheetSubjectChip key={k} name={copy.goalKinds[k]} icon={GOAL_ICONS[k]}
+                <SheetChip key={k} name={copy.goalKinds[k]} icon={GOAL_ICONS[k]}
                   kind={goal === k ? 'selected' : 'default'} onPress={() => { if (goal !== k) selection(); setGoal(k); }} />
               ))}
             </View>
