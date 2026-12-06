@@ -7,16 +7,16 @@ import {
   advance, booksAt, booksFor, elapsedAt, endSession, EngineEvent, failRound, initialState, isPaused, plannedBooks,
 } from '../core/engine';
 import { localDay } from '../core/format';
-import { checkGoal, daysLeft, progressHours } from '../core/goals';
+import { checkGoal, daysLeft, goalHours } from '../core/goals';
 import type { Pending, PendingTask, Settings, TaskRow, TimerState } from '../core/types';
-import { setMilestone, setWon, winGoal } from '../db/goals';
+import { activeGoals, setMilestone, setWon, winGoal } from '../db/goals';
 import { addLeave, countLeavesToday, uncountLastLeave } from '../db/leaves';
 import {
   countCompletedToday, countSessions, createSession, finishCompletedRound, finishSession, focusedToday, getSession,
   lastFinishedSession, listSessions, reopenSession, setSessionTask,
 } from '../db/sessions';
 import { midnight } from '../db/db';
-import { archiveStruckBefore, getTask, listTasks } from '../db/tasks';
+import { allTasks, archiveStruckBefore, getTask, listTasks } from '../db/tasks';
 import { isOpen, NO_TASK } from '../core/tasks';
 import { loadTimerState, saveTimerState } from '../db/timerState';
 import { initLines, line } from '../services/lineService';
@@ -87,14 +87,16 @@ export const useTimer = create<TimerStore>((set, get) => {
     set({ todayS: await focusedToday(now) });
   }
 
-  // The win goal after a completed round (CLAUDE.md 13): a win, or the next 25/50/75 milestone and its line.
+  // The win goal after a completed round (CLAUDE.md 13, by task 13.T): a win, or the next 25/50/75 milestone and its line.
   async function goalCheck(sessionId: number, now: number) {
     const none = { numbers: null, milestoneLine: null as string | null, justWon: false };
     const g = await winGoal();
     if (!g?.targetHours) return none;
-    const sessions = await listSessions(g.createdAt, now + 1);
-    const afterH = progressHours(g, sessions);
-    const beforeH = progressHours(g, sessions.filter((x) => x.id !== sessionId));
+    const [sessions, tasks, goals] = await Promise.all([listSessions(g.createdAt, now + 1), allTasks(), activeGoals()]);
+    const kinds = goals.map((x) => x.kind);
+    // by task (13.T): a round on the second goal's task doesn't move the win goal
+    const afterH = goalHours(g, sessions, tasks, kinds);
+    const beforeH = goalHours(g, sessions.filter((x) => x.id !== sessionId), tasks, kinds);
     const r = checkGoal({ goal: g, doneHBefore: beforeH, doneHAfter: afterH, now });
     let milestoneLine: string | null = null;
     if (r.justWon) await setWon(g.id, now);

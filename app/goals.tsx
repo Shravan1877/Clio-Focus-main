@@ -12,10 +12,9 @@ import { DAILY_GOAL_OPTIONS } from '../src/config';
 import { copy, fill } from '../src/copy';
 import { addDays, now } from '../src/core/debugTime';
 import { dmmm, localDay } from '../src/core/format';
-import { daysLeft, isMissed, progressHours } from '../src/core/goals';
+import { daysLeft, isMissed } from '../src/core/goals';
 import type { GoalRow } from '../src/core/types';
-import { activeGoals, setMissedSeen } from '../src/db/goals';
-import { listSessions } from '../src/db/sessions';
+import { activeGoals, loadGoalHours, setMissedSeen } from '../src/db/goals';
 import { line } from '../src/services/lineService';
 import { useProgress } from '../src/store/progress';
 import { useSettings } from '../src/store/settings';
@@ -31,7 +30,7 @@ import { T } from '../src/ui/T';
 
 const fmtH = (h: number) => String(Math.round(h * 10) / 10);
 
-type View_ = { win: GoalRow | null; others: GoalRow[]; doneH: number; reply: string; missed: boolean; won: boolean; days: number | null };
+type View_ = { win: GoalRow | null; others: { goal: GoalRow; h: number }[]; doneH: number; reply: string; missed: boolean; won: boolean; days: number | null };
 
 // after an exam goal's date: how long is left ("· 12 days left", "· 1 day left", "· last day"), or that it passed
 function deadlineNote(v: View_) {
@@ -51,9 +50,10 @@ export default function Goals() {
     const t = now();
     const goals = await activeGoals();
     const win = goals.find((g) => g.isWin) ?? null;
-    const others = goals.filter((g) => !g.isWin);
+    // the second goal has no target: its hours come from its tasks (13.T)
+    const others = await Promise.all(goals.filter((g) => !g.isWin).map(async (g) => ({ goal: g, h: await loadGoalHours(g, t) })));
     if (!win || !win.targetHours) { setV({ win, others, doneH: 0, reply: '', missed: false, won: false, days: null }); return; }
-    const doneH = progressHours(win, await listSessions(win.createdAt, t + 1));
+    const doneH = await loadGoalHours(win, t);
     const won = win.wonAt !== null;
     const exam = win.targetKind === 'exam_date' && win.targetDate !== null;
     const missed = exam && !won && localDay(t) > win.targetDate!;
@@ -119,10 +119,10 @@ export default function Goals() {
               </View>
             ) : null}
 
-            {v.others.map((g) => (
+            {v.others.map(({ goal: g, h }) => (
               <Card key={g.id}>
                 <T v="row">{copy.goalKinds[g.kind]}</T>
-                <T v="noteLg" color="inkMuted">{copy.goals.tracking}</T>
+                <T v="noteLg" color="inkMuted">{fill(copy.goals.trackedHours, { h: fmtH(h) })}</T>
               </Card>
             ))}
 

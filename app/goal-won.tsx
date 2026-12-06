@@ -11,8 +11,7 @@ import { useReduceMotion } from '../src/clio/useReduceMotion';
 import { copy, fill } from '../src/copy';
 import { now } from '../src/core/debugTime';
 import { dur, localDay } from '../src/core/format';
-import { progressHours } from '../src/core/goals';
-import { winGoal } from '../src/db/goals';
+import { loadGoalHours, winGoal } from '../src/db/goals';
 import { listSessions } from '../src/db/sessions';
 import { success } from '../src/services/haptics';
 import { line } from '../src/services/lineService';
@@ -54,7 +53,7 @@ export default function GoalWon() {
       const bestDay = best
         ? fill(copy.won.bestDay, { day: copy.days[(new Date(best.at).getDay() + 6) % 7], dur: dur(best.s) }) : '';
       setWon({
-        hours: fill(copy.won.hours, { h: Math.round(progressHours(g, sessions)) }),
+        hours: fill(copy.won.hours, { h: Math.round(await loadGoalHours(g, now())) }),
         stacks: sessions.filter((x) => x.outcome === 'completed').length,
         bestDay,
         line: line('goal_win', { slots: { goal_target: String(g.targetHours) } }),

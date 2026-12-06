@@ -1,5 +1,8 @@
+import { goalHours } from '../core/goals';
 import type { GoalKind, GoalRow } from '../core/types';
 import { getDb } from './db';
+import { listSessions } from './sessions';
+import { allTasks } from './tasks';
 
 type Raw = {
   id: number; kind: GoalKind; is_win: number; target_kind: 'hours' | 'exam_date' | null; target_hours: number | null;
@@ -56,4 +59,10 @@ export async function setMilestone(id: number, m: 25 | 50 | 75) {
 export async function setMissedSeen(id: number) {
   const db = await getDb();
   await db.runAsync('UPDATE goals SET missed_seen = 1 WHERE id = ?', id);
+}
+
+/** Hours toward an active goal so far, by task (13.T). */
+export async function loadGoalHours(goal: GoalRow, now: number) {
+  const [sessions, tasks, goals] = await Promise.all([listSessions(goal.createdAt, now + 1), allTasks(), activeGoals()]);
+  return goalHours(goal, sessions, tasks, goals.map((g) => g.kind));
 }

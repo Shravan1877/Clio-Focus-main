@@ -8,7 +8,7 @@ jest.mock('../db', () => ({
   midnight: jest.requireActual('../db').midnight,
 }));
 
-import { progressHours } from '../../core/goals';
+import { goalHours, progressHours } from '../../core/goals';
 import { byTask, heatmap, longest, total } from '../../core/stats';
 import { computeStreak } from '../../core/streak';
 import type { SessionRow } from '../../core/types';
@@ -106,6 +106,9 @@ describe('migration 3 on a v2 phone', () => {
     expect(after).toEqual(before);
     expect(byTask(after)).toEqual(byTask(before));
     expect(await numbers(after)).toEqual(numbersBefore);
+    // goal progress by task (13.T) gives the same win-goal hours on migrated data
+    const g = (await winGoal())!;
+    expect(goalHours(g, after, tasks, (await activeGoals()).map((x) => x.kind))).toBe(numbersBefore.winGoalHours);
 
     // settings: the current subject is the current task; the rest untouched
     const s = await getSettings();

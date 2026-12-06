@@ -34,6 +34,7 @@ jest.mock('../../db/sessions', () => ({
 }));
 jest.mock('../../db/goals', () => ({
   winGoal: async () => db.goal,
+  activeGoals: async () => (db.goal ? [db.goal] : []),
   setWon: async (_id: number, at: number) => { if (db.goal) db.goal.wonAt = at; },
   setMilestone: async (_id: number, m: 25 | 50 | 75) => { if (db.goal) db.goal.lastMilestone = m; },
 }));
@@ -45,6 +46,7 @@ jest.mock('../../db/leaves', () => ({
 jest.mock('../../db/tasks', () => ({
   listTasks: async () => db.tasks.filter((t) => t.deletedAt === null).map((t) => ({ ...t })),
   getTask: async (id: number) => db.tasks.find((t) => t.id === id) ?? null,
+  allTasks: async () => db.tasks.map((t) => ({ ...t })),
   archiveStruckBefore: async (day: number) => { for (const t of db.tasks) if (t.doneAt !== null && t.doneAt < day) t.archived = true; },
 }));
 jest.mock('../../db/timerState', () => {

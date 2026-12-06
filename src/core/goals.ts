@@ -1,5 +1,6 @@
 import { localDay } from './format';
-import type { GoalRow, SessionRow } from './types';
+import { goalFor } from './tasks';
+import type { GoalKind, GoalRow, SessionRow, TaskRow } from './types';
 
 const DAY_MS = 86_400_000;
 
@@ -27,6 +28,21 @@ export function progressHours(goal: GoalRow, sessions: Pick<SessionRow, 'started
     .filter((x) => x.outcome !== 'running' && x.startedAt >= goal.createdAt && x.startedAt < until)
     .reduce((acc, x) => acc + x.focusedS, 0);
   return s / 3600;
+}
+
+/**
+ * Hours toward `goal` by task (v1.1, docs/spec/13-goals.md 13.T): a finished round counts toward the goal of the
+ * task it ran on; "just focus", a task with no goal, an inactive goal kind or an unknown task → the win goal
+ * (activeKinds[0]). Same window as progressHours. Old data (no goals on tasks) gives the same number for the win goal.
+ */
+export function goalHours(
+  goal: GoalRow,
+  sessions: Pick<SessionRow, 'startedAt' | 'focusedS' | 'outcome' | 'taskId'>[],
+  tasks: Pick<TaskRow, 'id' | 'goalKind'>[],
+  activeKinds: GoalKind[],
+) {
+  const byId = new Map(tasks.map((t) => [t.id, t]));
+  return progressHours(goal, sessions.filter((x) => goalFor(byId.get(x.taskId) ?? null, activeKinds) === goal.kind));
 }
 
 // whole days from today (local) to targetDate
