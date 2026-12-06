@@ -1,4 +1,6 @@
 // T4 round done (CLAUDE.md 17, mockup T4): the finished stack (same seed as T2) with clio_excited on top.
+// v1.1 (Tasks mockup T4a/T4b): the round's task under Clio's line (TaskLine); on the round that strikes it, the line
+// fades up after the strike.
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -18,6 +20,7 @@ import { ProgressBar } from '../src/ui/ProgressBar';
 import { QuietLink } from '../src/ui/QuietLink';
 import { Screen } from '../src/ui/Screen';
 import { T } from '../src/ui/T';
+import { TaskLine } from '../src/ui/TaskLine';
 import { useClock } from '../src/ui/useClock';
 
 const fmtH = (h: number) => String(Math.round(h * 10) / 10);
@@ -36,7 +39,8 @@ export default function Done() {
   const r = p ?? kept;
   if (!r) return <Screen><AppTopBar now={clock} /></Screen>;
 
-  const goal = r.goal ?? null;   // the goal check's numbers (CLAUDE.md 13); none with no win goal
+  const goal = r.goal ?? null;
+  const struck = !!r.task?.struck;   // the goal check's numbers (CLAUDE.md 13); none with no win goal
 
   const next = async () => {
     if (r.goalJustWon) {
@@ -62,8 +66,14 @@ export default function Done() {
 
       <FadeIn delay={200} style={{ paddingTop: 18, paddingHorizontal: 24, gap: 6 }}>
         <T v="h1" center>{fill(copy.done.headline, { mins: mins(r.minutes) })}</T>
-        {r.line ? <T v="body" color="inkSoft" center>{r.line}</T> : null}
+        {r.line ? (
+          // T4b: Clio's line waits for the strike (fades up 600–840 ms)
+          <FadeIn delay={struck ? 600 : 0} duration={struck ? 240 : undefined} appear={struck}>
+            <T v="body" color="inkSoft" center>{r.line}</T>
+          </FadeIn>
+        ) : null}
       </FadeIn>
+      {r.task ? <FadeIn delay={200}><TaskLine task={r.task} /></FadeIn> : null}
 
       <View style={{ flexDirection: 'row', gap: 12, paddingTop: 18, paddingHorizontal: pad.screen }}>
         <FadeIn delay={320} style={{ flex: 1 }}>
