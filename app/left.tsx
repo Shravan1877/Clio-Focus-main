@@ -1,9 +1,9 @@
 // T5 you left, and its gave-up variant (CLAUDE.md 17, mockup T5). The frozen stack topples (light haptic per book),
 // clio_unimpressed pops in (warning haptic), then the headline and line fade up, the chip and the buttons fade in
 // (DESIGN §12.8 T2 → T5). "it was a call" stands the books back up first, then resumes the round.
-import { useEffect, useState } from 'react';
-import { View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { BackHandler, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { SHELF_W, STACK_AREA_LEFT } from '../src/config';
 import { copy, fill } from '../src/copy';
 import { now } from '../src/core/debugTime';
@@ -31,8 +31,24 @@ export default function Left() {
   const [kept, setKept] = useState(p);
   const [toppled, setToppled] = useState(false);
   const [restoring, setRestoring] = useState(false);
+  const leaving = useRef(false);
 
   useEffect(() => { if (p) setKept(p); }, [p]);
+
+  // Android back (button or gesture) = "go again" (backActionFor): the record is resolved first, so the timer
+  // screen doesn't show T5 again. Ignored while "it was a call" is standing the books back up.
+  const restoringRef = useRef(false);
+  restoringRef.current = restoring;
+  useFocusEffect(useCallback(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (!restoringRef.current && !leaving.current) {
+        leaving.current = true;
+        useTimer.getState().goAgain(now()).finally(() => router.dismissTo('/'));
+      }
+      return true;
+    });
+    return () => sub.remove();
+  }, [router]));
 
   const r = p ?? kept;
   if (!r) return <Screen><AppTopBar now={clock} /></Screen>;

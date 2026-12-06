@@ -1,9 +1,9 @@
 // T4 round done (CLAUDE.md 17, mockup T4): the finished stack (same seed as T2) with clio_excited on top.
 // v1.1 (Tasks mockup T4a/T4b): the round's task under Clio's line (TaskLine); on the round that strikes it, the line
 // fades up after the strike.
-import { useEffect, useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { BackHandler, Linking, Pressable, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { CLIONA_URL, SHELF_W, STACK_AREA_DONE } from '../src/config';
 import { copy, fill } from '../src/copy';
 import { now } from '../src/core/debugTime';
@@ -32,9 +32,18 @@ export default function Done() {
   const clock = useClock(false);
   const p = pending?.screen === 'done' ? pending : null;
   const [kept, setKept] = useState(p); // keep showing the round while the screen leaves
+  const leaving = useRef(false);
 
   useEffect(() => { if (p) setKept(p); }, [p]);
   useEffect(() => { success(); }, []); // round done (DESIGN §14)
+
+  // Android back (button or gesture) = "next round" (backActionFor): it resolves the record (to G2 on a win) and
+  // starts nothing, so the timer screen doesn't show T4 again.
+  const onBack = useRef<() => void>(() => router.dismissTo('/')); // no record left: just the timer
+  useFocusEffect(useCallback(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => { onBack.current(); return true; });
+    return () => sub.remove();
+  }, []));
 
   const r = p ?? kept;
   if (!r) return <Screen><AppTopBar now={clock} /></Screen>;
@@ -52,6 +61,7 @@ export default function Done() {
     await useTimer.getState().clearPending(now());
     router.dismissTo('/');
   };
+  onBack.current = () => { if (!leaving.current) { leaving.current = true; next().catch(() => { leaving.current = false; }); } };
   const doneForNow = async () => {
     await useTimer.getState().clearPending(now());
     await useTimer.getState().doneForNow(now());

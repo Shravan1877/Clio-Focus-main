@@ -90,7 +90,7 @@ import { ching } from '../../services/sound';
 import { copy } from '../../copy';
 import { AppState } from 'react-native';
 import { startAppStateListener } from '../../services/appState';
-import { pendingKey, pendingRouteFor } from '../../core/pendingRoute';
+import { backActionFor, pendingKey, pendingRouteFor } from '../../core/pendingRoute';
 
 const T0 = new Date(2026, 11, 5, 10, 0, 0).getTime();
 const min = (m: number) => m * 60_000;
@@ -605,5 +605,66 @@ describe('start countdown', () => {
     expect([store().t.phase, store().t.pending, store().t.sessionId]).toEqual(['focus', null, 2]);
     expect(pendingRouteFor(store().t.pending, '/', pendingKey(failed))).toBeNull();
     expect(db.sessions.map((x) => x.outcome)).toEqual(['cancelled', 'running']);
+  });
+});
+
+// Android back on T5 (Sravan's phone, 6 Dec 2026): back pressed while T5 shows does what "go again" does.
+describe('back on T5', () => {
+  // what app/left.tsx's back handler does: the action backActionFor picks for the shown record
+  const back = async (at: number) => {
+    expect(backActionFor(store().t.pending)).toBe('go-again');
+    await store().goAgain(at);
+  };
+  const leaveRound = async () => {
+    await store().start(T0);
+    await store().markLeft(T0 + min(3));
+    await store().handleReturn(T0 + min(4));       // past grace: T5 with "it was a call"
+    expect(store().t.pending).toMatchObject({ screen: 'left', excuseAvailable: true });
+  };
+  const snapshot = () => {
+    const t = store().t;
+    return { t: { ...t, lastRoundEndAt: t.lastRoundEndAt }, sessions: db.sessions.map((x) => ({ ...x })), taskId: useSettings.getState().settings.taskId };
+  };
+
+  test('lands on idle T1: pending cleared, no session started, session intact; survives a restart', async () => {
+    await leaveRound();
+    const failed = store().t.pending;
+    const before = store().t;
+    await back(T0 + min(5));
+    const t = store().t;
+    expect([t.phase, t.pending, t.sessionId]).toEqual(['idle', null, before.sessionId]);
+    expect([t.roundsDone, t.excusePassUsed, t.lastRoundEndAt]).toEqual([before.roundsDone, before.excusePassUsed, before.lastRoundEndAt]);
+    expect(db.sessions.map((x) => x.outcome)).toEqual(['left']);   // nothing started, the failed round stays failed
+    expect(db.timer?.pending).toBeNull();                            // saved: a restart can't restore it
+    expect(pendingRouteFor(t.pending, '/', pendingKey(failed))).toBeNull();
+    await store().hydrate(T0 + min(6));
+    expect([store().t.phase, store().t.pending, store().t.sessionId]).toEqual(['idle', null, before.sessionId]);
+    expect(pendingRouteFor(store().t.pending, '/', pendingKey(failed))).toBeNull();
+  });
+
+  // one failed round from a fresh state, resolved by back or by the button; returns what's left
+  const run = async (fail: 'leave' | 'giveUp', resolve: 'back' | 'button') => {
+    db.sessions = []; db.leaves = []; db.timer = null;
+    await store().hydrate(T0);
+    if (fail === 'leave') await leaveRound();
+    else { await store().start(T0); await store().giveUp(T0 + min(3)); }
+    if (resolve === 'back') await back(T0 + min(5)); else await store().goAgain(T0 + min(5));
+    return snapshot();
+  };
+
+  test('back and "go again" end in the same state (after a leave and after a give up)', async () => {
+    expect(await run('leave', 'back')).toEqual(await run('leave', 'button'));
+    expect(await run('giveUp', 'back')).toEqual(await run('giveUp', 'button'));
+    expect((await run('giveUp', 'back')).t.pending).toBeNull();
+  });
+
+  test('after back the next leave offers no excuse when the pass was used, like "go again"', async () => {
+    await leaveRound();
+    await store().excuse(T0 + min(5));                   // pass used, round resumes
+    await store().markLeft(T0 + min(6));
+    await store().handleReturn(T0 + min(7));
+    expect(store().t.pending).toMatchObject({ screen: 'left', excuseAvailable: false });
+    await back(T0 + min(8));
+    expect([store().t.phase, store().t.pending, store().t.excusePassUsed]).toEqual(['idle', null, true]);
   });
 });
