@@ -13,6 +13,7 @@ import { stackAreaFor } from '../src/core/books';
 import { now } from '../src/core/debugTime';
 import { mmss } from '../src/core/format';
 import { useReduceMotion } from '../src/clio/useReduceMotion';
+import { light } from '../src/services/haptics';
 import { line } from '../src/services/lineService';
 import { pop } from '../src/services/sound';
 import { useProgress } from '../src/store/progress';
@@ -41,6 +42,48 @@ const REST_CHIP_H = 44;         // until measured: 9 + 2 + 22 + 2 + 9
 const REST_PAD = 18;            // rest panel: content at the bottom, gap 16, 18 bottom padding (mockup T3)
 const REST_GAP = 16;
 
+// T1's 3-2-1 (not in the mockup; Sravan, 6 Dec 2026): each number in the timer digits' slot and type, scaling in
+// (springPop from .6) and fading in, then fading out before the next. Reduce motion: the numbers just swap.
+function CountdownNumber({ n, reduceMotion }: { n: number; reduceMotion: boolean }) {
+  const op = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
+  const scale = useRef(new Animated.Value(reduceMotion ? 1 : 0.6)).current;
+  useEffect(() => {
+    if (reduceMotion) return;
+    Animated.parallel([
+      Animated.spring(scale, { toValue: 1, ...motion.springPop, useNativeDriver: true }),
+      Animated.sequence([
+        Animated.timing(op, { toValue: 1, duration: motion.fast, useNativeDriver: true }),
+        Animated.timing(op, { toValue: 0, duration: motion.base, delay: 1000 - motion.fast - motion.base, useNativeDriver: true }),
+      ]),
+    ]).start();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <Animated.View style={{ opacity: op, transform: [{ scale }] }}>
+      <TimerDigits text={String(n)} />
+    </Animated.View>
+  );
+}
+
+// The countdown's current number (3, 2, 1), or null; at its end the round starts (the store's finishCountdown).
+function useCountdown(endsAt: number | null) {
+  const [n, setN] = useState<number | null>(null);
+  useEffect(() => {
+    if (endsAt === null) { setN(null); return; }
+    let id: ReturnType<typeof setTimeout> | undefined;
+    const step = () => {
+      const left = endsAt - now();
+      if (left <= 0) { useTimer.getState().finishCountdown(now()); return; }
+      const k = Math.ceil(left / 1000);
+      setN(k);
+      id = setTimeout(step, left - (k - 1) * 1000);
+    };
+    step();
+    return () => { if (id !== undefined) clearTimeout(id); };
+  }, [endsAt]);
+  useEffect(() => { if (n !== null) light(); }, [n]);  // a light tick per number (the vibration setting applies)
+  return n;
+}
+
 // When the app last became active: books earned while away land without the slide or the pop (CLAUDE.md 21.5).
 function useActiveSince() {
   const since = useRef(Date.now());
@@ -62,6 +105,9 @@ export default function Timer() {
   const excuseLine = useTimer((s) => s.excuseLine);
   const settings = useSettings((s) => s.settings);
   const streak = useProgress((s) => s.streak);
+  const countdownEndsAt = useTimer((s) => s.countdownEndsAt);
+  const count = useCountdown(countdownEndsAt);
+  const counting = countdownEndsAt !== null;
   // the give-up sheet belongs to one round: it holds that round's id, and closes when the round is over
   const [giveUpFor, setGiveUpFor] = useState<number | null>(null);
   const giveUpOpen = giveUpFor !== null;
@@ -124,7 +170,8 @@ export default function Timer() {
   const tier = sheetOpen || giveUpOpen || timerOpen ? 'ambient' : focusing && !paused ? 'focus' : resting ? 'focus' : 'ambient';
   const appear = !firstRender.current;
   const idle = t.phase === 'idle';
-  useEffect(() => { if (!idle) setTimerOpen(false); }, [idle]);
+  const editable = idle && !counting;     // the timer sheet: idle only, never during the countdown
+  useEffect(() => { if (!editable) setTimerOpen(false); }, [editable]);
 
   // announce each new book and phase changes, never every second
   const [announce, setAnnounce] = useState('');
@@ -133,6 +180,7 @@ export default function Timer() {
     if (focusing && books > lastBooks.current) setAnnounce(fill(copy.a11y.book, { n: books, total: planned }));
     lastBooks.current = books;
   }, [books]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (count !== null) setAnnounce(fill(copy.a11y.countdown, { n: count })); }, [count]);
 
   return (
     <Screen>
@@ -174,16 +222,20 @@ export default function Timer() {
 
       <View style={{ alignItems: 'center', gap: 8, paddingTop: 22 }} accessible accessibilityLabel={timerA11y}>
         {/* idle: a tap on the digits opens the timer sheet too */}
-        <Pressable disabled={!idle} onPress={() => setTimerOpen(true)}>
-          <TimerDigits text={mmss(remaining)} />
-        </Pressable>
+        {count !== null ? (
+          <CountdownNumber key={count} n={count} reduceMotion={reduceMotion} />
+        ) : (
+          <Pressable disabled={!editable} onPress={() => setTimerOpen(true)}>
+            <TimerDigits text={mmss(remaining)} />
+          </Pressable>
+        )}
         <T v="label" color="inkMuted">{label}</T>
         <View style={{ marginTop: 10 }}>
           <ProgressBar value={progress} width={BAR_W} />
         </View>
       </View>
       {/* T1 only: the quiet link to the timer sheet, under the round label's group (Decisions log, 6 Dec 2026) */}
-      {idle ? (
+      {editable ? (
         <FadeIn key="edit" rise={false} duration={200} delay={300} appear={appear} style={{ marginTop: 16, alignItems: 'center' }}>
           <QuietLink label={copy.timer.edit} onPress={() => setTimerOpen(true)} />
         </FadeIn>
@@ -194,10 +246,16 @@ export default function Timer() {
 
       <View style={{ flex: 1 }} />
 
-      {t.phase === 'idle' ? (
+      {counting ? (
+        // the countdown's quiet "cancel", placed like T3's "skip rest" (a lone link, 52 from the bottom)
+        <FadeIn key="countdown" rise={false} duration={200} appear={appear}
+          style={{ paddingHorizontal: 24, paddingBottom: 52, alignItems: 'center' }}>
+          <QuietLink label={copy.timer.cancel} onPress={() => useTimer.getState().cancelCountdown()} />
+        </FadeIn>
+      ) : t.phase === 'idle' ? (
         <FadeIn key="idle" rise={false} duration={200} delay={300} appear={appear}
           style={{ paddingHorizontal: 24, paddingBottom: pad.ctaBottom }}>
-          <Button label={copy.timer.start} onPress={() => useTimer.getState().start(now())} />
+          <Button label={copy.timer.start} onPress={() => useTimer.getState().beginStart(now())} />
         </FadeIn>
       ) : focusing ? (
         <FadeIn key="focus" rise={false} duration={200} delay={200} appear={appear}
@@ -216,7 +274,7 @@ export default function Timer() {
         </FadeIn>
       )}
 
-      <TimerSheet visible={timerOpen && idle} onClose={() => setTimerOpen(false)} />
+      <TimerSheet visible={timerOpen && editable} onClose={() => setTimerOpen(false)} />
       <GiveUpSheet
         visible={giveUpOpen}
         onClose={() => setGiveUpFor(null)}

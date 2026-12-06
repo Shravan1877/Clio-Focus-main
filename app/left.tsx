@@ -37,9 +37,15 @@ export default function Left() {
   const r = p ?? kept;
   if (!r) return <Screen><AppTopBar now={clock} /></Screen>;
 
+  // "go again": T1 idle with the same task and session (round count, excuse pass); the user taps start
   const goAgain = async () => {
+    await useTimer.getState().goAgain(now());
+    router.dismissTo('/');
+  };
+  // "cancel": the session ends (T4's "done for now" flow); a fresh T1
+  const cancel = async () => {
     await useTimer.getState().clearPending(now());
-    await useTimer.getState().start(now());
+    await useTimer.getState().doneForNow(now());
     router.dismissTo('/');
   };
   // restore timeline: text and buttons fade out, the books stand back up, Clio hops on top; then the round resumes
@@ -97,6 +103,7 @@ export default function Left() {
             <T v="note" color="inkMuted">{copy.left.excuseNote}</T>
           </View>
         ) : null}
+        <QuietLink label={copy.left.cancel} onPress={cancel} />
       </FadeIn>
     </Screen>
   );

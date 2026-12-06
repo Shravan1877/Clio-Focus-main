@@ -81,7 +81,7 @@ export default function Tasks() {
     const t = now();
     const phase = useTimer.getState().t.phase;
     if (phase === 'rest' || phase === 'long_rest') await timer.skipRest(t);
-    await timer.start(t);
+    await timer.beginStart(t);   // T1 shows the countdown, then the round starts
     router.dismissTo('/');
   };
 

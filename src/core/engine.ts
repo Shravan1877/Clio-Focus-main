@@ -25,6 +25,10 @@ export const booksFor = (focusedS: number, plannedS: number) =>
 export const booksAt = (t: TimerState, at: number) =>
   t.phase === 'focus' ? booksFor(elapsedAt(t, at), t.phasePlannedS) : 0;
 
+// whether a start from T1 counts down first (START_COUNTDOWN in config)
+export const wantsCountdown = (mode: 'every_start' | 'after_fail' | 'off', afterFail: boolean) =>
+  mode === 'every_start' || (mode === 'after_fail' && afterFail);
+
 export const sessionExpired = (t: TimerState, now: number) =>
   t.phase === 'idle' && t.lastRoundEndAt !== null && now - t.lastRoundEndAt >= SESSION_GAP_MS;
 

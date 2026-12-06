@@ -14,6 +14,8 @@ export function startAppStateListener() {
   started = true;
   let pendingCheck: ReturnType<typeof setTimeout> | null = null;
   AppState.addEventListener('change', (state: AppStateStatus) => {
+    // leaving the app or locking the phone during T1's countdown cancels it quietly (not a leave, no round)
+    if (state !== 'active') useTimer.getState().cancelCountdown();
     if (state === 'background') {
       const { t } = useTimer.getState();
       if (t.phase !== 'focus' || isPaused(t)) return;

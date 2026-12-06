@@ -5,6 +5,10 @@ export const LOCK_WINDOW_MS = 1500;              // screen-off within this of ba
 export const LEAVE_CHECK_DELAY_MS = 1000;        // wait before classifying a background event
 export const IDLE_OPEN_HOURS = 48;               // app opened after this long = idle_open line
 export const SESSION_GAP_MS = 2 * 3_600_000;     // a session ends 2 h after its last round
+// The 3-2-1 on T1 before a round starts (Sravan, 6 Dec 2026). 'every_start': every start; 'after_fail': only the
+// first start after T5's "go again"; 'off': none. The round's clock starts when it ends.
+export const START_COUNTDOWN: 'every_start' | 'after_fail' | 'off' = 'every_start';
+export const COUNTDOWN_S = 3;
 export const NOTIF_CHANNEL = 'timer';
 export const EXPORT_PREFIX = `${APP_NAME}-export-`; // + YYYY-MM-DD + .json
 

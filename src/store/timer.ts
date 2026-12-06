@@ -1,10 +1,11 @@
 // Timer store (CLAUDE.md 11). Every action ends with saveTimerState → syncNotifications → set.
 // Actions run one at a time (a queue), so the 1-second tick and AppState events never interleave.
 import { create } from 'zustand';
-import { IDLE_OPEN_HOURS } from '../config';
+import { COUNTDOWN_S, IDLE_OPEN_HOURS, START_COUNTDOWN } from '../config';
 import { copy } from '../copy';
 import {
   advance, booksAt, booksFor, elapsedAt, endSession, EngineEvent, failRound, initialState, isPaused, plannedBooks,
+  wantsCountdown,
 } from '../core/engine';
 import { localDay } from '../core/format';
 import { checkGoal, daysLeft, goalHours } from '../core/goals';
@@ -36,9 +37,14 @@ export interface TimerStore {
   notifGranted: boolean;
   hydrated: boolean;
   tasks: TaskRow[];             // listTasks(): open, struck and archived (not deleted, not "just focus")
+  countdownEndsAt: number | null; // T1's 3-2-1 is running until then (memory only: a restart never resumes it)
   hydrate(now: number): Promise<void>;
   tick(now: number, live?: boolean): Promise<void>;
-  start(now: number): Promise<void>;
+  start(now: number): Promise<void>;           // starts the round now (no countdown)
+  beginStart(now: number): Promise<void>;      // T1's start: the countdown first (START_COUNTDOWN), then start
+  finishCountdown(now: number): Promise<void>; // the countdown's end: the round starts at `now`
+  cancelCountdown(): void;                     // "cancel", leaving the app or locking the phone: back to idle
+  goAgain(now: number): Promise<void>;         // T5's "go again": T1 idle, same session; nothing starts
   pause(now: number): Promise<void>;
   resume(now: number): Promise<void>;
   giveUp(now: number, sessionId?: number): Promise<void>;  // sessionId: the round the confirm sheet was opened for
@@ -57,6 +63,7 @@ const settings = (): Settings => useSettings.getState().settings;
 const EXCUSE_LINE_MS = 3000;
 
 let queue: Promise<unknown> = Promise.resolve();
+let afterFail = false;   // T5's "go again" was tapped and no round has started since (START_COUNTDOWN 'after_fail')
 function run<T>(fn: () => Promise<T>): Promise<T> {
   const p = queue.then(fn);
   queue = p.catch(() => {});
@@ -185,6 +192,24 @@ export const useTimer = create<TimerStore>((set, get) => {
     await checkProgress(now);
   }
 
+  async function start(now: number) {
+    set({ countdownEndsAt: null });
+    await tick(now, false); // a session that ran out (2 h gap) resets first
+    const t = get().t;
+    if (t.phase !== 'idle' || t.pending) return;
+    await fallBackIfClosed(); // a struck, deleted or archived task never gets a new round
+    const s = settings();
+    const plannedS = s.focusMin * 60;
+    const id = await createSession({ startedAt: now, plannedS, taskId: s.taskId });
+    afterFail = false;
+    set({ chipLine: null, excuseLine: null });
+    ching();
+    await commit({
+      ...t, phase: 'focus', phaseStartedAt: now, phasePlannedS: plannedS, elapsedBeforeS: 0,
+      sessionId: id, leftAt: null, roundStartedAt: now,
+    }, now);
+  }
+
   return {
     t: initialState(DEFAULT_SETTINGS),
     todayS: 0,
@@ -193,9 +218,11 @@ export const useTimer = create<TimerStore>((set, get) => {
     notifGranted: false,
     hydrated: false,
     tasks: [],
+    countdownEndsAt: null,
 
     hydrate: (now) => run(async () => {
       const t = await loadTimerState(settings());
+      set({ countdownEndsAt: null });                  // a countdown never survives a restart: T1 idle, nothing started
       await archiveStruckBefore(midnight(now), now);  // yesterday's struck tasks leave "done today"
       set({ t, tasks: await listTasks() });
       await fallBackIfClosed();
@@ -217,20 +244,31 @@ export const useTimer = create<TimerStore>((set, get) => {
 
     tick: (now, live = false) => run(() => tick(now, live)),
 
-    start: (now) => run(async () => {
-      await tick(now, false); // a session that ran out (2 h gap) resets first
+    start: (now) => run(() => start(now)),
+
+    // Nothing is saved, scheduled or played during the countdown; the round's clock, book 1, the notifications and
+    // the ching all start in start(), when it ends.
+    beginStart: (now) => run(async () => {
+      await tick(now, false);
       const t = get().t;
-      if (t.phase !== 'idle' || t.pending) return;
-      await fallBackIfClosed(); // a struck, deleted or archived task never gets a new round
-      const s = settings();
-      const plannedS = s.focusMin * 60;
-      const id = await createSession({ startedAt: now, plannedS, taskId: s.taskId });
-      set({ chipLine: null, excuseLine: null });
-      ching();
-      await commit({
-        ...t, phase: 'focus', phaseStartedAt: now, phasePlannedS: plannedS, elapsedBeforeS: 0,
-        sessionId: id, leftAt: null, roundStartedAt: now,
-      }, now);
+      if (t.phase !== 'idle' || t.pending || get().countdownEndsAt !== null) return;
+      if (!wantsCountdown(START_COUNTDOWN, afterFail) || COUNTDOWN_S <= 0) return start(now);
+      set({ countdownEndsAt: now + COUNTDOWN_S * 1000 });
+    }),
+
+    finishCountdown: (now) => run(async () => {
+      const end = get().countdownEndsAt;
+      if (end === null || now < end) return;
+      await start(now);
+    }),
+
+    cancelCountdown: () => { if (get().countdownEndsAt !== null) set({ countdownEndsAt: null }); },
+
+    goAgain: (now) => run(async () => {
+      const t = get().t;
+      if (t.pending?.screen !== 'left') return;
+      afterFail = true;
+      await commit({ ...t, pending: null }, now);
     }),
 
     pause: (now) => run(async () => {
@@ -268,6 +306,8 @@ export const useTimer = create<TimerStore>((set, get) => {
     }),
 
     doneForNow: (now) => run(async () => {
+      afterFail = false;
+      set({ countdownEndsAt: null });
       await commit(endSession(get().t, settings()), now);
     }),
 

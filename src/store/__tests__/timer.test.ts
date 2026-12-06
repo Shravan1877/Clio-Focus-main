@@ -80,6 +80,7 @@ jest.mock('../../services/lineService', () => ({
 }));
 jest.mock('../../services/notifications', () => ({ syncNotifications: async () => {}, notificationsGranted: async () => true }));
 jest.mock('../../services/sound', () => ({ ching: jest.fn(), pop: jest.fn() }));
+jest.mock('../../../modules/screen-state', () => ({ isInteractive: () => true, lastScreenOffAt: () => 0 }));
 const mockCheck = jest.fn(async (_now: number) => {});
 jest.mock('../progress', () => ({ useProgress: { getState: () => ({ check: mockCheck }) } }));
 
@@ -87,6 +88,9 @@ import { useTimer } from '../timer';
 import { useSettings } from '../settings';
 import { ching } from '../../services/sound';
 import { copy } from '../../copy';
+import { AppState } from 'react-native';
+import { startAppStateListener } from '../../services/appState';
+import { pendingKey, pendingRouteFor } from '../../core/pendingRoute';
 
 const T0 = new Date(2026, 11, 5, 10, 0, 0).getTime();
 const min = (m: number) => m * 60_000;
@@ -474,5 +478,132 @@ describe('tasks (v1.1, 11.T)', () => {
     expect(store().tasks[0]).toMatchObject({ doneAt: T0 + min(25), archived: false });
     await store().hydrate(T0 + 24 * 3_600_000);
     expect(store().tasks[0].archived).toBe(true);
+  });
+});
+
+// T1's countdown and T5's two choices (Sravan, 6 Dec 2026)
+describe('start countdown', () => {
+  const S = 3000;  // COUNTDOWN_S
+
+  test('countdown, then the round starts at its end: nothing saved, scheduled or played before', async () => {
+    await store().beginStart(T0);
+    expect(store().countdownEndsAt).toBe(T0 + S);
+    expect([store().t.phase, store().t.sessionId, db.sessions.length, db.timer?.phase]).toEqual(['idle', null, 0, 'idle']);
+    expect(ching).not.toHaveBeenCalled();
+    await store().beginStart(T0 + 500);                 // a second tap doesn't restart it
+    expect(store().countdownEndsAt).toBe(T0 + S);
+    await store().finishCountdown(T0 + 2999);           // too early: nothing
+    expect(store().t.phase).toBe('idle');
+    await store().finishCountdown(T0 + S);
+    expect(store().countdownEndsAt).toBeNull();
+    expect([store().t.phase, store().t.phaseStartedAt, store().t.roundStartedAt]).toEqual(['focus', T0 + S, T0 + S]);
+    expect(db.sessions[0].startedAt).toBe(T0 + S);
+    expect(ching).toHaveBeenCalledTimes(1);
+    await store().tick(T0 + S + min(25) - 1000, true);  // the countdown ate no focus time
+    expect(store().t.phase).toBe('focus');
+    await store().tick(T0 + S + min(25), true);
+    expect(store().t.pending?.screen).toBe('done');
+  });
+
+  test('cancel during the countdown: no session row, no pending, idle', async () => {
+    await store().beginStart(T0);
+    store().cancelCountdown();
+    await store().finishCountdown(T0 + S);               // the screen's timer firing late changes nothing
+    expect(store().countdownEndsAt).toBeNull();
+    expect([store().t.phase, store().t.pending, db.sessions.length]).toEqual(['idle', null, 0]);
+    expect(ching).not.toHaveBeenCalled();
+  });
+
+  test('leaving the app or locking the phone during the countdown cancels it quietly (not a leave)', async () => {
+    const spy = jest.spyOn(AppState, 'addEventListener');
+    startAppStateListener();
+    const onChange = spy.mock.calls[0][1] as (s: string) => void;
+    await store().beginStart(T0);
+    onChange('background');
+    jest.advanceTimersByTime(2000);                      // past the leave check
+    await store().finishCountdown(T0 + S);
+    expect(store().countdownEndsAt).toBeNull();
+    expect([store().t.phase, store().t.leftAt, store().t.pending, db.sessions.length, db.leaves.length])
+      .toEqual(['idle', null, null, 0, 0]);
+    onChange('active');
+    await store().tick(T0 + S + 1000);
+    expect([store().t.phase, store().t.pending]).toEqual(['idle', null]);
+    spy.mockRestore();
+  });
+
+  test('a restart (hydrate) during the countdown lands on idle with nothing started', async () => {
+    await store().beginStart(T0);
+    await store().hydrate(T0 + 1000);
+    expect(store().countdownEndsAt).toBeNull();
+    await store().finishCountdown(T0 + S);
+    expect([store().t.phase, store().t.pending, db.sessions.length]).toEqual(['idle', null, 0]);
+  });
+
+  test('"go again" after a leave: T1 idle, same task and session, nothing started; the next start counts down', async () => {
+    await useSettings.getState().update('taskId', 1);
+    await store().start(T0);
+    await store().tick(T0 + min(25), true);              // round 1 done
+    await store().clearPending(T0 + min(25));
+    await store().skipRest(T0 + min(25));
+    await store().start(T0 + min(26));
+    await store().markLeft(T0 + min(30));
+    await store().handleReturn(T0 + min(31));
+    expect(store().t.pending?.screen).toBe('left');
+    await store().goAgain(T0 + min(32));
+    const t = store().t;
+    expect([t.phase, t.pending, t.sessionId, t.roundsDone, t.excusePassUsed]).toEqual(['idle', null, null, 1, false]);
+    expect(db.timer?.pending).toBeNull();
+    expect(useSettings.getState().settings.taskId).toBe(1);
+    expect(db.sessions).toHaveLength(2);
+    expect(store().countdownEndsAt).toBeNull();
+    await store().beginStart(T0 + min(33));
+    expect(store().countdownEndsAt).toBe(T0 + min(33) + S);
+  });
+
+  test('"go again" keeps the excuse pass used: the next leave offers no excuse', async () => {
+    await store().start(T0);
+    await store().markLeft(T0 + min(5));
+    await store().handleReturn(T0 + min(6));
+    await store().excuse(T0 + min(6));
+    await store().markLeft(T0 + min(7));
+    await store().handleReturn(T0 + min(8));
+    await store().goAgain(T0 + min(8));
+    expect(store().t.excusePassUsed).toBe(true);
+    await store().beginStart(T0 + min(9));
+    await store().finishCountdown(T0 + min(9) + S);
+    await store().markLeft(T0 + min(10));
+    await store().handleReturn(T0 + min(11));
+    const p = store().t.pending;
+    expect(p?.screen === 'left' && p.excuseAvailable).toBe(false);
+  });
+
+  test('"cancel" on T5 ends the session: round 1, the excuse pass back, a fresh idle T1', async () => {
+    await store().start(T0);
+    await store().tick(T0 + min(25), true);
+    await store().clearPending(T0 + min(25));
+    await store().skipRest(T0 + min(25));
+    await store().start(T0 + min(26));
+    await store().giveUp(T0 + min(27));
+    await store().clearPending(T0 + min(28));            // left.tsx: clearPending, then doneForNow
+    await store().doneForNow(T0 + min(28));
+    const t = store().t;
+    expect([t.phase, t.pending, t.roundsDone, t.excusePassUsed, t.lastRoundEndAt, t.sessionId])
+      .toEqual(['idle', null, 0, false, null, null]);
+    expect(db.sessions.map((x) => x.outcome)).toEqual(['completed', 'cancelled']);
+  });
+
+  test('the T5 loop cannot come back: give up → go again → start (countdown) stays in focus, T5 not routed', async () => {
+    await store().start(T0);
+    await store().giveUp(T0 + 5_000);
+    const failed = store().t.pending;
+    await store().goAgain(T0 + 20_000);
+    expect(pendingRouteFor(store().t.pending, '/', pendingKey(failed))).toBeNull();
+    await store().beginStart(T0 + 21_000);
+    await store().finishCountdown(T0 + 21_000 + S);
+    for (let s = 1; s <= 5; s++) await store().tick(T0 + 21_000 + S + s * 1000, true);
+    await store().hydrate(T0 + 30_000);
+    expect([store().t.phase, store().t.pending, store().t.sessionId]).toEqual(['focus', null, 2]);
+    expect(pendingRouteFor(store().t.pending, '/', pendingKey(failed))).toBeNull();
+    expect(db.sessions.map((x) => x.outcome)).toEqual(['cancelled', 'running']);
   });
 });

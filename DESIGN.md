@@ -531,7 +531,9 @@ G1 → change goals → goal editor (O2 → O3 as a teal modal)
 | round done | next round | rest (T3) with the time left, or ready (T1, n+1) if rest is already over |
 | round done | done for now | ready (T1, round 1); session ends |
 | rest | timer hits 0 / skip rest | ready (T1, n+1) |
-| failed | go again | focus, new round |
+| failed | go again | ready (T1, same session); start runs the 3-2-1, then a new round (Sravan, 6 Dec 2026) |
+| failed | cancel | ready (T1, round 1); session ends |
+| ready | start | 3-2-1 countdown on T1, then focus (Sravan, 6 Dec 2026) |
 | failed | it was a call (once) | focus, resumed |
 
 T4 shows once per round: straight away in the app, otherwise the next time the app opens.
@@ -593,8 +595,9 @@ Each screen lists: family · Clio (file · markers · canvas · hover tier) · l
 **T5 · you left** (paper / night)
 - Clio: `clio_unimpressed` · `in` → `loop` · 170 · ambient, centred among the fallen books (stack area 262, shelf 330).
 - `type-h1` "{n} minutes." · `type-clio-line` · info chip "left at 11:42 · 2nd time today" (the ordinal appears from the 2nd time; the 1st shows "left at 11:42").
-- Primary "go again" → new round (T2).
+- Primary "go again" → T1, same session; nothing starts until "start" (Sravan, 6 Dec 2026).
 - Quiet "it was a call, i swear" + note "works once per session" → restore (§12.8). Hidden once used, and in the gave-up variant.
+- Quiet "cancel" (below the excuse link) → session ends, T1 round 1 (Sravan, 6 Dec 2026).
 
 **T6 · subject sheet** (over T1 / T2 / T3)
 - Title "what are you on?" · wrapping chips, gap 10 · primary "use {subject}". Changing subject mid-round moves the whole round to the new subject.

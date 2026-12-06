@@ -1,5 +1,6 @@
 import {
   advance, booksAt, elapsedAt, endSession, failRound, initialState, isPaused, phaseEndAt, plannedBooks, remainingAt,
+  wantsCountdown,
 } from '../engine';
 import type { EngineSettings, TimerState } from '../types';
 
@@ -120,4 +121,10 @@ test('long rest after raised: no early long rest', () => {
   const { state } = advance(focusAt0({ roundsDone: 3 }), 25 * MIN, { ...S, roundsBeforeLong: 6 });
   expect(state.phase).toBe('rest');
   expect(state.roundsDone).toBe(4);
+});
+
+test('START_COUNTDOWN: every start, only after "go again", or never', () => {
+  expect([wantsCountdown('every_start', false), wantsCountdown('every_start', true)]).toEqual([true, true]);
+  expect([wantsCountdown('after_fail', false), wantsCountdown('after_fail', true)]).toEqual([false, true]);
+  expect([wantsCountdown('off', false), wantsCountdown('off', true)]).toEqual([false, false]);
 });

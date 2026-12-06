@@ -22,14 +22,14 @@ export const copy = {
     longRestLine: "long rest. go touch grass. i'll guard the books.",
     today: '{dur} today', todayZero: 'nothing yet today', streak: ' · {n}-day streak',
     // T1's timer sheet (not in the mockup; Sravan, 6 Dec 2026)
-    edit: 'change timer', sheetTitle: 'timer',
+    edit: 'change timer', sheetTitle: 'timer', cancel: 'cancel',
   },
   giveUp: { title: 'give up this round?', body: 'the stack falls. no take-backs.', keep: 'keep going', confirm: 'give up' },
   done: { headline: '{mins}. clean.', today: 'today', winGoal: 'win goal', goalProgress: '{done} of {target} hours',
           next: 'next round', doneForNow: 'done for now', clionaLine: 'clio talks back in another app →',
           taskRound: '· round {done} of {planned}', taskStruckLine: "off the list. i didn't even have to nag." },
   left: { headline: '{mins}.', chip: 'left at {time} · {nth} time today', chipFirst: 'left at {time}', goAgain: 'go again',
-          excuse: 'it was a call, i swear', excuseNote: 'works once per session',
+          excuse: 'it was a call, i swear', excuseNote: 'works once per session', cancel: 'cancel',
           gaveUpLine: 'you gave up. at least you were honest about it.' },
   // Tasks (v1.1, Phase 10; design/Tasks Mobile UI.dc.html). Tasks replace subjects; "just focus" = no task.
   tasks: {
@@ -112,7 +112,7 @@ export const copy = {
   a11y: { menu: 'menu', task: 'task: {name}', dots: '{done} of {planned} rounds done', addTask: 'add a task',
           editTask: 'edit {name}', startTask: 'start {name}', less1: 'one less round', more1: 'one more round', pause: 'pause', resume: 'resume',
           timer: '{label}, {m} minutes {s} seconds left', book: 'book {n} of {total}',
-          less: 'less', more: 'more' },
+          less: 'less', more: 'more', countdown: 'starting in {n}' },
   days: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'],
   months: ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'],
 };
