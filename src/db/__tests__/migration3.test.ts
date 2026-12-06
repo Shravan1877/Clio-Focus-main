@@ -90,7 +90,8 @@ describe('migration 3 on a v2 phone', () => {
 
     await migrate();
 
-    expect((await mockDb.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))!.user_version).toBe(3);
+    // migrate() runs every later migration too (4: goal deadlines, tested in migration4.test.ts)
+    expect((await mockDb.getFirstAsync<{ user_version: number }>('PRAGMA user_version'))!.user_version).toBe(migrations.length);
     expect({ sessions: await count('sessions'), leaves: await count('leaves'), goals: await count('goals'),
       settings: await count('settings'), streak: await count('streak_events'), ach: await count('achievements') }).toEqual(counts);
 

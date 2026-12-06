@@ -3,11 +3,18 @@ export type Phase = 'idle' | 'focus' | 'rest' | 'long_rest';
 export type Pending =
   | { screen: 'done'; sessionId: number; minutes: number; books: number; seed: number; line: string;
       goalJustWon: boolean; showClionaLine: boolean;
-      goal?: { beforeH: number; afterH: number; targetH: number } | null    // win goal hours around this round
+      goal?: PendingGoal | null                                             // hours around this round of the goal it counted toward
       task?: PendingTask | null }                                           // the task the round ran on; null: "just focus"
   | { screen: 'left'; sessionId: number; minutes: number; books: number; seed: number; leftAt: number;
       leavesToday: number; line: string; excuseAvailable: boolean; gaveUp: boolean }
   | { screen: 'goal-won' };
+
+// T4's goal card: the goal the round counted toward (13.T). kind / isWin / deadline: deadlines (Sravan, 6 Dec 2026);
+// a record saved before them has none (the card then reads as the win goal, with no deadline line).
+export interface PendingGoal {
+  beforeH: number; afterH: number; targetH: number;
+  kind?: GoalKind; isWin?: boolean; deadline?: string | null;
+}
 
 // T4's task chip (v1.1): the round's task after it was counted. planned null: no round count.
 export interface PendingTask { id: number; title: string; done: number; planned: number | null; struck: boolean }
@@ -91,11 +98,11 @@ export interface GoalRow {
   id: number;
   kind: GoalKind;
   isWin: boolean;
-  targetKind: 'hours' | 'exam_date' | null;
-  targetHours: number | null;
-  targetDate: string | null;  // YYYY-MM-DD local
+  targetHours: number | null; // null: tracked only (a second goal from before deadlines): it can't be won or fail
+  deadline: string | null;    // YYYY-MM-DD local: the goal ends at the end of that day. null: no deadline
   createdAt: number;
   wonAt: number | null;
+  failedAt: number | null;    // set once the deadline day ended short of the target; never cleared
   closedAt: number | null;
   lastMilestone: 0 | 25 | 50 | 75;
   missedSeen: boolean;

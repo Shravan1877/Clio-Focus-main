@@ -73,6 +73,26 @@ export const migrations: string[] = [
    UPDATE tasks SET updated_at = created_at;
    UPDATE settings SET key = 'taskId' WHERE key = 'subjectId';
    CREATE INDEX idx_sessions_task ON sessions(task_id);`,
+
+  // 4 · goal deadlines (Sravan, 6 Dec 2026): one model, a target in hours and an optional deadline. The table is
+  // rebuilt (SQLite can't drop target_kind's CHECK in place): every row, id, date and the won / missed flags are kept.
+  // "exam_date" goals: target_date → deadline; "hours" goals: no deadline; second goals (target NULL): tracked only.
+  // failed_at is new (set by the first check after a deadline day ends short of the target).
+  `CREATE TABLE goals_v4 (
+     id INTEGER PRIMARY KEY,
+     kind TEXT NOT NULL CHECK (kind IN ('exams','studies','biz','work')),
+     is_win INTEGER NOT NULL DEFAULT 0,
+     target_hours REAL,
+     deadline TEXT,
+     created_at INTEGER NOT NULL, won_at INTEGER, failed_at INTEGER, closed_at INTEGER,
+     last_milestone INTEGER NOT NULL DEFAULT 0,
+     missed_seen INTEGER NOT NULL DEFAULT 0);
+   INSERT INTO goals_v4 (id, kind, is_win, target_hours, deadline, created_at, won_at, failed_at, closed_at, last_milestone, missed_seen)
+     SELECT id, kind, is_win, target_hours, CASE WHEN target_kind = 'exam_date' THEN target_date END,
+            created_at, won_at, NULL, closed_at, last_milestone, missed_seen
+     FROM goals;
+   DROP TABLE goals;
+   ALTER TABLE goals_v4 RENAME TO goals;`,
 ];
 
 // Runs every migration after PRAGMA user_version, each in a transaction, then bumps the version.

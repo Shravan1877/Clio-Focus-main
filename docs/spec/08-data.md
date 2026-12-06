@@ -131,3 +131,17 @@ Repo `src/db/tasks.ts` (replaces `subjects.ts`; all `async`, camelCase objects):
 - `sessions.ts`: `createSession({ startedAt, plannedS, taskId })`; `setSessionSubject` → `setSessionTask(id, taskId)`; `listSessions` rows carry `taskId`.
 
 Backup: `docs/spec/14-backup.md` 14.T (version 3).
+
+## 8.D Migration 4 · goal deadlines (Sravan, 6 Dec 2026; built)
+
+The `goals` table is rebuilt (SQLite can't drop `target_kind`'s CHECK in place); every row, id, date, `won_at`, `closed_at`, `last_milestone` and `missed_seen` is kept:
+
+```sql
+CREATE TABLE goals (id INTEGER PRIMARY KEY, kind TEXT NOT NULL CHECK (kind IN ('exams','studies','biz','work')),
+  is_win INTEGER NOT NULL DEFAULT 0, target_hours REAL,   -- NULL: tracked only
+  deadline TEXT,                                          -- YYYY-MM-DD local; NULL: no deadline
+  created_at INTEGER NOT NULL, won_at INTEGER, failed_at INTEGER, closed_at INTEGER,
+  last_milestone INTEGER NOT NULL DEFAULT 0, missed_seen INTEGER NOT NULL DEFAULT 0);
+```
+
+`exam_date` rows: `target_date` → `deadline`; `hours` rows and second goals: `deadline` NULL; `failed_at` NULL (the first check sets it). `goals.ts` now: `activeGoals()` · `winGoal()` · `lastWonGoal()` · `goalsWithHours(now)` · `saveGoals(drafts, now)` (replaces `replaceGoals`) · `setWon` · `setFailed` · `setMilestone` · `setMissedSeen` · `loadGoalHours` · `evaluateGoals(now, openRoundStartedAt)` (13.D).

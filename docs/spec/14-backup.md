@@ -15,3 +15,8 @@
 - Export `version: 3` with `tasks` (every row, deleted included) in place of `subjects`; sessions carry `task_id`.
 - Import accepts 1, 2 and 3. Versions 1 and 2: `subjects` become `tasks` (`name` → `title`, `goal_kind` NULL, `rounds_planned` NULL, `rounds_done` 0, `done_at` NULL, `updated_at` = `created_at`, `deleted_at` NULL, `device_id` '', `dirty` 1), sessions' `subject_id` → `task_id`, settings `subjectId` → `taskId`. Version 1 still has no streaks or achievements.
 - Pure checks in `src/core/backup.ts` learn the v3 columns; tests: a v3 round-trip, a v2 file and a v1 file both import with their subjects as tasks.
+
+## 14.D Backup version 4 (goal deadlines, Sravan 6 Dec 2026; built)
+
+- Export `version: 4`: goals carry `target_hours`, `deadline`, `failed_at` (no `target_kind` / `target_date`).
+- Import accepts 1–4. Goals from versions 1–3 become what migration 4 makes of them (`exam_date` → its `target_date` as `deadline`, others none, `failed_at` NULL). Tests: v4 round trip (core and on real SQLite), a v3 file imports as the same rows migration 4 makes of that phone.
