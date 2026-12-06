@@ -11,7 +11,7 @@ import { useReduceMotion } from '../src/clio/useReduceMotion';
 import { copy, fill } from '../src/copy';
 import { now } from '../src/core/debugTime';
 import { dur, localDay } from '../src/core/format';
-import { loadGoalHours, winGoal } from '../src/db/goals';
+import { lastWonGoal, loadGoalHours } from '../src/db/goals';
 import { listSessions } from '../src/db/sessions';
 import { success } from '../src/services/haptics';
 import { line } from '../src/services/lineService';
@@ -39,7 +39,8 @@ export default function GoalWon() {
       Animated.timing(title, { toValue: 1, duration: motion.base, delay: 700, useNativeDriver: true }).start();
     }
     (async () => {
-      const g = await winGoal();
+      // the goal just won: either of the two (deadlines, Sravan 6 Dec 2026)
+      const g = await lastWonGoal();
       if (!g?.targetHours) return;
       const sessions = await listSessions(g.createdAt, now() + 1);
       const byDay = new Map<string, { s: number; at: number }>();

@@ -16,10 +16,11 @@ import { ClioStill } from '../src/clio/ClioStill';
 import { TASK_OPEN_MAX } from '../src/config';
 import { copy, fill } from '../src/copy';
 import { now } from '../src/core/debugTime';
+import { goalStatus } from '../src/core/goals';
 import { groupTasks, openCount } from '../src/core/tasks';
 import type { GoalKind, GoalRow, TaskRow } from '../src/core/types';
 import { midnight } from '../src/db/db';
-import { activeGoals, loadGoalHours } from '../src/db/goals';
+import { goalsWithHours } from '../src/db/goals';
 import { addTask, deleteTask, saveTask } from '../src/db/tasks';
 import { useSettings } from '../src/store/settings';
 import { useTimer } from '../src/store/timer';
@@ -32,6 +33,7 @@ import { IconTile } from '../src/ui/IconTile';
 import { RoundDots } from '../src/ui/RoundDots';
 import { Screen } from '../src/ui/Screen';
 import { TaskSave, TaskSheet, TaskSheetMode } from '../src/ui/sheets/TaskSheet';
+import { tasksGoalText } from '../src/ui/goalText';
 import { T } from '../src/ui/T';
 
 export default function Tasks() {
@@ -47,10 +49,10 @@ export default function Tasks() {
 
   const load = useCallback(async () => {
     const t = now();
-    const gs = await activeGoals();
+    const list = await goalsWithHours(t);
     const hs: Record<string, number> = {};
-    for (const g of gs) hs[g.kind] = await loadGoalHours(g, t);
-    setGoals(gs);
+    for (const x of list) hs[x.goal.kind] = x.hours;
+    setGoals(list.map((x) => x.goal));
     setHours(hs);
   }, []);
   useEffect(() => { load(); }, [load, tasks]);
@@ -85,11 +87,13 @@ export default function Tasks() {
     router.dismissTo('/');
   };
 
+  // hours so far, the target and the deadline (deadlines, Sravan 6 Dec 2026): "12 of 50 h by 3 mar · 12 days left"
   const goalLine = (kind: GoalKind | null) => {
     const g = goals.find((x) => x.kind === kind);
     if (!g) return '';
-    const h = Math.floor(hours[g.kind] ?? 0);
-    return g.isWin && g.targetHours ? fill(copy.tasks.goalHours, { done: h, target: g.targetHours }) : fill(copy.tasks.goalSoFar, { h });
+    const h = hours[g.kind] ?? 0;
+    const t = now();
+    return tasksGoalText(g, h, goalStatus(g, h, t), t);
   };
 
   return (
@@ -129,7 +133,9 @@ export default function Tasks() {
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10, paddingHorizontal: 16 }}>
                   <IconTile icon={GOAL_ICONS[g.kind]} />
                   <T v="row" style={{ flex: 1, minWidth: 0 }}>{copy.goalKinds[g.kind]}</T>
-                  <T v="label" color="inkMuted">{goalLine(g.kind)}</T>
+                  {/* with a deadline the line is longer: it may wrap to two lines, right-aligned, and leaves the goal's
+                      name at least 42 % of the row (deadlines, Sravan 6 Dec 2026) */}
+                  <T v="label" color="inkMuted" style={{ flexShrink: 1, maxWidth: '58%', textAlign: 'right' }}>{goalLine(g.kind)}</T>
                 </View>
               ) : null}
               {g.tasks.map((task, i) => (

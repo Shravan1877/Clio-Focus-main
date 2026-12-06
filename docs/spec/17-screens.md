@@ -104,3 +104,10 @@ Every size and spacing comes from the TS1 mockup (`design/Tasks Mobile UI.dc.htm
 - **T5**: nothing about tasks (no strike, no line).
 - **S1**: "by subject" → `stats.byTask` ("by task"): `byTask()` groups minutes by task, archived and deleted tasks included under their titles; "just focus" is a row like any other.
 - **G1**: the second goal's card line (13.T).
+
+### Goal deadlines (Sravan, 6 Dec 2026; built; not in the mockup, placements in the PHASES Decisions log)
+- **O3** is one step per picked goal (`i`), each the mockup's O3 unchanged in look: SpeechCard `win.title` + `win.subFor` ("for {goal}. you can change it later.") → Segmented `win.noDeadline` | `win.pickDate` (default pick a date) → no deadline: Stepper (`win.hoursFmt`, default 50); pick a date: Field (`win.deadline`, default today + `EXAM_DEFAULT_DAYS`, min tomorrow) + Stepper (`win.examHoursFmt`, default 60). Onboarding: O2 · O3 × goals · O4 (progress 1/n … n/n). Editor: O2 · O3 × goals, "save" on the last; `retry=1` (G1's "try again") skips O2.
+- **G1**: each goal says its target and deadline (`goals.byTarget` + days note, or `goals.hoursTarget`) and its state. The second goal's info card, once it has a target, holds the win card's lines (target `noteLg`, orange bar, progress label, won note); tracked only keeps `goals.trackedHours`. Clio's reply: `goal_missed` for a failed goal, else `goal_win`, else `goal_progress`. Primary `goals.setNext` when a goal is won or failed, else `goals.change`; a failed goal adds QuietLink `goals.tryAgain` 16 under it.
+- **T4**: the goal card is the goal the round counted toward (label `done.winGoal` or the second goal's kind) and ends with `T v="label" inkMuted` the deadline (`done.goalBy` + days note, or `done.goalNoDeadline`).
+- **TS1**: each goal header reads `tasks.goalHoursBy` + days note or `tasks.goalHoursOpen` (wraps right-aligned, at most 58 % of the row).
+- **G2** shows the goal just won (either goal).

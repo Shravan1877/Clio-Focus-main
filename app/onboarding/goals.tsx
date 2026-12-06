@@ -65,7 +65,8 @@ export default function Goals() {
 
   return (
     <View style={{ flex: 1 }}>
-      <OnbTopBar step={1} steps={editing ? 2 : 3} close={editing} />
+      {/* steps: this one, one O3 per picked goal (deadlines, Sravan 6 Dec 2026), then O4 when onboarding */}
+      <OnbTopBar step={1} steps={Math.max(1, picked.length) + (editing ? 1 : 2)} close={editing} />
       <StepIn style={{ alignItems: 'center', justifyContent: 'center', gap: 26, paddingHorizontal: pad.onboarding }}>
         <SpeechChip onTeal v="speechWrap" text={refusing ? copy.goals.refusal : copy.goals.chip} />
         <View style={{ alignSelf: 'stretch', gap: 12 }}>

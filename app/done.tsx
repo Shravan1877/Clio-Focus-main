@@ -1,6 +1,9 @@
 // T4 round done (CLAUDE.md 17, mockup T4): the finished stack (same seed as T2) with clio_excited on top.
 // v1.1 (Tasks mockup T4a/T4b): the round's task under Clio's line (TaskLine); on the round that strikes it, the line
 // fades up after the strike.
+// Deadlines (Sravan, 6 Dec 2026): the goal card is the goal the round counted toward (the second goal's card is
+// labelled with its kind), and under its hours a line with the deadline in plain words ("by 3 mar · 12 days left",
+// "no deadline"), in the label type, inkMuted like the card's label.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, Linking, Pressable, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
@@ -20,6 +23,7 @@ import { ProgressBar } from '../src/ui/ProgressBar';
 import { QuietLink } from '../src/ui/QuietLink';
 import { Screen } from '../src/ui/Screen';
 import { T } from '../src/ui/T';
+import { deadlineText } from '../src/ui/goalText';
 import { TaskLine } from '../src/ui/TaskLine';
 import { useClock } from '../src/ui/useClock';
 
@@ -95,9 +99,16 @@ export default function Done() {
         {goal ? (
           <FadeIn delay={380} style={{ flex: 1 }}>
             <Card style={{ flex: 1 }} gap={8}>
-              <T v="label" color="inkMuted">{copy.done.winGoal}</T>
+              <T v="label" color="inkMuted">
+                {goal.isWin === false && goal.kind ? copy.goalKinds[goal.kind] : copy.done.winGoal}
+              </T>
               <ProgressBar value={goal.afterH / goal.targetH} from={goal.beforeH / goal.targetH} animate />
               <T v="label">{fill(copy.done.goalProgress, { done: fmtH(goal.afterH), target: fmtH(goal.targetH) })}</T>
+              {goal.deadline !== undefined ? (
+                <T v="label" color="inkMuted">
+                  {deadlineText(goal.deadline, goal.afterH >= goal.targetH ? 'won' : null, now())}
+                </T>
+              ) : null}
             </Card>
           </FadeIn>
         ) : null}

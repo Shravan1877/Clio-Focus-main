@@ -95,3 +95,5 @@ stats: { …, byTask: 'by task' },           // replaces bySubject
 goals: { …, trackedHours: '{h} hours so far' },
 a11y: { …, task: 'task: {name}', dots: '{done} of {planned} rounds done' },  // replaces a11y.subject
 ```
+
+**Goal deadlines (Sravan, 6 Dec 2026; `src/copy.ts` is the source):** `goals.examTarget` → `goals.byTarget` ('{h} hours by {date}'), `goals.tryAgain` ('try again'); `win.hours` / `win.exam` / `win.sub` → `win.subFor` ('for {goal}. you can change it later.'), `win.noDeadline`, `win.pickDate`, `win.deadline`; `done.goalBy` ('by {date}'), `done.goalNoDeadline`; `tasks.goalHoursBy` ('{done} of {target} h by {date}'), `tasks.goalHoursOpen` ('{done} of {target} h · no deadline'). Clio's lines are unchanged (`goal_missed` reused).

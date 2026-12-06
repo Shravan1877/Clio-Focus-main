@@ -4,7 +4,7 @@
 // circle grows from the tap point (600 easeInOut, leading edge shadow.wipe).
 import { useRef, useState } from 'react';
 import { Animated, Easing, GestureResponderEvent, useWindowDimensions, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ClioStage } from '../../src/clio/ClioStage';
 import { useReduceMotion } from '../../src/clio/useReduceMotion';
@@ -22,6 +22,9 @@ const ease = (b: readonly number[]) => Easing.bezier(b[0], b[1], b[2], b[3]);
 
 export default function Notify() {
   const router = useRouter();
+  // O2, one O3 per picked goal (deadlines, Sravan 6 Dec 2026), then this step
+  const { n } = useLocalSearchParams<{ n?: string }>();
+  const steps = 2 + Math.max(1, Number(n) || 1);
   const palette = usePalette();
   const reduceMotion = useReduceMotion();
   const insets = useSafeAreaInsets();
@@ -52,7 +55,7 @@ export default function Notify() {
       touch.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY };
     }}>
       <Animated.View style={{ flex: 1, opacity: fade }}>
-        <OnbTopBar step={3} steps={3} />
+        <OnbTopBar step={steps} steps={steps} />
         <StepIn style={{ alignItems: 'center', justifyContent: 'center', gap: 50, paddingHorizontal: pad.onboarding }}>
           <ClioStage mood="flustered" width={clioSize.o4} tier="float" surface="teal" intro glow={480} motionLines={0.36} />
           <SpeechCard tail title={copy.notify.title} sub={copy.notify.sub} subV="cardSub" gap={8} />
