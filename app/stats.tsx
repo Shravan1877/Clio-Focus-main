@@ -1,6 +1,6 @@
 // S1 stats (CLAUDE.md 17, DESIGN §11.2 S1, mockup S1). BackHeader → ScrollView (padding 14/20/0, gap 12) that scrolls
 // under the pinned peek: Segmented week | month | all (h36, `chip` text) → heatmap card (padding 14/14, gap 10) →
-// 2 compact info cards (longest stretch · total for the range; gap 2) → 2 more (streak · freezes held, Phase 7) → by subject (padding 14/16, gap 12; hidden when
+// 2 compact info cards (longest stretch · total for the range; gap 2) → 2 more (streak · freezes held, Phase 7) → by task (padding 14/16, gap 12; hidden when
 // empty) → the shelf (bleeds off the right edge; title + "{n} stacks so far" on a baseline row).
 // Peek (pinned): a 40 fade to `bg`, then on `bg` (padding 0/20/34) an 84×40 window holding clio_peek 84 (canvas
 // top −6), 2 over a one-line surface card (2 line, radius 18, padding 12/16, `sub` 15/600 centred).
@@ -29,7 +29,7 @@ import { Heatmap } from '../src/ui/Heatmap';
 import { Screen } from '../src/ui/Screen';
 import { Segmented } from '../src/ui/Segmented';
 import { ShelfRow } from '../src/ui/ShelfRow';
-import { SubjectBars } from '../src/ui/SubjectBars';
+import { TaskBars } from '../src/ui/TaskBars';
 import { T } from '../src/ui/T';
 
 const PAGE_IN = 320;      // the page's slide (DESIGN §12.7)
@@ -165,7 +165,7 @@ export default function Stats() {
               {view.bars.length ? (
                 <Card gap={12}>
                   <T v="row">{copy.stats.byTask}</T>
-                  <SubjectBars bars={view.bars} />
+                  <TaskBars bars={view.bars} />
                 </Card>
               ) : null}
               <Card gap={12} style={{

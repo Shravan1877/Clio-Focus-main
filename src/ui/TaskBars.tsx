@@ -1,5 +1,5 @@
-// S1 subject bars (DESIGN §10.24, mockup S1): per row, name and value (`chip`, 14/800, space-between), then 6 below
-// a bar h12, radius 6, track `line`, fill `teal500` + 3 inner bottom `teal700`, width relative to the top subject.
+// S1 task bars (v1.1: by task; archived and deleted tasks keep their bars) (DESIGN §10.24, mockup S1): per row, name and value (`chip`, 14/800, space-between), then 6 below
+// a bar h12, radius 6, track `line`, fill `teal500` + 3 inner bottom `teal700`, width relative to the top task.
 // Rows 12 apart (the card's gap). Grow from 0 on first appear (600 easeOut, 60 stagger); range change 420.
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, View } from 'react-native';
@@ -7,14 +7,14 @@ import { useReduceMotion } from '../clio/useReduceMotion';
 import { motion, usePalette } from '../theme';
 import { T } from './T';
 
-export interface SubjectBar { key: string; name: string; value: string; share: number }
+export interface TaskBar { key: string; name: string; value: string; share: number }
 
 const H = 12;
 const INNER = 3;
 const STAGGER = 60;
 const ease = (b: readonly number[]) => Easing.bezier(b[0], b[1], b[2], b[3]);
 
-function Row({ bar, delay, duration }: { bar: SubjectBar; delay: number; duration: number }) {
+function Row({ bar, delay, duration }: { bar: TaskBar; delay: number; duration: number }) {
   const palette = usePalette();
   const reduceMotion = useReduceMotion();
   const [w, setW] = useState(0);
@@ -46,7 +46,7 @@ function Row({ bar, delay, duration }: { bar: SubjectBar; delay: number; duratio
   );
 }
 
-export function SubjectBars({ bars }: { bars: SubjectBar[] }) {
+export function TaskBars({ bars }: { bars: TaskBar[] }) {
   // the bars' first appearance grows over 600 with a stagger; rows that come in on a range change, 420
   const [appeared, setAppeared] = useState(false);
   useEffect(() => { setAppeared(true); }, []);
