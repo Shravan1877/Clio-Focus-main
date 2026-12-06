@@ -21,6 +21,8 @@ export const copy = {
     restLabel: 'rest · then round {n}', longRestLabel: 'long rest · then round 1',
     longRestLine: "long rest. go touch grass. i'll guard the books.",
     today: '{dur} today', todayZero: 'nothing yet today', streak: ' · {n}-day streak',
+    // T1's timer sheet (not in the mockup; Sravan, 6 Dec 2026)
+    edit: 'change timer', sheetTitle: 'timer',
   },
   giveUp: { title: 'give up this round?', body: 'the stack falls. no take-backs.', keep: 'keep going', confirm: 'give up' },
   done: { headline: '{mins}. clean.', today: 'today', winGoal: 'win goal', goalProgress: '{done} of {target} hours',

@@ -2,7 +2,7 @@
 // One stack area for every phase, so the book stack carries through: T1 → T2 (book 1 + hop), new books every
 // 5 min, T3's rest panel fading in behind the same stack, and T3 → T1 filing the books off to the right.
 import { useEffect, useRef, useState } from 'react';
-import { Animated, AppState, useWindowDimensions, View } from 'react-native';
+import { Animated, AppState, Pressable, useWindowDimensions, View } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { border, clioSize, motion, pad, radius, usePalette } from '../src/theme';
@@ -28,6 +28,7 @@ import { QuietLink } from '../src/ui/QuietLink';
 import { RoundIconButton } from '../src/ui/RoundIconButton';
 import { Screen } from '../src/ui/Screen';
 import { GiveUpSheet } from '../src/ui/sheets/GiveUpSheet';
+import { TimerSheet } from '../src/ui/sheets/TimerSheet';
 import { SpeechChip } from '../src/ui/SpeechChip';
 import { T } from '../src/ui/T';
 import { TimerDigits } from '../src/ui/TimerDigits';
@@ -65,6 +66,7 @@ export default function Timer() {
   const [giveUpFor, setGiveUpFor] = useState<number | null>(null);
   const giveUpOpen = giveUpFor !== null;
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [timerOpen, setTimerOpen] = useState(false);   // T1's timer sheet (idle only)
   const firstRender = useRef(true);
   useEffect(() => { firstRender.current = false; }, []);
 
@@ -119,8 +121,10 @@ export default function Timer() {
   const books = focusing ? booksAt(t, clock) : resting ? planned : 0;
   const live = focused && focusing && Date.now() - activeSince.current > LIVE_AFTER_MS;
   const mood = focusing ? (paused ? 'neutral' : 'focused') : resting ? 'excited' : 'neutral';
-  const tier = sheetOpen || giveUpOpen ? 'ambient' : focusing && !paused ? 'focus' : resting ? 'focus' : 'ambient';
+  const tier = sheetOpen || giveUpOpen || timerOpen ? 'ambient' : focusing && !paused ? 'focus' : resting ? 'focus' : 'ambient';
   const appear = !firstRender.current;
+  const idle = t.phase === 'idle';
+  useEffect(() => { if (!idle) setTimerOpen(false); }, [idle]);
 
   // announce each new book and phase changes, never every second
   const [announce, setAnnounce] = useState('');
@@ -169,12 +173,21 @@ export default function Timer() {
       </View>
 
       <View style={{ alignItems: 'center', gap: 8, paddingTop: 22 }} accessible accessibilityLabel={timerA11y}>
-        <TimerDigits text={mmss(remaining)} />
+        {/* idle: a tap on the digits opens the timer sheet too */}
+        <Pressable disabled={!idle} onPress={() => setTimerOpen(true)}>
+          <TimerDigits text={mmss(remaining)} />
+        </Pressable>
         <T v="label" color="inkMuted">{label}</T>
         <View style={{ marginTop: 10 }}>
           <ProgressBar value={progress} width={BAR_W} />
         </View>
       </View>
+      {/* T1 only: the quiet link to the timer sheet, under the round label's group (Decisions log, 6 Dec 2026) */}
+      {idle ? (
+        <FadeIn key="edit" rise={false} duration={200} delay={300} appear={appear} style={{ marginTop: 16, alignItems: 'center' }}>
+          <QuietLink label={copy.timer.edit} onPress={() => setTimerOpen(true)} />
+        </FadeIn>
+      ) : null}
       <View accessibilityLiveRegion="polite" style={{ position: 'absolute', width: 1, height: 1, opacity: 0 }}>
         <T v="note">{announce}</T>
       </View>
@@ -203,6 +216,7 @@ export default function Timer() {
         </FadeIn>
       )}
 
+      <TimerSheet visible={timerOpen && idle} onClose={() => setTimerOpen(false)} />
       <GiveUpSheet
         visible={giveUpOpen}
         onClose={() => setGiveUpFor(null)}

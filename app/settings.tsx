@@ -6,8 +6,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppState, Linking, ScrollView } from 'react-native';
 import Constants from 'expo-constants';
 import { useFocusEffect } from 'expo-router';
-import { CLIONA_URL, DAILY_GOAL_OPTIONS, FOCUS_OPTIONS, GRACE_OPTIONS, LONG_AFTER_OPTIONS, LONG_REST_OPTIONS, REST_OPTIONS } from '../src/config';
-import { copy, fill } from '../src/copy';
+import { CLIONA_URL, DAILY_GOAL_OPTIONS, GRACE_OPTIONS } from '../src/config';
+import { copy } from '../src/copy';
 import type { Settings } from '../src/core/types';
 import { exportAll, importAll, readImportFile } from '../src/db/backup';
 import type { BackupRows } from '../src/core/backup';
@@ -22,10 +22,10 @@ import { SelectRow } from '../src/ui/SelectRow';
 import { SettingsGroup, SettingsRow } from '../src/ui/SettingsGroup';
 import { ReplaceSheet } from '../src/ui/sheets/ReplaceSheet';
 import { T } from '../src/ui/T';
+import { opts, TimerRows } from '../src/ui/TimerRows';
 import { Toggle } from '../src/ui/Toggle';
 
 const s = copy.settings;
-const opts = (list: number[], fmt: string) => list.map((v) => ({ key: v, label: fill(fmt, { v }) }));
 
 export default function SettingsPage() {
   const settings = useSettings((st) => st.settings);
@@ -79,11 +79,7 @@ export default function SettingsPage() {
       <BackHeader title={s.title} />
       <ScrollView contentContainerStyle={{ paddingTop: 14, paddingHorizontal: pad.screen, paddingBottom: pad.ctaBottom, gap: 14 }}>
         <SettingsGroup label={s.timer}>
-          <SelectRow first label={s.focusLen} options={opts(FOCUS_OPTIONS, s.minFmt)} value={settings.focusMin} onChange={set('focusMin')} />
-          <SelectRow label={s.rest} options={opts(REST_OPTIONS, s.minFmt)} value={settings.restMin} onChange={set('restMin')} />
-          <SelectRow label={s.longRest} options={opts(LONG_REST_OPTIONS, s.minFmt)} value={settings.longRestMin} onChange={set('longRestMin')} />
-          <SelectRow label={s.longAfter} options={opts(LONG_AFTER_OPTIONS, s.roundsFmt)} value={settings.roundsBeforeLong}
-            onChange={set('roundsBeforeLong')} />
+          <TimerRows />
           <SelectRow label={s.dailyGoal} options={opts(DAILY_GOAL_OPTIONS, s.minFmt)} value={settings.dailyGoalMin}
             onChange={set('dailyGoalMin')} />
         </SettingsGroup>

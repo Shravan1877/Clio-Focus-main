@@ -345,6 +345,58 @@ describe('focus length', () => {
   });
 });
 
+// T1's timer sheet (Sravan, 6 Dec 2026): the same settings store as P1, so these are the four rows' writes.
+describe('timer lengths changed on T1 while idle', () => {
+  const settle = async () => { await store().tick(T0); };
+  const restart = async (at: number) => { await useSettings.getState().load(); await store().hydrate(at); };
+  beforeEach(async () => {
+    for (const k of Object.keys(mockSavedSettings)) delete mockSavedSettings[k];
+    await useSettings.getState().load();
+    db.timer = null;
+    await store().hydrate(T0);
+  });
+
+  test('focus length: the store, T1 digits at once, and after a restart', async () => {
+    await useSettings.getState().update('focusMin', 20);
+    await settle();
+    expect(useSettings.getState().settings.focusMin).toBe(20);
+    expect(store().t.phasePlannedS).toBe(20 * 60);
+    await restart(T0 + 1000);
+    expect(useSettings.getState().settings.focusMin).toBe(20);
+    expect(store().t.phasePlannedS).toBe(20 * 60);
+  });
+
+  test('rest: T1 unchanged; the next rest uses it, also after a restart', async () => {
+    await useSettings.getState().update('restMin', 10);
+    await settle();
+    expect(useSettings.getState().settings.restMin).toBe(10);
+    expect(store().t.phasePlannedS).toBe(25 * 60);
+    await restart(T0 + 1000);
+    expect(useSettings.getState().settings.restMin).toBe(10);
+    await store().start(T0 + 2000);
+    await store().tick(T0 + 2000 + min(25), true);
+    expect([store().t.phase, store().t.phasePlannedS]).toEqual(['rest', 10 * 60]);
+  });
+
+  test('long rest and long rest after: the 2nd round ends in a 30 min long rest, also after a restart', async () => {
+    await useSettings.getState().update('longRestMin', 30);
+    await useSettings.getState().update('roundsBeforeLong', 2);
+    await settle();
+    expect(store().t.phasePlannedS).toBe(25 * 60);
+    await restart(T0 + 1000);
+    expect([useSettings.getState().settings.longRestMin, useSettings.getState().settings.roundsBeforeLong]).toEqual([30, 2]);
+    let at = T0 + 2000;
+    await store().start(at);
+    await store().tick((at += min(25)), true);
+    expect(store().t.phase).toBe('rest');          // round 1 of 2
+    await store().clearPending(at);
+    await store().skipRest(at);
+    await store().start(at);
+    await store().tick((at += min(25)), true);
+    expect([store().t.phase, store().t.phasePlannedS]).toEqual(['long_rest', 30 * 60]);
+  });
+});
+
 describe('tasks (v1.1, 11.T)', () => {
   const task = (o: Partial<TaskRow>): TaskRow => ({
     id: 2, title: 'biochem', goalKind: null, roundsPlanned: 2, roundsDone: 0, doneAt: null, createdAt: 0,
