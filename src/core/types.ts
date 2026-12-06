@@ -3,10 +3,14 @@ export type Phase = 'idle' | 'focus' | 'rest' | 'long_rest';
 export type Pending =
   | { screen: 'done'; sessionId: number; minutes: number; books: number; seed: number; line: string;
       goalJustWon: boolean; showClionaLine: boolean;
-      goal?: { beforeH: number; afterH: number; targetH: number } | null }   // win goal hours around this round
+      goal?: { beforeH: number; afterH: number; targetH: number } | null    // win goal hours around this round
+      task?: PendingTask | null }                                           // the task the round ran on; null: "just focus"
   | { screen: 'left'; sessionId: number; minutes: number; books: number; seed: number; leftAt: number;
       leavesToday: number; line: string; excuseAvailable: boolean; gaveUp: boolean }
   | { screen: 'goal-won' };
+
+// T4's task chip (v1.1): the round's task after it was counted. planned null: no round count.
+export interface PendingTask { id: number; title: string; done: number; planned: number | null; struck: boolean }
 
 export interface TimerState {
   phase: Phase;

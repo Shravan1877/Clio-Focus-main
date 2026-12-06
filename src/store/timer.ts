@@ -8,14 +8,16 @@ import {
 } from '../core/engine';
 import { localDay } from '../core/format';
 import { checkGoal, daysLeft, progressHours } from '../core/goals';
-import type { Pending, Settings, TaskRow, TimerState } from '../core/types';
+import type { Pending, PendingTask, Settings, TaskRow, TimerState } from '../core/types';
 import { setMilestone, setWon, winGoal } from '../db/goals';
 import { addLeave, countLeavesToday, uncountLastLeave } from '../db/leaves';
 import {
-  countCompletedToday, countSessions, createSession, finishSession, focusedToday, getSession, lastFinishedSession,
-  listSessions, reopenSession, setSessionTask,
+  countCompletedToday, countSessions, createSession, finishCompletedRound, finishSession, focusedToday, getSession,
+  lastFinishedSession, listSessions, reopenSession, setSessionTask,
 } from '../db/sessions';
-import { listTasks } from '../db/tasks';
+import { midnight } from '../db/db';
+import { archiveStruckBefore, getTask, listTasks } from '../db/tasks';
+import { isOpen, NO_TASK } from '../core/tasks';
 import { loadTimerState, saveTimerState } from '../db/timerState';
 import { initLines, line } from '../services/lineService';
 import { notificationsGranted, syncNotifications } from '../services/notifications';
@@ -73,6 +75,14 @@ export const useTimer = create<TimerStore>((set, get) => {
     await useProgress.getState().check(now).catch(() => {});
   }
 
+  // The current task must be open; otherwise the timer goes back to "just focus" (8.T).
+  async function fallBackIfClosed() {
+    const id = settings().taskId;
+    if (id === NO_TASK) return;
+    const task = await getTask(id);
+    if (!task || !isOpen(task)) await useSettings.getState().update('taskId', NO_TASK);
+  }
+
   async function refreshToday(now: number) {
     set({ todayS: await focusedToday(now) });
   }
@@ -101,17 +111,27 @@ export const useTimer = create<TimerStore>((set, get) => {
   }
 
   async function onFocusCompleted(t: TimerState, e: FocusCompleted, now: number): Promise<TimerState> {
-    await finishSession(e.sessionId, 'completed', e.focusedS, e.endedAt);
+    // the session ends and the round counts on its task in one transaction (11.T); failed rounds never get here
+    const counted = await finishCompletedRound(e.sessionId, e.focusedS, e.endedAt);
+    const task: PendingTask | null = counted && {
+      id: counted.id, title: counted.title, done: counted.roundsDone, planned: counted.roundsPlanned,
+      struck: counted.doneAt === e.endedAt,
+    };
+    // struck off: the chip falls back to "just focus" at once (mockup T4b)
+    if (task?.struck && settings().taskId === task.id) await useSettings.getState().update('taskId', NO_TASK);
+    if (counted) set({ tasks: await listTasks() });
     const goal = await goalCheck(e.sessionId, now);
     const minutes = Math.round(e.focusedS / 60);
-    const text = goal.milestoneLine ?? line('complete', { focusMin: e.focusedS / 60, slots: { minutes: String(minutes) } });
+    // a goal milestone line wins; then the strike line (mockup T4b); else the usual complete line
+    const text = goal.milestoneLine ?? (task?.struck ? copy.done.taskStruckLine
+      : line('complete', { focusMin: e.focusedS / 60, slots: { minutes: String(minutes) } }));
     const today = localDay(now);
     const showClionaLine = settings().clionaLineDay !== today;
     if (showClionaLine) await useSettings.getState().update('clionaLineDay', today);
     await refreshToday(now);
     const pending: Pending = {
       screen: 'done', sessionId: e.sessionId, minutes, books: plannedBooks(e.focusedS),
-      seed: t.roundStartedAt ?? e.endedAt, line: text, goalJustWon: goal.justWon, showClionaLine, goal: goal.numbers,
+      seed: t.roundStartedAt ?? e.endedAt, line: text, goalJustWon: goal.justWon, showClionaLine, goal: goal.numbers, task,
     };
     return { ...t, pending };
   }
@@ -174,7 +194,9 @@ export const useTimer = create<TimerStore>((set, get) => {
 
     hydrate: (now) => run(async () => {
       const t = await loadTimerState(settings());
+      await archiveStruckBefore(midnight(now), now);  // yesterday's struck tasks leave "done today"
       set({ t, tasks: await listTasks() });
+      await fallBackIfClosed();
       await initLines();
       if (t.leftAt !== null) await handleReturn(now);
       else await tick(now, false);
@@ -197,6 +219,7 @@ export const useTimer = create<TimerStore>((set, get) => {
       await tick(now, false); // a session that ran out (2 h gap) resets first
       const t = get().t;
       if (t.phase !== 'idle' || t.pending) return;
+      await fallBackIfClosed(); // a struck, deleted or archived task never gets a new round
       const s = settings();
       const plannedS = s.focusMin * 60;
       const id = await createSession({ startedAt: now, plannedS, taskId: s.taskId });
@@ -278,6 +301,10 @@ export const useTimer = create<TimerStore>((set, get) => {
     }),
 
     setTask: (id) => run(async () => {
+      if (id !== NO_TASK) { // only open tasks or "just focus"
+        const task = await getTask(id);
+        if (!task || !isOpen(task)) return;
+      }
       await useSettings.getState().update('taskId', id);
       const t = get().t;
       if (t.phase === 'focus' && t.sessionId !== null) await setSessionTask(t.sessionId, id);

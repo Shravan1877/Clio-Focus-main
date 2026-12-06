@@ -1,9 +1,9 @@
 // Timer store flows (CLAUDE.md 11) against an in-memory fake of the DB repos.
-import type { GoalRow, Outcome, TimerState } from '../../core/types';
+import type { GoalRow, Outcome, TaskRow, TimerState } from '../../core/types';
 
 type S = { id: number; startedAt: number; plannedS: number; focusedS: number; endedAt: number | null; outcome: Outcome; excuseUsed: boolean; taskId: number };
 type L = { sessionId: number; leftAt: number; backAt: number | null; counted: boolean };
-const db = { sessions: [] as S[], leaves: [] as L[], timer: null as TimerState | null, goal: null as GoalRow | null };
+const db = { sessions: [] as S[], leaves: [] as L[], timer: null as TimerState | null, goal: null as GoalRow | null, tasks: [] as TaskRow[] };
 const mid = (n: number) => { const d = new Date(n); d.setHours(0, 0, 0, 0); return d.getTime(); };
 
 jest.mock('../../db/sessions', () => ({
@@ -20,7 +20,15 @@ jest.mock('../../db/sessions', () => ({
   lastFinishedSession: async () => null,
   focusedToday: async (n: number) => db.sessions.filter((s) => s.outcome !== 'running' && s.startedAt >= mid(n)).reduce((a, s) => a + s.focusedS, 0),
   countCompletedToday: async (n: number) => db.sessions.filter((s) => s.outcome === 'completed' && (s.endedAt ?? 0) >= mid(n)).length,
-  setSessionTask: async () => {},
+  setSessionTask: async (id: number, taskId: number) => { db.sessions[id - 1].taskId = taskId; },
+  finishCompletedRound: async (id: number, focusedS: number, endedAt: number) => {
+    Object.assign(db.sessions[id - 1], { outcome: 'completed', focusedS, endedAt });
+    const t = db.tasks.find((x) => x.id === db.sessions[id - 1].taskId);
+    if (!t || t.id === 1) return null;
+    const r = jest.requireActual('../../core/tasks').afterCompletedRound(t, endedAt);
+    Object.assign(t, { roundsDone: r.roundsDone, doneAt: r.doneAt });
+    return { ...t };
+  },
   listSessions: async (from: number, to: number) =>
     db.sessions.filter((s) => s.outcome !== 'running' && s.startedAt >= from && s.startedAt < to),
 }));
@@ -34,7 +42,11 @@ jest.mock('../../db/leaves', () => ({
   uncountLastLeave: async (sessionId: number) => { const l = db.leaves.filter((x) => x.sessionId === sessionId).pop(); if (l) l.counted = false; },
   countLeavesToday: async (n: number) => db.leaves.filter((l) => l.counted && l.leftAt >= mid(n)).length,
 }));
-jest.mock('../../db/tasks', () => ({ listTasks: async () => [] }));
+jest.mock('../../db/tasks', () => ({
+  listTasks: async () => db.tasks.filter((t) => t.deletedAt === null).map((t) => ({ ...t })),
+  getTask: async (id: number) => db.tasks.find((t) => t.id === id) ?? null,
+  archiveStruckBefore: async (day: number) => { for (const t of db.tasks) if (t.doneAt !== null && t.doneAt < day) t.archived = true; },
+}));
 jest.mock('../../db/timerState', () => {
   const { initialState } = jest.requireActual('../../core/engine');
   return {
@@ -72,6 +84,7 @@ jest.mock('../progress', () => ({ useProgress: { getState: () => ({ check: mockC
 import { useTimer } from '../timer';
 import { useSettings } from '../settings';
 import { ching } from '../../services/sound';
+import { copy } from '../../copy';
 
 const T0 = new Date(2026, 11, 5, 10, 0, 0).getTime();
 const min = (m: number) => m * 60_000;
@@ -80,7 +93,8 @@ const store = () => useTimer.getState();
 beforeAll(() => { jest.useFakeTimers(); }); // the 3 s excuse-line timer
 
 beforeEach(async () => {
-  db.sessions = []; db.leaves = []; db.timer = null; db.goal = null;
+  db.sessions = []; db.leaves = []; db.timer = null; db.goal = null; db.tasks = [];
+  await useSettings.getState().update('taskId', 1);
   (ching as jest.Mock).mockClear();
   await store().hydrate(T0);
   mockCheck.mockClear();
@@ -326,5 +340,85 @@ describe('focus length', () => {
     await useSettings.getState().update('focusMin', 50);
     await settle();
     expect(store().t.phasePlannedS).toBe(50 * 60);
+  });
+});
+
+describe('tasks (v1.1, 11.T)', () => {
+  const task = (o: Partial<TaskRow>): TaskRow => ({
+    id: 2, title: 'biochem', goalKind: null, roundsPlanned: 2, roundsDone: 0, doneAt: null, createdAt: 0,
+    archived: false, deletedAt: null, ...o,
+  });
+  const round = async (at: number) => { await store().start(at); await store().tick(at + min(25), true); };
+  const leaveT4 = async (at: number) => { await store().clearPending(at); await store().skipRest(at); };
+  const settingsTaskId = () => useSettings.getState().settings.taskId;
+  beforeEach(async () => { await useSettings.getState().update('focusMin', 25); await store().applyFocusLength(); });
+
+  test('a 2-round task: the first round counts 1 of 2; the second strikes it and the chip goes back to "just focus"', async () => {
+    db.tasks = [task({})];
+    await store().setTask(2);
+    await round(T0);
+    let p = store().t.pending;
+    expect(p?.screen === 'done' && p.task).toEqual({ id: 2, title: 'biochem', done: 1, planned: 2, struck: false });
+    expect(db.sessions[0].taskId).toBe(2);
+    await leaveT4(T0 + min(26));
+    await round(T0 + min(30));
+    p = store().t.pending;
+    expect(p?.screen === 'done' && p.task).toEqual({ id: 2, title: 'biochem', done: 2, planned: 2, struck: true });
+    expect(p?.screen === 'done' && p.line).toBe(copy.done.taskStruckLine);
+    expect(db.tasks[0].doneAt).toBe(T0 + min(55));
+    expect(settingsTaskId()).toBe(1);
+  });
+
+  test('a left round and a given-up round change nothing on the task; T5 has no task', async () => {
+    db.tasks = [task({})];
+    await store().setTask(2);
+    await store().start(T0);
+    await store().markLeft(T0 + min(5));
+    await store().handleReturn(T0 + min(6));
+    expect(store().t.pending?.screen).toBe('left');
+    expect(store().t.pending).not.toHaveProperty('task');
+    await store().clearPending(T0 + min(6));
+    await store().start(T0 + min(7));
+    await store().giveUp(T0 + min(8));
+    expect(db.tasks[0]).toMatchObject({ roundsDone: 0, doneAt: null });
+    expect(db.sessions.map((x) => [x.taskId, x.outcome])).toEqual([[2, 'left'], [2, 'cancelled']]);
+  });
+
+  test('"just focus": no task on T4', async () => {
+    await round(T0);
+    const p = store().t.pending;
+    expect(p?.screen === 'done' && p.task).toBeNull();
+  });
+
+  test('a round moved to another task mid-focus counts for the new task', async () => {
+    db.tasks = [task({}), task({ id: 3, title: 'maths', roundsPlanned: 1 })];
+    await store().setTask(2);
+    await store().start(T0);
+    await store().setTask(3);
+    await store().tick(T0 + min(25), true);
+    expect(db.tasks.map((t) => t.roundsDone)).toEqual([0, 1]);
+    const p = store().t.pending;
+    expect(p?.screen === 'done' && p.task?.struck).toBe(true);
+  });
+
+  test('only open tasks can be picked; a closed current task falls back to "just focus" on start', async () => {
+    db.tasks = [task({ doneAt: 5 }), task({ id: 3, deletedAt: 5 }), task({ id: 4 })];
+    await store().setTask(2);
+    await store().setTask(3);
+    expect(settingsTaskId()).toBe(1);
+    await store().setTask(4);
+    db.tasks[2].deletedAt = T0;
+    await store().start(T0);
+    expect(db.sessions[0].taskId).toBe(1);
+  });
+
+  test('restart after a strike: still struck; the next day it is archived', async () => {
+    db.tasks = [task({ roundsPlanned: 1 })];
+    await store().setTask(2);
+    await round(T0);
+    await store().hydrate(T0 + min(40));
+    expect(store().tasks[0]).toMatchObject({ doneAt: T0 + min(25), archived: false });
+    await store().hydrate(T0 + 24 * 3_600_000);
+    expect(store().tasks[0].archived).toBe(true);
   });
 });
