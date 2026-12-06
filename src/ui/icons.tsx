@@ -67,3 +67,15 @@ export const MinusIcon = (p: P) => <Svg {...base(p)}><Path d="M5 12h14" /></Svg>
 export const PlusIcon = (p: P) => <Svg {...base(p)}><Path d="M12 5v14" /><Path d="M5 12h14" /></Svg>;
 // goal editor close (not in the mockup): an x in the same stroke style
 export const CloseIcon = (p: P) => <Svg {...base(p)}><Path d="M6 6l12 12" /><Path d="M18 6L6 18" /></Svg>;
+
+// Tasks mockup: the T7 "tasks" row and TS1's "start" chip
+export const TasksIcon = (p: P) => (
+  <Svg {...base(p)}>
+    <Circle cx={5.5} cy={7} r={1.2} /><Path d="M10 7h10" /><Circle cx={5.5} cy={12} r={1.2} /><Path d="M10 12h10" />
+    <Circle cx={5.5} cy={17} r={1.2} /><Path d="M10 17h7" />
+  </Svg>
+);
+export const StartIcon = (p: P) => <Svg {...base(p)}><Path d="M8 5.5v13l10-6.5z" /></Svg>;
+
+// a goal kind's icon (O2 tiles; TS1 group headers, the task sheet's goal chips, T6 group labels)
+export const GOAL_ICONS = { exams: CapIcon, studies: BookIcon, biz: TrendIcon, work: BriefcaseIcon } as const;

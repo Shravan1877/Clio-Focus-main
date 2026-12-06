@@ -6,7 +6,7 @@
 import { Pressable, View } from 'react-native';
 import { copy, fill } from '../copy';
 import { border, edge, radius, usePalette } from '../theme';
-import { CheckIcon, ChevronDownIcon } from './icons';
+import { CheckIcon, ChevronDownIcon, type IconComponent } from './icons';
 import { T } from './T';
 
 export function SubjectChip({ name, onPress }: { name: string; onPress?: () => void }) {
@@ -24,8 +24,9 @@ export function SubjectChip({ name, onPress }: { name: string; onPress?: () => v
   );
 }
 
-export function SheetSubjectChip({ name, kind = 'default', onPress, onLongPress }: {
+export function SheetSubjectChip({ name, kind = 'default', onPress, onLongPress, icon: I }: {
   name: string; kind?: 'default' | 'selected' | 'new'; onPress: () => void; onLongPress?: () => void;
+  icon?: IconComponent;  // task sheet goal chips: the goal's icon (16, stroke 2.4) when not selected
 }) {
   const palette = usePalette();
   const selected = kind === 'selected';
@@ -44,7 +45,8 @@ export function SheetSubjectChip({ name, kind = 'default', onPress, onLongPress 
           borderBottomColor: isNew ? palette.lineStrong : selected ? palette.teal700 : palette.bookEdge,
           transform: [{ translateY: !isNew && pressed ? edge.small - border : 0 }],
         }}>
-          {selected ? <CheckIcon size={16} color={palette.onAccent} stroke={3} /> : null}
+          {selected ? <CheckIcon size={16} color={palette.onAccent} stroke={3} />
+            : I ? <I size={16} color={palette.ink} stroke={2.4} /> : null}
           <T v="link" color={isNew ? 'inkSoft' : selected ? 'onAccent' : 'ink'} numberOfLines={1}>{name}</T>
         </View>
       )}

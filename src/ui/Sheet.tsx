@@ -3,7 +3,8 @@
 // tapping the scrim closes it. Panel: bg, top radius 18, 2 line top border, padding 10/24/44, gap 18; handle 40×5.
 // The menu sheet (mockup T7) uses bottom 40 and no gap, with 12 under the handle. Reduce motion: 200 ms fade.
 import { ReactNode, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Modal, PanResponder, Pressable, View } from 'react-native';
+import { Animated, Easing, Keyboard, Modal, PanResponder, Pressable, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useReduceMotion } from '../clio/useReduceMotion';
 import { border, motion, pad, radius, usePalette } from '../theme';
 
@@ -12,11 +13,21 @@ const ease = (b: readonly number[]) => Easing.bezier(b[0], b[1], b[2], b[3]);
 // option row (its press cancelled), so picking e.g. a focus length silently did nothing.
 const DRAG_START = 12;
 
-export function Sheet({ visible, onClose, children, bottom = pad.ctaBottom, gap = 18, handleGap = 0, onClosed }: {
+export function Sheet({ visible, onClose, children, bottom = pad.ctaBottom, gap = 18, handleGap = 0, onClosed, keyboard }: {
   visible: boolean; onClose: () => void; children: ReactNode; bottom?: number; gap?: number; handleGap?: number;
   onClosed?: () => void;  // after the close animation (pages open after the sheet is gone, DESIGN §12.7)
+  keyboard?: boolean;     // a text field inside: the panel rides above the keyboard and never passes the status bar
 }) {
   const palette = usePalette();
+  const insets = useSafeAreaInsets();
+  const win = useWindowDimensions();
+  const [kb, setKb] = useState(0);
+  useEffect(() => {
+    if (!keyboard) return;
+    const show = Keyboard.addListener('keyboardDidShow', (e) => setKb(e.endCoordinates.height));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKb(0));
+    return () => { show.remove(); hide.remove(); };
+  }, [keyboard]);
   const reduceMotion = useReduceMotion();
   const onClosedRef = useRef(onClosed);
   onClosedRef.current = onClosed;
@@ -75,7 +86,8 @@ export function Sheet({ visible, onClose, children, bottom = pad.ctaBottom, gap 
         {...pan.panHandlers}
         onLayout={(e) => setH(e.nativeEvent.layout.height)}
         style={{
-          position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: palette.bg,
+          position: 'absolute', left: 0, right: 0, bottom: kb, backgroundColor: palette.bg,
+          maxHeight: keyboard ? win.height - insets.top - kb : undefined,
           borderTopWidth: border, borderColor: palette.line, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg,
           paddingTop: pad.sheetTop, paddingHorizontal: pad.sheet, paddingBottom: bottom, gap,
           opacity: reduceMotion ? scrim : 1, transform: [{ translateY: y }],

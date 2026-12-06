@@ -7,6 +7,7 @@ export const light = {
   ink: '#2B2622', inkSoft: '#5C554B', inkMuted: '#766E62', iconMuted: '#9A9284', linkUnderline: '#C9C1B0',
   scrim: 'rgba(43,38,34,0.45)', contactShadow: 'rgba(43,38,34,0.14)',
   bookFace: '#DCEDE9', bookBorder: '#A8D2CA', bookEdge: '#8DBFB5',
+  dotEdge: '#2B8888',   // round dots' ring (Tasks mockup): teal-700 on paper, teal-500 at night
   tint: '#FDE6CF', tintBorder: '#F6C79C', tintEdge: '#EFAE73',
   heat0: '#E5DFD0', heat1: '#DCEDE9', heat2: '#A8D2CA', heat3: '#8DBFB5', heat4: '#39AAAA',
   // accents (§5.2), the same in every theme
@@ -17,6 +18,7 @@ export const dark: typeof light = {
   ink: '#EDE9E0', inkSoft: '#BFC3CC', inkMuted: '#9AA0AD', iconMuted: '#6F7686', linkUnderline: '#2E3648',
   scrim: 'rgba(0,0,0,0.55)', contactShadow: 'rgba(0,0,0,0.40)',
   bookFace: '#1D3333', bookBorder: '#2C5050', bookEdge: '#3A6666',
+  dotEdge: '#39AAAA',
   tint: '#2E2318', tintBorder: '#4A3420', tintEdge: '#6A4A28',
   heat0: '#2A3244', heat1: '#1D3333', heat2: '#2C5050', heat3: '#3A6666', heat4: '#39AAAA',
   orange500: '#F5821F', orange700: '#C9650F', teal500: '#39AAAA', teal700: '#2B8888', onAccent: '#2B2622',

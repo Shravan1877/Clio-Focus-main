@@ -85,6 +85,7 @@ export default function RootLayout() {
         {/* pages slide in from the right (DESIGN §12.7) */}
         <Stack.Screen name="stats" options={PAGE} />
         <Stack.Screen name="goals" options={PAGE} />
+        <Stack.Screen name="tasks" options={PAGE} />
         <Stack.Screen name="settings" options={PAGE} />
         <Stack.Screen name="wardrobe" options={PAGE} />
         {/* brand-teal screens: onboarding and the goal editor (one teal layer), G2 */}
