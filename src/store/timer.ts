@@ -8,9 +8,9 @@ import {
   wantsCountdown,
 } from '../core/engine';
 import { localDay } from '../core/format';
-import { checkGoal, daysLeft, goalHours } from '../core/goals';
+import { checkGoal, daysLeft, goalHours, goalOfTask } from '../core/goals';
 import type { Pending, PendingTask, Settings, TaskRow, TimerState } from '../core/types';
-import { activeGoals, setMilestone, setWon, winGoal } from '../db/goals';
+import { activeGoals, evaluateGoals, setMilestone, setWon } from '../db/goals';
 import { addLeave, countLeavesToday, uncountLastLeave } from '../db/leaves';
 import {
   countCompletedToday, countSessions, createSession, finishCompletedRound, finishSession, focusedToday, getSession,
@@ -90,16 +90,25 @@ export const useTimer = create<TimerStore>((set, get) => {
     if (!task || !isOpen(task)) await useSettings.getState().update('taskId', NO_TASK);
   }
 
+  // Every goal's win or failure (deadlines, Sravan 6 Dec 2026): after a round ends, on app open and on return. A focus
+  // round still running (or paused) that started before a deadline's end can still count, so it holds that verdict.
+  async function checkGoals(now: number) {
+    const t = get().t;
+    await evaluateGoals(now, t.phase === 'focus' ? t.roundStartedAt : null).catch(() => {});
+  }
+
   async function refreshToday(now: number) {
     set({ todayS: await focusedToday(now) });
   }
 
-  // The win goal after a completed round (CLAUDE.md 13, by task 13.T): a win, or the next 25/50/75 milestone and its line.
+  // After a completed round, the goal it counted toward (CLAUDE.md 13, by task 13.T; either goal, deadlines): a win,
+  // or the next 25/50/75 milestone and its line.
   async function goalCheck(sessionId: number, now: number) {
     const none = { numbers: null, milestoneLine: null as string | null, justWon: false };
-    const g = await winGoal();
+    const [goals, tasks, session] = await Promise.all([activeGoals(), allTasks(), getSession(sessionId)]);
+    const g = goalOfTask(tasks.find((x) => x.id === session?.taskId) ?? null, goals);
     if (!g?.targetHours) return none;
-    const [sessions, tasks, goals] = await Promise.all([listSessions(g.createdAt, now + 1), allTasks(), activeGoals()]);
+    const sessions = await listSessions(g.createdAt, now + 1);
     const kinds = goals.map((x) => x.kind);
     // by task (13.T): a round on the second goal's task doesn't move the win goal
     const afterH = goalHours(g, sessions, tasks, kinds);
@@ -112,11 +121,14 @@ export const useTimer = create<TimerStore>((set, get) => {
       const slots: Record<string, string> = {
         percent: String(r.milestone), hours_left: String(Math.max(0, Math.ceil(g.targetHours - afterH))),
       };
-      // days_left only for exam goals: lines that use it are skipped for hours goals
-      if (g.targetKind === 'exam_date' && g.targetDate) slots.days_left = String(Math.max(0, daysLeft(g.targetDate, now)));
+      // days_left only with a deadline: lines that use it are skipped without one
+      if (g.deadline) slots.days_left = String(Math.max(0, daysLeft(g.deadline, now)));
       milestoneLine = line('goal_progress', { slots }) || null;
     }
-    return { numbers: { beforeH, afterH, targetH: g.targetHours }, milestoneLine, justWon: r.justWon };
+    return {
+      numbers: { beforeH, afterH, targetH: g.targetHours, kind: g.kind, isWin: g.isWin, deadline: g.deadline },
+      milestoneLine, justWon: r.justWon,
+    };
   }
 
   async function onFocusCompleted(t: TimerState, e: FocusCompleted, now: number): Promise<TimerState> {
@@ -158,7 +170,7 @@ export const useTimer = create<TimerStore>((set, get) => {
       if (live) ching();
     }
     if (t !== before) await commit(t, now);
-    if (ended) await checkProgress(now);
+    if (ended) { await checkGoals(now); await checkProgress(now); }
   }
 
   async function handleReturn(now: number) {
@@ -189,7 +201,7 @@ export const useTimer = create<TimerStore>((set, get) => {
     };
     await refreshToday(now);
     await commit({ ...failRound(t, leftAt, s), pending }, now);
-    await checkProgress(now);
+    await checkProgress(now);   // goals: the handleReturn action and hydrate check them after this
   }
 
   async function start(now: number) {
@@ -238,6 +250,7 @@ export const useTimer = create<TimerStore>((set, get) => {
       }
       set({ chipLine: chipLine || null, notifGranted: await notificationsGranted() });
       await commit(get().t, now); // opening the app cancels whatever was pending
+      await checkGoals(now);      // a deadline may have passed
       await checkProgress(now);   // a day may have passed: freezes, breaks
       set({ hydrated: true });
     }),
@@ -296,6 +309,7 @@ export const useTimer = create<TimerStore>((set, get) => {
       };
       await refreshToday(now);
       await commit({ ...failRound(t, now, settings()), pending }, now);
+      await checkGoals(now);
       await checkProgress(now);
     }),
 
@@ -317,7 +331,8 @@ export const useTimer = create<TimerStore>((set, get) => {
       await commit({ ...t, leftAt: at }, at);
     }),
 
-    handleReturn: (now) => run(() => handleReturn(now)),
+    // back in the app: a deadline may have passed while it was away
+    handleReturn: (now) => run(async () => { await handleReturn(now); await checkGoals(now); }),
 
     excuse: (now) => run(async () => {
       const t = get().t;

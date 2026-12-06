@@ -55,3 +55,8 @@ Actions (exact behaviour):
 - `excuse`: the reopened round keeps its `task_id`; it counts only if it later completes.
 - `hydrate`: `archiveStruckBefore(today)`, then load tasks.
 - Store tests (fake DB): a completed round on a 2-round task → done 1 of 2, no strike; the second → struck, `pending.task.struck`; a left and a given-up round → no change; "just focus" → `pending.task` null; a round moved mid-focus counts for the new task; restart (hydrate) after a strike → the task is struck, and archived the next day.
+
+## 11.D Goal deadlines (Sravan, 6 Dec 2026; built)
+
+- `goalCheck` runs for the goal the completed round counted toward (`goalOfTask`), either goal. `pending.goal` adds `kind`, `isWin`, `deadline` (T4's card); older records without them still show.
+- `checkGoals(now)` → `evaluateGoals(now, phase === 'focus' ? roundStartedAt : null)` after a round ends (tick, give up, a leave via the `handleReturn` action), at the end of `hydrate` and after every `handleReturn`. Failures there never break the timer (caught).

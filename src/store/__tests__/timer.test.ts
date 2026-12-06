@@ -3,7 +3,8 @@ import type { GoalRow, Outcome, TaskRow, TimerState } from '../../core/types';
 
 type S = { id: number; startedAt: number; plannedS: number; focusedS: number; endedAt: number | null; outcome: Outcome; excuseUsed: boolean; taskId: number };
 type L = { sessionId: number; leftAt: number; backAt: number | null; counted: boolean };
-const db = { sessions: [] as S[], leaves: [] as L[], timer: null as TimerState | null, goal: null as GoalRow | null, tasks: [] as TaskRow[] };
+const db = { sessions: [] as S[], leaves: [] as L[], timer: null as TimerState | null, goal: null as GoalRow | null, goal2: null as GoalRow | null, tasks: [] as TaskRow[] };
+const goalsOf = () => [db.goal, db.goal2].filter((g): g is GoalRow => g !== null);
 const mid = (n: number) => { const d = new Date(n); d.setHours(0, 0, 0, 0); return d.getTime(); };
 
 jest.mock('../../db/sessions', () => ({
@@ -34,10 +35,12 @@ jest.mock('../../db/sessions', () => ({
 }));
 jest.mock('../../db/goals', () => ({
   winGoal: async () => db.goal,
-  activeGoals: async () => (db.goal ? [db.goal] : []),
-  setWon: async (_id: number, at: number) => { if (db.goal) db.goal.wonAt = at; },
-  setMilestone: async (_id: number, m: 25 | 50 | 75) => { if (db.goal) db.goal.lastMilestone = m; },
+  activeGoals: async () => goalsOf(),
+  setWon: async (id: number, at: number) => { const g = goalsOf().find((x) => x.id === id); if (g) g.wonAt = at; },
+  setMilestone: async (id: number, m: 25 | 50 | 75) => { const g = goalsOf().find((x) => x.id === id); if (g) g.lastMilestone = m; },
+  evaluateGoals: (now: number, open: number | null) => mockEvaluate(now, open),
 }));
+const mockEvaluate = jest.fn(async (_now: number, _open: number | null) => []);
 jest.mock('../../db/leaves', () => ({
   addLeave: async (sessionId: number, leftAt: number, backAt: number | null, counted: boolean) => db.leaves.push({ sessionId, leftAt, backAt, counted }),
   uncountLastLeave: async (sessionId: number) => { const l = db.leaves.filter((x) => x.sessionId === sessionId).pop(); if (l) l.counted = false; },
@@ -99,7 +102,7 @@ const store = () => useTimer.getState();
 beforeAll(() => { jest.useFakeTimers(); }); // the 3 s excuse-line timer
 
 beforeEach(async () => {
-  db.sessions = []; db.leaves = []; db.timer = null; db.goal = null; db.tasks = [];
+  db.sessions = []; db.leaves = []; db.timer = null; db.goal = null; db.goal2 = null; db.tasks = [];
   await useSettings.getState().update('taskId', 1);
   (ching as jest.Mock).mockClear();
   await store().hydrate(T0);
@@ -187,8 +190,8 @@ test('done for now resets the round count and the excuse pass', async () => {
 });
 
 const hoursGoal = (targetHours: number, over: Partial<GoalRow> = {}): GoalRow => ({
-  id: 1, kind: 'exams', isWin: true, targetKind: 'hours', targetHours, targetDate: null, createdAt: T0 - 1,
-  wonAt: null, closedAt: null, lastMilestone: 0, missedSeen: false, ...over,
+  id: 1, kind: 'exams', isWin: true, targetHours, deadline: null, createdAt: T0 - 1,
+  wonAt: null, failedAt: null, closedAt: null, lastMilestone: 0, missedSeen: false, ...over,
 });
 
 test('goal check: passing 25 % swaps the complete line for a goal_progress line', async () => {
@@ -666,5 +669,72 @@ describe('back on T5', () => {
     expect(store().t.pending).toMatchObject({ screen: 'left', excuseAvailable: false });
     await back(T0 + min(8));
     expect([store().t.phase, store().t.pending, store().t.excusePassUsed]).toEqual(['idle', null, true]);
+  });
+});
+
+// Goal deadlines (Sravan, 6 Dec 2026): goals are checked after each round ends, on app open and on return; T4's card
+// is the goal the round counted toward, with its deadline.
+describe('goal deadlines in the timer', () => {
+  const task = (id: number, goalKind: TaskRow['goalKind']): TaskRow => ({
+    id, title: `t${id}`, goalKind, roundsPlanned: null, roundsDone: 0, doneAt: null, createdAt: 0, archived: false, deletedAt: null,
+  });
+  beforeEach(() => { mockEvaluate.mockClear(); });
+
+  test('checked after a round completes, a leave, a give up, on app open and on every return; a running round holds', async () => {
+    await store().start(T0);
+    await store().tick(T0 + min(25), true);
+    expect(mockEvaluate).toHaveBeenLastCalledWith(T0 + min(25), null);
+    await store().clearPending(T0 + min(26));
+    await store().skipRest(T0 + min(26));
+    await store().start(T0 + min(30));
+    mockEvaluate.mockClear();
+    await store().markLeft(T0 + min(31));
+    await store().handleReturn(T0 + min(31) + 2000);              // within grace: still a return
+    expect(mockEvaluate).toHaveBeenLastCalledWith(T0 + min(31) + 2000, T0 + min(30));   // the open round holds
+    await store().markLeft(T0 + min(32));
+    await store().handleReturn(T0 + min(33));                      // past grace: the round failed
+    expect(mockEvaluate).toHaveBeenLastCalledWith(T0 + min(33), null);
+    await store().clearPending(T0 + min(34));
+    await store().start(T0 + min(40));
+    mockEvaluate.mockClear();
+    await store().giveUp(T0 + min(41));
+    expect(mockEvaluate).toHaveBeenCalledWith(T0 + min(41), null);
+    mockEvaluate.mockClear();
+    await store().hydrate(T0 + min(60));
+    expect(mockEvaluate).toHaveBeenCalledWith(T0 + min(60), null);
+  });
+
+  test('a round on the second goal\'s task: T4 shows that goal with its deadline, and it can be won', async () => {
+    db.goal = hoursGoal(10, { deadline: '2026-12-20' });
+    db.goal2 = hoursGoal(0.25, { id: 2, kind: 'biz', isWin: false, deadline: '2026-12-31' });   // 15 min target
+    db.tasks = [task(1, null), task(3, 'biz')];
+    await store().setTask(3);
+    await store().start(T0);
+    await store().tick(T0 + min(25), true);
+    const p = store().t.pending;
+    if (p?.screen !== 'done') throw new Error('no done screen');
+    expect(p.goal).toMatchObject({ kind: 'biz', isWin: false, deadline: '2026-12-31', beforeH: 0, targetH: 0.25 });
+    expect(p.goalJustWon).toBe(true);
+    expect(db.goal2.wonAt).toBe(T0 + min(25));
+    expect(db.goal.wonAt).toBeNull();
+  });
+
+  test('a "just focus" round counts toward the win goal; no deadline → deadline null; days_left only with a deadline', async () => {
+    db.goal = hoursGoal(1.5, { deadline: '2026-12-15' });     // 25 min of 90 → 25 %
+    await store().start(T0);
+    await store().tick(T0 + min(25), true);
+    const p = store().t.pending;
+    if (p?.screen !== 'done') throw new Error('no done screen');
+    expect(p.goal).toMatchObject({ kind: 'exams', isWin: true, deadline: '2026-12-15' });
+    expect(p.line).toBe('goal_progress:{"percent":"25","hours_left":"2","days_left":"10"}');
+  });
+
+  test('a failed goal gets no win and no milestone from a later round', async () => {
+    db.goal = hoursGoal(0.25, { deadline: '2026-12-04', failedAt: T0 - 1 });
+    await store().start(T0);
+    await store().tick(T0 + min(25), true);
+    const p = store().t.pending;
+    if (p?.screen !== 'done') throw new Error('no done screen');
+    expect([p.goalJustWon, db.goal.wonAt, db.goal.lastMilestone]).toEqual([false, null, 0]);
   });
 });
