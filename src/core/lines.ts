@@ -31,6 +31,13 @@ export function todayBucket(n: number | undefined): TodayBucket | undefined {
 
 const slotsIn = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
 
+// FNV-1a, 32 bit: a short, stable name for a set of line ids
+function hash(s: string) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(16).padStart(8, '0');
+}
+
 function shuffled(ids: string[], rng: () => number) {
   const a = [...ids];
   for (let i = a.length - 1; i > 0; i--) {
@@ -54,7 +61,10 @@ export function pickLine(all: Line[], bank: Bank, ctx: LineCtx, bag: BagIO, rng 
   if (candidates.length === 0) return '';
 
   const byId = new Map(candidates.map((l) => [l.id, l]));
-  const key = `${bank}|${ctx.tier ?? 0}|${b ?? 'any'}|${pb ?? 'any'}|${tb ?? 'any'}|${[...ctx.goals].sort().join(',') || 'none'}`;
+  // One bag per set of candidate lines, not per context: contexts that pick the same lines share a bag, so every
+  // line shows once before any repeats (a leave's tier, minutes and goals don't split a roast bucket's bag).
+  const ids = [...byId.keys()].sort();
+  const key = `${bank}|${ids.length}|${hash(ids.join(','))}`;
   const textOf = (l: Line) => (ctx.language === 'spicy' && l.spicy ? l.spicy : l.text);
 
   const saved = bag.get(key);

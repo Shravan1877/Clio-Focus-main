@@ -169,7 +169,7 @@ export const useTimer = create<TimerStore>((set, get) => {
     await addLeave(sessionId, leftAt, now, true);
     const leavesToday = await countLeavesToday(now);
     const tier = Math.min(3, Math.max(1, leavesToday)) as 1 | 2 | 3;
-    const pct = Math.max(0, Math.min(100, Math.round(focusedS / t.phasePlannedS * 100)));
+    const pct = Math.max(0, Math.min(100, focusedS / t.phasePlannedS * 100));  // not rounded: 24.6 % is still early
     const doneToday = await countCompletedToday(now);
     const minutes = Math.round(focusedS / 60);
     const text = line('leave', {
