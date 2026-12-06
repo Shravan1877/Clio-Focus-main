@@ -105,13 +105,13 @@ export default function Stats() {
     const inRange = sessions.filter((s) => s.startedAt >= from);
     const sums = heatmap(inRange, from, at);
     const shown = range === 'week' ? sums : averageHeatmap(sums, from, at);
-    const subjects = byTask(inRange);
-    const top = subjects[0]?.seconds || 1;
+    const rows = byTask(inRange);
+    const top = rows[0]?.seconds || 1;
     return {
       levels: heatLevels(shown),
       longest: dur(longest(inRange)),
       total: dur(total(inRange)),
-      bars: subjects.map((r) => ({
+      bars: rows.map((r) => ({
         key: r.taskId === null ? 'others' : String(r.taskId),
         name: r.taskId === null ? copy.stats.others : names.get(r.taskId) ?? '',
         value: dur(r.seconds),

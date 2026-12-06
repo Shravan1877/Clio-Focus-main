@@ -6,12 +6,13 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { APP_NAME, EXPORT_PREFIX } from '../config';
 import { copy } from '../copy';
-import { BACKUP_TABLE_NAMES, BACKUP_TABLES, BackupRows, buildBackup, parseBackup, Row } from '../core/backup';
+import { BackupRows, buildBackup, parseBackup } from '../core/backup';
 import { now } from '../core/debugTime';
 import { initialState } from '../core/engine';
 import { localDay } from '../core/format';
 import { useSettings } from '../store/settings';
 import { useTimer } from '../store/timer';
+import { readRows, writeRows } from './backupRows';
 import { getDb } from './db';
 import { getSettings } from './settings';
 import { saveTimerState } from './timerState';
@@ -20,8 +21,7 @@ import { saveTimerState } from './timerState';
 export async function exportAll(): Promise<boolean> {
   try {
     const db = await getDb();
-    const rows = {} as BackupRows;
-    for (const table of BACKUP_TABLE_NAMES) rows[table] = await db.getAllAsync<Row>(`SELECT * FROM ${table}`);
+    const rows = await readRows(db);
     const at = now();
     const file = new File(Paths.cache, `${EXPORT_PREFIX}${localDay(at)}.json`);
     await file.write(JSON.stringify(buildBackup(APP_NAME, at, rows)));
@@ -52,21 +52,7 @@ export async function importAll(data: BackupRows): Promise<string | null> {
   try {
     const db = await getDb();
     await db.withTransactionAsync(async () => {
-      // children first, parents last (foreign keys are on)
-      for (const table of ['leaves', 'sessions', 'goals', 'subjects', 'settings', 'streak_events', 'achievements'] as const) {
-        await db.runAsync(`DELETE FROM ${table}`);
-      }
-      for (const table of ['subjects', 'sessions', 'leaves', 'goals', 'settings', 'streak_events', 'achievements'] as const) {
-        for (const row of data[table]) {
-          const cols = BACKUP_TABLES[table].filter((c) => c in row);
-          await db.runAsync(
-            `INSERT INTO ${table} (${cols.join(', ')}) VALUES (${cols.map(() => '?').join(', ')})`,
-            ...cols.map((c) => row[c]),
-          );
-        }
-      }
-      // "general" (id 1) always exists (migration 1)
-      await db.runAsync("INSERT OR IGNORE INTO subjects (id, name, created_at) VALUES (1, 'general', 0)");
+      await writeRows(db, data);
       await saveTimerState(initialState(await getSettings()));
     });
   } catch {
