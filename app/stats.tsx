@@ -16,11 +16,11 @@ import { now } from '../src/core/debugTime';
 import { dur } from '../src/core/format';
 import { FREEZE_MAX } from '../src/core/streak';
 import {
-  averageHeatmap, bySubject, heatLevels, heatmap, longest, Range, rangeFrom, shelfDays, total, weakHour,
+  averageHeatmap, byTask, heatLevels, heatmap, longest, Range, rangeFrom, shelfDays, total, weakHour,
 } from '../src/core/stats';
 import type { SessionRow } from '../src/core/types';
 import { listSessions } from '../src/db/sessions';
-import { allSubjects } from '../src/db/subjects';
+import { allTasks } from '../src/db/tasks';
 import { useProgress } from '../src/store/progress';
 import { border, clioSize, motion, radius, usePalette } from '../src/theme';
 import { BackHeader } from '../src/ui/BackHeader';
@@ -93,8 +93,8 @@ export default function Stats() {
 
   const load = useCallback(async () => {
     const t = now();
-    const [sessions, subjects] = await Promise.all([listSessions(0, t + 1), allSubjects()]);
-    setData({ sessions, names: new Map(subjects.map((s) => [s.id, s.name])), at: t });
+    const [sessions, tasks] = await Promise.all([listSessions(0, t + 1), allTasks()]);
+    setData({ sessions, names: new Map(tasks.map((x) => [x.id, x.id === 1 ? copy.tasks.none : x.title])), at: t });
   }, []);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -105,15 +105,15 @@ export default function Stats() {
     const inRange = sessions.filter((s) => s.startedAt >= from);
     const sums = heatmap(inRange, from, at);
     const shown = range === 'week' ? sums : averageHeatmap(sums, from, at);
-    const subjects = bySubject(inRange);
+    const subjects = byTask(inRange);
     const top = subjects[0]?.seconds || 1;
     return {
       levels: heatLevels(shown),
       longest: dur(longest(inRange)),
       total: dur(total(inRange)),
       bars: subjects.map((r) => ({
-        key: r.subjectId === null ? 'others' : String(r.subjectId),
-        name: r.subjectId === null ? copy.stats.others : names.get(r.subjectId) ?? '',
+        key: r.taskId === null ? 'others' : String(r.taskId),
+        name: r.taskId === null ? copy.stats.others : names.get(r.taskId) ?? '',
         value: dur(r.seconds),
         share: r.seconds / top,
       })),
@@ -164,7 +164,7 @@ export default function Stats() {
               </View>
               {view.bars.length ? (
                 <Card gap={12}>
-                  <T v="row">{copy.stats.bySubject}</T>
+                  <T v="row">{copy.stats.byTask}</T>
                   <SubjectBars bars={view.bars} />
                 </Card>
               ) : null}

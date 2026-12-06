@@ -3,10 +3,10 @@
 // Long press a chip: rename / delete (a system dialog; delete archives, "general" can't be deleted).
 import { useEffect, useState } from 'react';
 import { Alert, TextInput, View } from 'react-native';
-import { SUBJECT_MAX, SUBJECT_NAME_MAX } from '../../config';
+import { TASK_OPEN_MAX as SUBJECT_MAX, TASK_TITLE_MAX as SUBJECT_NAME_MAX } from '../../config';
 import { copy, fill } from '../../copy';
 import { now } from '../../core/debugTime';
-import { addSubject, archiveSubject, renameSubject } from '../../db/subjects';
+import { addTask, deleteTask, getTask, saveTask } from '../../db/tasks';
 import { selection } from '../../services/haptics';
 import { useSettings } from '../../store/settings';
 import { useTimer } from '../../store/timer';
@@ -19,8 +19,9 @@ import { T } from '../T';
 type Editing = { id: number | 'new'; text: string } | null;
 
 export function SubjectSheet({ visible, onClose }: { visible: boolean; onClose: () => void }) {
-  const subjects = useTimer((s) => s.subjects);
-  const current = useSettings((s) => s.settings.subjectId);
+  const tasks = useTimer((s) => s.tasks);
+  const subjects = [{ id: 1, name: copy.tasks.none }, ...tasks.filter((x) => x.doneAt === null && !x.archived).map((x) => ({ id: x.id, name: x.title }))];
+  const current = useSettings((s) => s.settings.taskId);
   const [selected, setSelected] = useState(current);
   const [editing, setEditing] = useState<Editing>(null);
 
@@ -45,34 +46,35 @@ export function SubjectSheet({ visible, onClose }: { visible: boolean; onClose: 
     if (e.id === 'new') {
       if (same) { pick(same.id); return; }
       if (subjects.length >= SUBJECT_MAX) return;
-      const id = await addSubject(name, now());
-      await useTimer.getState().refreshSubjects();
+      const id = await addTask({ title: name, goalKind: null, roundsPlanned: null }, now(), useSettings.getState().settings.deviceId);
+      await useTimer.getState().refreshTasks();
       pick(id);
     } else {
       if (same && same.id !== e.id) return;
-      await renameSubject(e.id, name);
-      await useTimer.getState().refreshSubjects();
+      const row = await getTask(e.id);
+      if (row) await saveTask({ ...row, title: name }, now());
+      await useTimer.getState().refreshTasks();
     }
   };
 
   const remove = async (id: number) => {
-    await archiveSubject(id);
-    await useTimer.getState().refreshSubjects();
+    await deleteTask(id, now());
+    await useTimer.getState().refreshTasks();
     if (selected === id) setSelected(1);
-    if (current === id) await useTimer.getState().setSubject(1);
+    if (current === id) await useTimer.getState().setTask(1);
   };
 
   const menu = (id: number, name: string) => {
     const buttons: Parameters<typeof Alert.alert>[2] = [
-      { text: copy.subjects.cancel, style: 'cancel' },
-      { text: copy.subjects.rename, onPress: () => setEditing({ id, text: name }) },
+      { text: copy.settings.cancel, style: 'cancel' },
+      { text: copy.tasks.editTitle, onPress: () => setEditing({ id, text: name }) },
     ];
-    if (id !== 1) buttons.push({ text: copy.subjects.delete, style: 'destructive', onPress: () => { remove(id); } });
+    if (id !== 1) buttons.push({ text: copy.tasks.delete, style: 'destructive', onPress: () => { remove(id); } });
     Alert.alert(name, undefined, buttons, { cancelable: true });
   };
 
   const use = async () => {
-    await useTimer.getState().setSubject(selected);
+    await useTimer.getState().setTask(selected);
     onClose();
   };
 
@@ -80,7 +82,7 @@ export function SubjectSheet({ visible, onClose }: { visible: boolean; onClose: 
 
   return (
     <Sheet visible={visible} onClose={onClose}>
-      <T v="sheetTitle" style={{ marginTop: 4 }}>{copy.subjects.title}</T>
+      <T v="sheetTitle" style={{ marginTop: 4 }}>{copy.tasks.pickTitle}</T>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
         {subjects.map((s) => editing && editing.id === s.id ? (
           <NameField key={s.id} value={editing.text} onChange={(text) => setEditing({ id: s.id, text })}
@@ -93,11 +95,11 @@ export function SubjectSheet({ visible, onClose }: { visible: boolean; onClose: 
           <NameField value={editing.text} onChange={(text) => setEditing({ id: 'new', text })}
             onSubmit={submit} onCancel={() => setEditing(null)} />
         ) : subjects.length < SUBJECT_MAX ? (
-          <SheetSubjectChip name={copy.subjects.new} kind="new" onPress={() => setEditing({ id: 'new', text: '' })} />
+          <SheetSubjectChip name={copy.tasks.add} kind="new" onPress={() => setEditing({ id: 'new', text: '' })} />
         ) : null}
       </View>
       <View style={{ marginTop: 8 }}>
-        <Button label={fill(copy.subjects.use, { name: selectedName })} onPress={use} />
+        <Button label={fill('{name}', { name: selectedName })} onPress={use} />
       </View>
     </Sheet>
   );
@@ -122,7 +124,7 @@ function NameField({ value, onChange, onSubmit, onCancel }: {
         onSubmitEditing={onSubmit}
         onBlur={onCancel}
         maxLength={SUBJECT_NAME_MAX}
-        placeholder={copy.subjects.placeholder}
+        placeholder={copy.tasks.placeholder}
         placeholderTextColor={palette.inkMuted}
         returnKeyType="done"
         autoCapitalize="none"

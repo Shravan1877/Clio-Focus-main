@@ -3,7 +3,7 @@ import type { SessionRow } from './types';
 
 const HOUR_MS = 3_600_000;
 
-type StatSession = Pick<SessionRow, 'startedAt' | 'focusedS' | 'tzOffsetMin' | 'subjectId'>;
+type StatSession = Pick<SessionRow, 'startedAt' | 'focusedS' | 'tzOffsetMin' | 'taskId'>;
 export type Range = 'week' | 'month' | 'all';
 
 // local midnight of the Monday of this week
@@ -104,16 +104,16 @@ export const longest = (sessions: StatSession[]) => sessions.reduce((m, s) => Ma
 
 export const total = (sessions: StatSession[]) => sessions.reduce((acc, s) => acc + s.focusedS, 0);
 
-// seconds per subject, desc: the top 3, then one "others" row (subjectId null) if there are more
-export function bySubject(sessions: StatSession[]): { subjectId: number | null; seconds: number }[] {
+// seconds per task, desc: the top 3, then one "others" row (taskId null) if there are more
+export function byTask(sessions: StatSession[]): { taskId: number | null; seconds: number }[] {
   const sums = new Map<number, number>();
-  for (const s of sessions) sums.set(s.subjectId, (sums.get(s.subjectId) ?? 0) + s.focusedS);
-  const rows: { subjectId: number | null; seconds: number }[] = [...sums]
-    .map(([subjectId, seconds]) => ({ subjectId, seconds }))
+  for (const s of sessions) sums.set(s.taskId, (sums.get(s.taskId) ?? 0) + s.focusedS);
+  const rows: { taskId: number | null; seconds: number }[] = [...sums]
+    .map(([taskId, seconds]) => ({ taskId, seconds }))
     .sort((a, b) => b.seconds - a.seconds);
   if (rows.length <= 3) return rows;
   const others = rows.slice(3).reduce((acc, r) => acc + r.seconds, 0);
-  return [...rows.slice(0, 3), { subjectId: null, seconds: others }];
+  return [...rows.slice(0, 3), { taskId: null, seconds: others }];
 }
 
 const shiftedDay = (ms: number, tzOffsetMin: number) => new Date(ms + tzOffsetMin * 60_000).toISOString().slice(0, 10);

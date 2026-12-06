@@ -67,7 +67,20 @@ export interface SessionRow {
   endedAt: number | null;
   outcome: Outcome;
   excuseUsed: boolean;
-  subjectId: number;
+  taskId: number;         // 1 = "just focus" (no task)
+}
+
+// A task (v1.1, Phase 10): the old subject row with a goal and a round count. Struck off only by the timer.
+export interface TaskRow {
+  id: number;
+  title: string;
+  goalKind: GoalKind | null;     // null: no goal (migrated subjects); counts toward the win goal
+  roundsPlanned: number | null;  // 1..4; null: no round count (migrated subjects), never struck
+  roundsDone: number;            // completed rounds run on it
+  doneAt: number | null;         // struck off at
+  createdAt: number;
+  archived: boolean;
+  deletedAt: number | null;
 }
 
 export interface GoalRow {
@@ -97,7 +110,7 @@ export interface Settings {
   keepAwake: boolean;
   haptics: boolean;
   sounds: boolean;
-  subjectId: number;
+  taskId: number;         // the current task; 1 = "just focus"
   clionaLineDay: string;  // YYYY-MM-DD or ''
   dailyGoalMin: number;   // minutes a day that count a streak day (CLAUDE.md 21.4)
   deviceId: string;       // made once on first run (progress records' device_id); '' until then

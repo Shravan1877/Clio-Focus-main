@@ -1,13 +1,13 @@
 // Timer store flows (CLAUDE.md 11) against an in-memory fake of the DB repos.
 import type { GoalRow, Outcome, TimerState } from '../../core/types';
 
-type S = { id: number; startedAt: number; plannedS: number; focusedS: number; endedAt: number | null; outcome: Outcome; excuseUsed: boolean; subjectId: number };
+type S = { id: number; startedAt: number; plannedS: number; focusedS: number; endedAt: number | null; outcome: Outcome; excuseUsed: boolean; taskId: number };
 type L = { sessionId: number; leftAt: number; backAt: number | null; counted: boolean };
 const db = { sessions: [] as S[], leaves: [] as L[], timer: null as TimerState | null, goal: null as GoalRow | null };
 const mid = (n: number) => { const d = new Date(n); d.setHours(0, 0, 0, 0); return d.getTime(); };
 
 jest.mock('../../db/sessions', () => ({
-  createSession: async (o: { startedAt: number; plannedS: number; subjectId: number }) => {
+  createSession: async (o: { startedAt: number; plannedS: number; taskId: number }) => {
     const id = db.sessions.length + 1;
     db.sessions.push({ id, ...o, focusedS: 0, endedAt: null, outcome: 'running', excuseUsed: false });
     return id;
@@ -20,7 +20,7 @@ jest.mock('../../db/sessions', () => ({
   lastFinishedSession: async () => null,
   focusedToday: async (n: number) => db.sessions.filter((s) => s.outcome !== 'running' && s.startedAt >= mid(n)).reduce((a, s) => a + s.focusedS, 0),
   countCompletedToday: async (n: number) => db.sessions.filter((s) => s.outcome === 'completed' && (s.endedAt ?? 0) >= mid(n)).length,
-  setSessionSubject: async () => {},
+  setSessionTask: async () => {},
   listSessions: async (from: number, to: number) =>
     db.sessions.filter((s) => s.outcome !== 'running' && s.startedAt >= from && s.startedAt < to),
 }));
@@ -34,7 +34,7 @@ jest.mock('../../db/leaves', () => ({
   uncountLastLeave: async (sessionId: number) => { const l = db.leaves.filter((x) => x.sessionId === sessionId).pop(); if (l) l.counted = false; },
   countLeavesToday: async (n: number) => db.leaves.filter((l) => l.counted && l.leftAt >= mid(n)).length,
 }));
-jest.mock('../../db/subjects', () => ({ listSubjects: async () => [{ id: 1, name: 'general' }] }));
+jest.mock('../../db/tasks', () => ({ listTasks: async () => [] }));
 jest.mock('../../db/timerState', () => {
   const { initialState } = jest.requireActual('../../core/engine');
   return {
@@ -45,7 +45,7 @@ jest.mock('../../db/timerState', () => {
 jest.mock('../../db/settings', () => {
   const DEFAULT_SETTINGS = {
     onboarded: true, focusMin: 25, restMin: 5, longRestMin: 15, roundsBeforeLong: 4, graceS: 8, language: 'clean',
-    theme: 'system', keepAwake: false, haptics: true, sounds: true, subjectId: 1, clionaLineDay: '',
+    theme: 'system', keepAwake: false, haptics: true, sounds: true, taskId: 1, clionaLineDay: '',
   };
   return {
     DEFAULT_SETTINGS,
@@ -187,7 +187,7 @@ test('goal check: passing 25 % swaps the complete line for a goal_progress line'
 
 test('goal check: reaching the target wins once; no milestone line', async () => {
   db.goal = hoursGoal(0.5, { lastMilestone: 75 });   // 30 min target, 25 done before
-  db.sessions.push({ id: 1, startedAt: T0, plannedS: 1500, focusedS: 300, endedAt: T0 + min(5), outcome: 'left', excuseUsed: false, subjectId: 1 });
+  db.sessions.push({ id: 1, startedAt: T0, plannedS: 1500, focusedS: 300, endedAt: T0 + min(5), outcome: 'left', excuseUsed: false, taskId: 1 });
   await store().start(T0 + min(10));
   await store().tick(T0 + min(35), true);
   const p = store().t.pending;

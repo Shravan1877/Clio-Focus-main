@@ -56,6 +56,23 @@ export const migrations: string[] = [
      local_day TEXT NOT NULL,
      created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL, deleted_at INTEGER,
      device_id TEXT NOT NULL, dirty INTEGER NOT NULL DEFAULT 1);`,
+
+  // 3 · Phase 10 (v1.1): tasks replace subjects (docs/spec/08-data.md 8.T). Same table, same ids, same session link:
+  // every subject, session and setting is kept. "general" (id 1) is the no-task row ("just focus").
+  `ALTER TABLE subjects RENAME TO tasks;
+   ALTER TABLE tasks RENAME COLUMN name TO title;
+   ALTER TABLE tasks ADD COLUMN goal_kind TEXT CHECK (goal_kind IN ('exams','studies','biz','work'));
+   ALTER TABLE tasks ADD COLUMN rounds_planned INTEGER;
+   ALTER TABLE tasks ADD COLUMN rounds_done INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE tasks ADD COLUMN done_at INTEGER;
+   ALTER TABLE tasks ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0;
+   ALTER TABLE tasks ADD COLUMN deleted_at INTEGER;
+   ALTER TABLE tasks ADD COLUMN device_id TEXT NOT NULL DEFAULT '';
+   ALTER TABLE tasks ADD COLUMN dirty INTEGER NOT NULL DEFAULT 1;
+   ALTER TABLE sessions RENAME COLUMN subject_id TO task_id;
+   UPDATE tasks SET updated_at = created_at;
+   UPDATE settings SET key = 'taskId' WHERE key = 'subjectId';
+   CREATE INDEX idx_sessions_task ON sessions(task_id);`,
 ];
 
 // Runs every migration after PRAGMA user_version, each in a transaction, then bumps the version.

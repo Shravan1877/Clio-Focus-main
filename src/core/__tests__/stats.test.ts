@@ -1,11 +1,11 @@
 import {
-  averageHeatmap, bestHour, bySubject, heatLevels, heatmap, longest, shelfDays, total, weakHour, weekdayCounts, weekStart,
+  averageHeatmap, bestHour, byTask, heatLevels, heatmap, longest, shelfDays, total, weakHour, weekdayCounts, weekStart,
 } from '../stats';
 
 // 2026-10-26 is a Monday
 const at = (d: number, h: number, m = 0) => Date.UTC(2026, 9, d, h, m);
-const sess = (startedAt: number, focusedS: number, subjectId = 1, tzOffsetMin = 0) =>
-  ({ startedAt, focusedS, subjectId, tzOffsetMin });
+const sess = (startedAt: number, focusedS: number, taskId = 1, tzOffsetMin = 0) =>
+  ({ startedAt, focusedS, taskId, tzOffsetMin });
 const ALL = [0, Number.MAX_SAFE_INTEGER] as const;
 
 describe('stats', () => {
@@ -27,7 +27,7 @@ describe('stats', () => {
     expect(map[0][4]).toBe(0);
   });
 
-  test('bestHour, longest, total, bySubject on a 4-session fixture', () => {
+  test('bestHour, longest, total, byTask on a 4-session fixture', () => {
     const fixture = [
       sess(at(26, 21, 0), 25 * 60, 1),
       sess(at(27, 21, 10), 40 * 60, 2),
@@ -37,20 +37,20 @@ describe('stats', () => {
     expect(bestHour(heatmap(fixture, ...ALL))).toBe('9 pm');
     expect(longest(fixture)).toBe(2400);
     expect(total(fixture)).toBe(6300);
-    expect(bySubject(fixture)).toEqual([
-      { subjectId: 2, seconds: 4200 },
-      { subjectId: 1, seconds: 1500 },
-      { subjectId: 3, seconds: 600 },
+    expect(byTask(fixture)).toEqual([
+      { taskId: 2, seconds: 4200 },
+      { taskId: 1, seconds: 1500 },
+      { taskId: 3, seconds: 600 },
     ]);
   });
 
-  test('bySubject: top 3, then one "others" row', () => {
+  test('byTask: top 3, then one "others" row', () => {
     const five = [1, 2, 3, 4, 5].map((id) => sess(at(26, 9), id * 600, id));
-    expect(bySubject(five)).toEqual([
-      { subjectId: 5, seconds: 3000 },
-      { subjectId: 4, seconds: 2400 },
-      { subjectId: 3, seconds: 1800 },
-      { subjectId: null, seconds: 1800 },
+    expect(byTask(five)).toEqual([
+      { taskId: 5, seconds: 3000 },
+      { taskId: 4, seconds: 2400 },
+      { taskId: 3, seconds: 1800 },
+      { taskId: null, seconds: 1800 },
     ]);
   });
 

@@ -12,7 +12,7 @@ import { T } from './T';
 export function SubjectChip({ name, onPress }: { name: string; onPress?: () => void }) {
   const palette = usePalette();
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={fill(copy.a11y.subject, { name })}>
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={fill(copy.a11y.task, { name })}>
       <View style={{
         height: 34, flexDirection: 'row', alignItems: 'center', gap: 4, paddingLeft: 12, paddingRight: 8,
         borderRadius: radius.chip, backgroundColor: palette.bookFace, borderWidth: border, borderColor: palette.bookBorder,

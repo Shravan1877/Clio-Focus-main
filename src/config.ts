@@ -16,8 +16,9 @@ export const LONG_AFTER_OPTIONS = [2, 3, 4, 5, 6];
 export const GRACE_OPTIONS = [5, 8, 15, 30];
 export const DAILY_GOAL_OPTIONS = [25, 50, 75, 100, 150]; // minutes a day (CLAUDE.md 21.4), default 50
 
-export const SUBJECT_MAX = 12;                   // subjects, including "general"
-export const SUBJECT_NAME_MAX = 20;
+export const TASK_OPEN_MAX = 12;                 // open tasks (not struck, archived or deleted; "just focus" not counted)
+export const TASK_TITLE_MAX = 40;
+export const TASK_ROUNDS_MAX = 4;                // a task has 1..4 rounds
 export const EXAM_DEFAULT_DAYS = 30;             // O3 date field default: today + 30
 
 // Stack and shelf (DESIGN §7.1, §10.22, §12.6)

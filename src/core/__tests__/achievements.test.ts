@@ -7,7 +7,7 @@ import type { Outcome, SessionRow } from '../types';
 const noStreak: StreakResult = { current: 0, best: 0, freezes: 0, earned: [], used: [], breaks: [] };
 let nextId = 1;
 const s = (outcome: Outcome, focusedS: number): SessionRow => ({
-  id: nextId++, startedAt: 0, tzOffsetMin: 0, plannedS: 1500, focusedS, endedAt: 1, outcome, excuseUsed: false, subjectId: 1,
+  id: nextId++, startedAt: 0, tzOffsetMin: 0, plannedS: 1500, focusedS, endedAt: 1, outcome, excuseUsed: false, taskId: 1,
 });
 const many = (n: number, outcome: Outcome, focusedS: number) => Array.from({ length: n }, () => s(outcome, focusedS));
 const earned = (o: { sessions?: SessionRow[]; hitDays?: number; streak?: Partial<StreakResult> }) =>

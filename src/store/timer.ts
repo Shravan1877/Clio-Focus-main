@@ -8,14 +8,14 @@ import {
 } from '../core/engine';
 import { localDay } from '../core/format';
 import { checkGoal, daysLeft, progressHours } from '../core/goals';
-import type { Pending, Settings, TimerState } from '../core/types';
+import type { Pending, Settings, TaskRow, TimerState } from '../core/types';
 import { setMilestone, setWon, winGoal } from '../db/goals';
 import { addLeave, countLeavesToday, uncountLastLeave } from '../db/leaves';
 import {
   countCompletedToday, countSessions, createSession, finishSession, focusedToday, getSession, lastFinishedSession,
-  listSessions, reopenSession, setSessionSubject,
+  listSessions, reopenSession, setSessionTask,
 } from '../db/sessions';
-import { listSubjects, Subject } from '../db/subjects';
+import { listTasks } from '../db/tasks';
 import { loadTimerState, saveTimerState } from '../db/timerState';
 import { initLines, line } from '../services/lineService';
 import { notificationsGranted, syncNotifications } from '../services/notifications';
@@ -33,7 +33,7 @@ export interface TimerStore {
   excuseLine: string | null;    // shown for 3 s after "it was a call"
   notifGranted: boolean;
   hydrated: boolean;
-  subjects: Subject[];
+  tasks: TaskRow[];             // listTasks(): open, struck and archived (not deleted, not "just focus")
   hydrate(now: number): Promise<void>;
   tick(now: number, live?: boolean): Promise<void>;
   start(now: number): Promise<void>;
@@ -46,8 +46,8 @@ export interface TimerStore {
   handleReturn(now: number): Promise<void>;
   excuse(now: number): Promise<string>;
   clearPending(now: number, next?: 'goal-won'): Promise<void>;
-  setSubject(id: number): Promise<void>;
-  refreshSubjects(): Promise<void>;
+  setTask(id: number): Promise<void>;
+  refreshTasks(): Promise<void>;
   applyFocusLength(): Promise<void>;
 }
 
@@ -170,11 +170,11 @@ export const useTimer = create<TimerStore>((set, get) => {
     excuseLine: null,
     notifGranted: false,
     hydrated: false,
-    subjects: [],
+    tasks: [],
 
     hydrate: (now) => run(async () => {
       const t = await loadTimerState(settings());
-      set({ t, subjects: await listSubjects() });
+      set({ t, tasks: await listTasks() });
       await initLines();
       if (t.leftAt !== null) await handleReturn(now);
       else await tick(now, false);
@@ -199,7 +199,7 @@ export const useTimer = create<TimerStore>((set, get) => {
       if (t.phase !== 'idle' || t.pending) return;
       const s = settings();
       const plannedS = s.focusMin * 60;
-      const id = await createSession({ startedAt: now, plannedS, subjectId: s.subjectId });
+      const id = await createSession({ startedAt: now, plannedS, taskId: s.taskId });
       set({ chipLine: null, excuseLine: null });
       ching();
       await commit({
@@ -277,13 +277,13 @@ export const useTimer = create<TimerStore>((set, get) => {
       await commit({ ...get().t, pending: next === 'goal-won' ? { screen: 'goal-won' } : null }, now);
     }),
 
-    setSubject: (id) => run(async () => {
-      await useSettings.getState().update('subjectId', id);
+    setTask: (id) => run(async () => {
+      await useSettings.getState().update('taskId', id);
       const t = get().t;
-      if (t.phase === 'focus' && t.sessionId !== null) await setSessionSubject(t.sessionId, id);
+      if (t.phase === 'focus' && t.sessionId !== null) await setSessionTask(t.sessionId, id);
     }),
 
-    refreshSubjects: () => run(async () => { set({ subjects: await listSubjects() }); }),
+    refreshTasks: () => run(async () => { set({ tasks: await listTasks() }); }),
 
     applyFocusLength: () => run(async () => {
       const t = get().t;

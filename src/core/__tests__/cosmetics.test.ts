@@ -12,7 +12,7 @@ import type { Outcome, SessionRow } from '../types';
 const SWEARS = /\b(shit|fuck\w*|damn)\b/i;
 let nextId = 1;
 const s = (outcome: Outcome, focusedS: number): SessionRow => ({
-  id: nextId++, startedAt: 0, tzOffsetMin: 0, plannedS: 1500, focusedS, endedAt: 1, outcome, excuseUsed: false, subjectId: 1,
+  id: nextId++, startedAt: 0, tzOffsetMin: 0, plannedS: 1500, focusedS, endedAt: 1, outcome, excuseUsed: false, taskId: 1,
 });
 
 describe('achievement text for the reveal', () => {

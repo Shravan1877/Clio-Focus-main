@@ -6,7 +6,7 @@ const run = (from: string, n: number) => Array.from({ length: n }, (_, i) => add
 
 const sess = (over: Partial<SessionRow>): SessionRow => ({
   id: 1, startedAt: Date.UTC(2026, 11, 5, 10), tzOffsetMin: 0, plannedS: 1500, focusedS: 1500, endedAt: null,
-  outcome: 'completed', excuseUsed: false, subjectId: 1, ...over,
+  outcome: 'completed', excuseUsed: false, taskId: 1, ...over,
 });
 
 describe('streak', () => {

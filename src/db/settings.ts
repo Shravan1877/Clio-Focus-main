@@ -3,7 +3,7 @@ import { getDb } from './db';
 
 export const DEFAULT_SETTINGS: Settings = {
   onboarded: false, helloSeen: false, focusMin: 25, restMin: 5, longRestMin: 15, roundsBeforeLong: 4, graceS: 8,
-  language: 'clean', theme: 'system', keepAwake: false, haptics: true, sounds: true, subjectId: 1, clionaLineDay: '',
+  language: 'clean', theme: 'system', keepAwake: false, haptics: true, sounds: true, taskId: 1, clionaLineDay: '',
   dailyGoalMin: 50, deviceId: '',
 };
 
