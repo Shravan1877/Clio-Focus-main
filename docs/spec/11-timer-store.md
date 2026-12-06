@@ -45,6 +45,8 @@ Actions (exact behaviour):
 
 > **v1.1 · Phase 10 (tasks).** Not built until Phase 10 (`docs/phases/phase-10.md`). Until then everything above is what ships. Decisions: Sravan, 6 Dec 2026 (PHASES.md Decisions log).
 
+**As built:** after a strike `onFocusCompleted` sets `taskId = 1` at once (mockup T4b: the top chip falls back to "just focus" when the strike lands), and the T4 line is `done.taskStruckLine` unless a milestone line is due.
+
 - State: `subjects` → `tasks` (open and done-today, from `listTasks()`); `refreshSubjects` → `refreshTasks`. The current task is the settings key `taskId` (1 = "just focus").
 - `start(now)`: if the current task is struck, deleted or archived, set `taskId = 1` first. `createSession({ startedAt, plannedS, taskId })`: the round carries `task_id`.
 - `setSubject(id)` → `setTask(id)`: `setSetting('taskId', id)`; allowed in every phase; during focus it moves the running round (`setSessionTask`). Only open tasks or 1.

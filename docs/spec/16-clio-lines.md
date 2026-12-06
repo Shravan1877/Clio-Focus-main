@@ -48,5 +48,5 @@ pickLine(all: Line[], bank: Bank, ctx: LineCtx, bag: BagIO, rng = Math.random): 
 
 > **v1.1 · Phase 10 (tasks).** Not built until Phase 10 (`docs/phases/phase-10.md`). Until then everything above is what ships. Decisions: Sravan, 6 Dec 2026 (PHASES.md Decisions log).
 
-- **No new bank is required for v1.1.** T4's strike is a fixed copy line (`done.taskStruck`), and TS1's empty state is a fixed copy line (`tasks.emptyLine`); T4's Clio line stays the `complete` / `goal_progress` line.
+- **No new bank is required for v1.1.** T4's strike is a fixed copy line (as built from the mockup: `done.taskStruckLine`, "off the list. i didn't even have to nag.", shown as Clio's line in place of the complete line), and TS1's empty state is a fixed copy line (`tasks.emptyLine`); T4's Clio line stays the `complete` / `goal_progress` line.
 - Optional later: a `task_done` bank (1 line on a strike, in place of `complete`) and a `task_added` bank (a chip on TS1 after adding). If Sravan wants them, add the bank names to `Bank` and to 16.1's table, with lines written by Sravan. Not in Phase 10 unless the lines are in the repo.

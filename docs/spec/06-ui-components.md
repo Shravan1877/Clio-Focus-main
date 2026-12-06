@@ -45,6 +45,8 @@ Press feedback everywhere is the edge collapse (or scale .94 on icon buttons). R
 
 Sizes, colours and type come from the TS1 / T6 / T4 mockup once it exists (`docs/tasks-design-brief.md`; CLAUDE.md rule 10). Reuse before adding:
 
+**As built (mockup won):** `RoundDots` sizes 8 / 10 / 14 (gaps 3 / 4 / 6), live = `teal500` fill with a `dotEdge` ring, empty = the ring only; tone `done` = all `bookEdge`; `popIndex` / `popIn` for T4 and the stepper. There is no separate `TaskRow` component (the TS1 row lives in `app/tasks.tsx`; tap = edit, a "start" chip starts it). `TaskSheet` uses a title field with a counter, goal chips (`SheetChip` with the goal's icon) and its own stepper (40 buttons, 14 dots), not `Field` / `Segmented` / `Stepper`. `TaskPicker` rows, not chips, and no "+ new task". `TaskLine` is the T4 chip. `TaskChip` shows the title and dots (8).
+
 | Component | Use |
 |---|---|
 | `RoundDots` | `●●○○`: `rounds_planned` dots, the first `rounds_done` filled (`teal500` + `teal700` inset, like the progress bar), the rest outlined (`line-strong`). Nothing for a task with no round count. a11y `copy.a11y.dots`. |

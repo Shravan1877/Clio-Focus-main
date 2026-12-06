@@ -77,6 +77,8 @@ Copy rules (DESIGN §2.1): all lowercase in source (never lowercased by code; th
 > **v1.1 · Phase 10 (tasks).** Not built until Phase 10 (`docs/phases/phase-10.md`). Until then everything above is what ships. Decisions: Sravan, 6 Dec 2026 (PHASES.md Decisions log).
 New and changed keys (drafts in the app's voice: lowercase, dry, Clio is "it"; Sravan can change any). `subjects` is removed; every user-facing "subject" becomes "task".
 
+**As built (mockup won; `src/copy.ts` is the source):** `tasks` has title, none, pickTitle, manage, newTitle, editTitle, fieldTitle, fieldGoal, fieldRounds, titleCount, placeholder, roundsOne, roundsMany, focusFor, doneToGo, save, delete ('delete'), start, onTimer, doneToday, goalHours, goalSoFar, emptyLine ("no tasks yet. i can't stack books for vibes."), add ('add a task'). Not built (the mockup has none of them): use, the delete confirm keys, groupDone/today/earlier, full, emptyTitle. `done.taskRound` ('· round {done} of {planned}') and `done.taskStruckLine` replace taskLine / taskOne / taskStruck. a11y adds addTask, editTask, startTask, less1, more1. The draft below is kept for history.
+
 ```ts
 tasks: {
   title: 'tasks', none: 'just focus', pickTitle: 'what are you on?', use: 'use {name}', add: '+ new task',
